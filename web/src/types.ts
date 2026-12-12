@@ -6,7 +6,7 @@ export type Fleet = 'ours' | 'lightning_list'
 export type Status = {
   machines_connected: number; published_chips: number; price_list_read: string | null
   period_minutes: number; hold_minutes: number; desk_locked: boolean
-  open_view?: boolean; join_code_needed?: boolean
+  open_view?: boolean; open_rent?: boolean; join_code_needed?: boolean
 }
 export type Workload = {
   kind: string; model_id: string; bits: number; users_at_peak: number
@@ -78,6 +78,11 @@ export type SentJob = {
   model_id: string | null; prompt: string | null; seconds: number | null; target_ms: number | null
   reason: string | null; note: string | null; reply: string | null; tokens_per_s: number | null
   steps_per_s: number | null; created_at: string
+}
+export type Rental = {
+  token: string; reason: string; note: string | null; started_at: string; ends_at: string; ended: boolean
+  machine: Pick<Machine, 'name' | 'chip' | 'os' | 'memory_gb' | 'via' | 'up' | 'running'> & { specs: NonNullable<Machine['specs']>; live: Live }
+  jobs: (MachineJob & { prompt: string | null; reply: string | null })[]
 }
 export type MachineJob = {
   id: number; kind: string; status: string; model_id: string | null; seconds: number | null

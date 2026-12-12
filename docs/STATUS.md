@@ -35,6 +35,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - A laptop can also join by pasting one short line, which asks for a name and then runs in its own window with the browser closed (no Ollama, no account; run on one Windows laptop, not yet on a real Mac). See `docs/machines.md`.
 
+- **Rent a computer** (`/rent`): say what to run, and the best free laptop is picked, rented for up to 10 minutes, and runs it. Off for visitors unless `OPEN_RENT=1`.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |

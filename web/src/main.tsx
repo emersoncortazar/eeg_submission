@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
-import { DeskGate, Layout, useStatus, ViewGate } from './components/Layout'
+import { DeskGate, Layout, useStatus, RentGate, ViewGate } from './components/Layout'
 import { About } from './pages/About'
 import { Board } from './pages/Board'
 import { Desk } from './pages/Desk'
@@ -11,6 +11,7 @@ import { Join } from './pages/Join'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
 import { Plan } from './pages/Plan'
+import { Rent } from './pages/Rent'
 import './styles.css'
 
 /** Passes the connected status on to the screens behind the passcode. */
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/plan" element={<Plan />} />
           </Route>
+          <Route path="/rent" element={<RentGate><Rent /></RentGate>} />
           <Route path="/about" element={<About />} />
           <Route path="/join" element={<Join />} />
         </Route>
