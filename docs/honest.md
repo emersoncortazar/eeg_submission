@@ -29,8 +29,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 
 ## What is not built
 
-- Text input for `POST /match`. The local form supports llama3.2:1b and qwen2.5:0.5b.
-- Reading pasted text with a language model. The five questions are the only input that reaches the server.
+- Reading pasted text with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
 - Price to win, the update feed.
 
 ## Things to say plainly
