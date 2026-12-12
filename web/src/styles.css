@@ -1,6 +1,6 @@
 :root {
   --bg: #f7f7f5; --card: #ffffff; --ink: #1b1c1e; --muted: #62656b; --line: #dcdcd8;
-  --accent: #2456c9; --accent-ink: #ffffff; --wash: #eceef4;
+  --accent: #792ee5; --accent-ink: #ffffff; --wash: #eceef4;
   --none-bg: #ecebe8; --none-ink: #5d5f63; --low-bg: #fbe7b8; --low-ink: #5c3d00; --plenty-bg: #cfe9d6; --plenty-ink: #0f4a26;
   --warn: #a13a12; --banner: #fff4cf; --banner-ink: #4d3a00;
   color-scheme: light;
@@ -8,7 +8,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #141517; --card: #1d1f22; --ink: #e9e8e4; --muted: #a0a3a9; --line: #35383d;
-    --accent: #8fb0ff; --accent-ink: #0d1730; --wash: #23262c;
+    --accent: #b389f0; --accent-ink: #1f0840; --wash: #23262c;
     --none-bg: #2a2c30; --none-ink: #a8abb0; --low-bg: #4d3a0a; --low-ink: #ffe3a1; --plenty-bg: #173a25; --plenty-ink: #bfe8cc;
     --warn: #ff9e7a; --banner: #3d3210; --banner-ink: #ffe9a8;
     color-scheme: dark;
@@ -182,8 +182,8 @@ tr.best .muted, tr.best .tag { color: inherit; }
 a.button { display: inline-block; text-decoration: none; border-radius: 8px; padding: 12px 22px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 /* The fleet. Two state colours, checked for colour blindness in both modes; every state also has a word beside it. */
-:root { --use: #2a78d6; --held: #eda100; --on-use: #fff; }
-@media (prefers-color-scheme: dark) { :root { --use: #3987e5; --held: #c98500; } }
+:root { --use: #792ee5; --held: #eda100; --on-use: #fff; }
+@media (prefers-color-scheme: dark) { :root { --use: #965ceb; --held: #c98500; } }
 .stats { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; }
 .stats .card { display: flex; flex-direction: column; gap: 4px; justify-content: space-between; }
 .stats b { font-size: 1.9rem; line-height: 1.1; }
