@@ -99,7 +99,7 @@ def restarted(con, machine_id: int) -> int:
     for j in open_jobs:
         con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'machine restarted' WHERE id = ?",
                     (iso(now()), j["id"]))
-        if j["kind"] == "train":
+        if j["kind"] in ("train", "answer"):
             free_task(con, j["id"])
         elif j["kind"] == "serve" and j["stop_state"] == 0 and j["deal_id"] is not None:
             d = con.execute("SELECT d.status FROM deals d JOIN placements p ON p.ref_id = d.id AND p.kind = 'hold'"

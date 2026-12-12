@@ -59,7 +59,7 @@ def free_machines(con) -> list[dict]:
     out = []
     for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():
         m = dict(m)
-        if not is_up(m):
+        if not is_up(m) or not m["agent_token"]:      # a spreadsheet machine has no agent to run a job
             continue
         if con.execute("SELECT 1 FROM placements WHERE machine_id = ? AND start <= ? AND end > ?", (m["id"], t, t)).fetchone():
             continue

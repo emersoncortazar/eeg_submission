@@ -8,6 +8,7 @@
 - **`api/main.py`** now has a `lifespan` that starts the one-minute sweep (`EXPIRY_SWEEP_S`, 0 turns it off). Tests do not start it.
 - **`/allocable?shape=`** and `/check` with `shape` count whole groups on one machine. `/capacity` cells now carry a real `fragmented` number.
 - **Pools** are off unless `PARTNER_POOL_PERCENT` is set.
+- **Two small fixes in your dispatcher area:** `free_machines()` in `dispatch.py` now skips machines with no agent (spreadsheet machines), which would otherwise be handed a train job no one runs; and an agent restart now frees the placement of an `answer` job as well as a `train` one.
 
 ## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
 
