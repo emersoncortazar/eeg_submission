@@ -20,7 +20,7 @@ pull request, and the same test command.
 ```
 Read CLAUDE.md, docs/CATCH_UP.md, docs/recommender-plan.md and the top two sections of docs/updates/for-tin.md.
 On a new branch tin/benchmarks cut from scaffold/first-hour, do tasks 1, 2 and 4 from the "Before the deadline"
-table in docs/recommender-plan.md, in that order, then 3, 5, 6 and 7 if time allows.
+table in docs/recommender-plan.md, in that order, then 2b (scale by model size for models with no benchmark), then 3, 5, 6 and 7 if time allows.
 
 Task 1: open https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html and read the tables for NIM
 version 1.8.0 yourself. Type each number from the page into data/benchmarks.json with the model, GPU type and

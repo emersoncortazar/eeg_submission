@@ -94,6 +94,48 @@ model on an H100.
 **What we cannot fill from public sources:** L4 and T4 serving numbers, a single A100 with the 8B model, B200 at
 8-bit, and Qwen or Mistral tables. Those stay calculated and say so.
 
+## Every other model size: scale between the two measured ones
+
+NVIDIA measured two sizes on the same GPUs: Llama 3.1 8B (8.03 billion numbers) and Llama 3.3 70B (70.55 billion),
+8.8 times bigger. Comparing them, for each GPU, shows how speed changes with size (*worked out* from *read* rows;
+the 70B rows are for two GPUs working together, so they are halved to compare one GPU with one GPU):
+
+| Comparison, 8-bit | 8B, one GPU | 70B, for each GPU | 8B is faster by |
+|---|---|---|---|
+| H100, 200 in / 200 out, 100 at once, tokens a second | 12,215 | 1,632 | 7.5 times |
+| H100, time for one token, one request | 4.63 ms | 37.6 ms | 8.1 times |
+| H100, time for one token, 100 at once | 7.57 ms | 59.7 ms | 7.9 times |
+| H200, 200 / 200, 100 at once | 12,950 | 1,760 | 7.4 times |
+| H200, 1,000 / 1,000, 100 at once | 10,534 | 1,637 | 6.4 times |
+| H100, 1,000 / 1,000, most it can do (TensorRT-LLM) | 15,270 | 2,096 | 7.3 times |
+| H200, 1,000 / 1,000, most it can do (TensorRT-LLM) | 17,591 | 2,549 | 6.9 times |
+
+A model 8.8 times bigger is 6.4 to 8.1 times slower for each GPU. So **speed falls a little less than in step with
+size**: `speed(model) = speed(8B) x (8.03 / size) ^ e`, with `e` between 0.86 and 0.96 across these rows. That agrees
+with the theory (each token reads all the weights once) and with GenZ.
+
+**The rule for a model with no benchmark of its own:**
+
+1. Take the measured row for the nearest measured model on that GPU, at the same request size and number at once.
+2. Scale it by `(measured size / this size) ^ 0.9`. Show the range from 0.86 to 0.96 as "between X and Y".
+3. Check memory separately with the formula we already have. It decides how many GPUs must work together and how
+   many conversations fit; scaling does not replace it.
+4. Tag the answer "scaled from NVIDIA's test of Llama 3.1 8B" (or 70B), with the link. It is not measured.
+
+Examples, one H200, 200 in / 200 out, 100 at once (*worked out*): Mistral 7B about 14,200 tokens a second;
+a 14B model 7,400 to 7,900; Qwen 2.5 32B 3,200 to 3,700.
+
+**Where the rule is weak, and must say so:**
+
+- **Only two sizes are measured**, so the rule fits them exactly and nothing tests it. Between 8B and 70B it is
+  interpolation and should be good. Below 8B and above 70B it is a guess.
+- **Different designs.** Qwen 2.5 72B keeps about 8 times more memory for each conversation than Llama 70B (Vidur).
+  Its speed alone scales, but far fewer conversations fit. Step 3 catches that; step 2 does not.
+- **Different precision.** The rows are 8-bit. NVIDIA has 16-bit rows for a few setups; do not mix them.
+- **A third size would test it.** IBM's LLM-Pilot published load tests of many models on H100, A100 and T4 and does
+  exactly this prediction, with code. That is the proper version of this rule and the first thing to add after
+  the deadline.
+
 ## What else a recommendation needs to ask
 
 The kind of work decides the whole method. Serving a chat model is one of six.
@@ -128,6 +170,7 @@ decides the deal. **A question for Monica.**
 |---|---|---|---|
 | 1 | Add `data/benchmarks.json`: the NIM rows for the seven setups above, each with its link and the date read. Re-read every number on the page as it is typed; do not copy it from this file | Tin | A test loads it and every row has a source |
 | 2 | In `throughput.py`, use a benchmark row when the model, GPU and precision match: the most requests a second whose first-token and per-token times are inside the limits, at 85% | Tin | Llama 3.3 70B, 200 people, Normal gives 2 to 4 H200. Llama 3.1 8B, 20 people gives one GPU |
+| 2b | For a model with no benchmark, scale the nearest measured model by size (the rule in "Every other model size"), and tag it "scaled from" | Tin | Mistral 7B, Qwen 32B and Qwen 72B answers say what they were scaled from and show a range |
 | 3 | Allow two or four GPUs together for one model, so 70B is no longer refused | Tin | The 70B answer at 8-bit names "2 x H200 working together" |
 | 4 | Change the request gap from 30 s to reply time + 93 s, with the source | Tin | `docs/honest.md` names the study |
 | 5 | Replace the flat 30% with running at 85% | Tin | One setting, one line in "Show the math" |
