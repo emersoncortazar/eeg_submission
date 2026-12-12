@@ -185,7 +185,7 @@ export function Join() {
               <p className="muted">{J.lastRun}: {Math.round(lastTrain.steps_per_s).toLocaleString('en-US')} {J.stepsPerS} for {lastTrain.seconds} s,
                 {' '}{J.errorWent} {lastTrain.loss_start} {J.to} {lastTrain.loss_end}.</p>
             )}
-            <p className="note">{J.keepOpen}</p>
+            <p className="note">{phase === 'ready' ? J.keepOpenReady : J.keepOpen}</p>
           </div>
 
           <div className="card">
