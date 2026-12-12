@@ -1,0 +1,139 @@
+"""The agent's speed test and job handling, against stand-ins for Ollama and the server.
+
+The stand-ins answer in the shapes Ollama's API docs and docs/api.md describe. The timings
+below are test inputs for checking arithmetic. Nothing here appears in the product.
+"""
+import importlib.util
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+spec = importlib.util.spec_from_file_location("agent", Path(__file__).resolve().parents[2] / "tools" / "agent.py")
+agent_mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(agent_mod)
+MODEL = agent_mod.MODELS[0]
+
+
+class StandIn:
+    """One local server playing both Ollama and the Vitals server. Records every request."""
+    def __init__(self):
+        self.seen, self.loaded, self.downloaded = [], set(), {MODEL: 1_300_000_000, "not-on-the-list:1b": 5}
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def answer(self, body, code=200):
+                data = json.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                outer.seen.append(("GET", self.path, None))
+                if self.path == "/api/tags":
+                    return self.answer({"models": [{"name": n, "size": s} for n, s in outer.downloaded.items()]})
+                self.answer({"job": None})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                outer.seen.append(("POST", self.path, body))
+                if self.path == "/api/generate":
+                    if body["model"] not in outer.downloaded:
+                        return self.answer({"error": "model not found"}, 404)
+                    if "prompt" not in body:                       # load or unload
+                        (outer.loaded.discard if body.get("keep_alive") == 0 else outer.loaded.add)(body["model"])
+                        return self.answer({"response": "", "done": True})
+                    outer.loaded.add(body["model"])
+                    n = body["options"]["num_predict"]             # 20 ms a token, 0.5 s to read the prompt
+                    return self.answer({"response": "an answer", "done": True, "total_duration": 500_000_000 + n * 20_000_000,
+                                        "prompt_eval_count": len(body["prompt"].split()), "prompt_eval_duration": 500_000_000,
+                                        "eval_count": n, "eval_duration": n * 20_000_000})
+                if self.path == "/agents/register":
+                    return self.answer({"machine_id": 1, "agent_token": "t"})
+                self.answer({"ok": True})
+
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.http.server_port}"
+        threading.Thread(target=self.http.serve_forever, daemon=True).start()
+
+    def posts(self, path):
+        return [b for m, p, b in self.seen if m == "POST" and p == path]
+
+
+@pytest.fixture
+def rig():
+    s = StandIn()
+    a = agent_mod.Agent(s.url, {"name": "Test machine", "memory_gb": 16.0, "has_nvidia": False},
+                        agent_mod.Ollama(s.url), say=lambda *_: None)
+    assert a.beat()
+    yield s, a
+    s.http.shutdown()
+
+
+def test_only_models_on_the_list_are_ever_offered(rig):
+    s, a = rig
+    assert list(a.ollama.downloaded()) == [MODEL]
+
+
+def test_speed_test_reports_the_median_at_two_sizes(rig):
+    s, a = rig
+    assert a.self_test() == 2
+    short, long = s.posts("/measurements")
+    assert short["model_id"] == MODEL and short["source"] == "measured" and short["batch"] == 1
+    assert (short["output_tokens"], long["output_tokens"]) == (32, 128)
+    assert short["ms_per_token"] == 20.0 and short["first_token_s"] == 0.5
+    assert long["input_tokens"] > short["input_tokens"]
+    assert round(1 / short["requests_per_s"], 2) == 1.14          # 0.5 s + 32 x 20 ms
+    prompts = [b["prompt"] for b in s.posts("/api/generate") if b.get("prompt", "").startswith("Request")]
+    assert len(prompts) == 6 and len(set(prompts)) == 6           # three runs each, none identical, so none cached
+    assert MODEL not in s.loaded and a.state["status"] == "idle"  # unloaded afterwards
+
+
+def test_a_model_too_big_for_the_machine_is_skipped(rig):
+    s, a = rig
+    s.downloaded[MODEL] = 12_000_000_000          # 12 GB against 70% of 16 GB
+    assert a.self_test() == 0 and s.posts("/measurements") == []
+
+
+def test_serve_try_and_stop(rig):
+    s, a = rig
+    a.handle({"id": 7, "kind": "serve", "model_id": MODEL})
+    assert [b["status"] for b in s.posts("/agents/jobs/7/status")] == ["loading", "running"]
+    assert MODEL in s.loaded and a.state == {"status": "running", "job_id": 7, "tokens_per_s": None}
+
+    a.handle({"id": 8, "kind": "try", "model_id": MODEL, "prompt": "x" * 5000})
+    sent = [b for b in s.posts("/api/generate") if b.get("prompt", "").startswith("x")][0]
+    assert len(sent["prompt"]) == agent_mod.TRY_MAX_CHARS
+    answer = s.posts("/agents/jobs/8/status")[0]
+    assert answer == {"status": "stopped", "reply": "an answer", "tokens_per_s": 50.0}
+    assert a.state["tokens_per_s"] == 50.0
+
+    a.handle({"id": 7, "kind": "stop"})
+    assert s.posts("/agents/jobs/7/status")[-1] == {"status": "stopped"}
+    assert MODEL not in s.loaded and a.state["status"] == "idle"
+
+
+def test_the_agent_refuses_anything_else(rig):
+    s, a = rig
+    a.handle({"id": 1, "kind": "serve", "model_id": "not-on-the-list:1b"})     # downloaded, but not on the list
+    a.handle({"id": 2, "kind": "serve", "model_id": agent_mod.MODELS[1]})      # on the list, but not downloaded
+    a.handle({"id": 3, "kind": "run", "command": "anything"})                  # not a kind of job at all
+    a.handle({"id": 4, "kind": "try", "prompt": "hello"})                      # nothing is being served
+    for i in (1, 2, 3, 4):
+        assert s.posts(f"/agents/jobs/{i}/status")[0]["status"] == "failed"
+    assert s.loaded == set() and not any("prompt" in b for b in s.posts("/api/generate"))
+
+
+def test_leaving_unloads_and_says_goodbye(rig):
+    s, a = rig
+    a.handle({"id": 7, "kind": "serve", "model_id": MODEL})
+    a.leave()
+    assert MODEL not in s.loaded
+    assert s.posts("/agents/heartbeat")[-1]["status"] == "leaving"

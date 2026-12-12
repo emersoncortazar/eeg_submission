@@ -15,6 +15,7 @@ Read these first. Each is something the plan did not settle, or a route that is 
 - **POST /match** answers `501 not_built`. So do `GET /price-to-win`, `POST /import` and `POST /events`.
 - **GET /agents/jobs/next** always answers `{ "job": null }`. The job queue, `POST /agents/jobs/{id}/status` and `POST /deals/{id}/try` are not built.
 - **Approving a deal does not create a job yet.**
+- **The agent understands a third job kind, `stop`**, which the plan does not have: `{ "job": { "id": 7, "kind": "stop" } }` unloads the model for serve job 7. See `docs/updates/for-sacha.md`.
 - **POST /check** never offers an alternative yet.
 - **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. `POST /match` has no field for answers to follow-up questions; the web app sends them as `answers`. For the Lightning price list the web app sends the term as `periods` like everything else.
 

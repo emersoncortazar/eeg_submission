@@ -3,32 +3,49 @@
 
     python tools/agent.py --server http://localhost:8000 --name "Tin's laptop"
 
-What it does: finds this machine's chip and memory, registers with the server,
-sends a heartbeat every 5 seconds and asks for jobs. Ctrl-C leaves cleanly.
+What it does:
+  1. Finds this machine's chip and memory and registers with the server.
+  2. Tests itself: serves each small model it has, measures the speed, and reports it.
+  3. Sends a heartbeat every 5 seconds and asks for jobs. A job loads a model and keeps
+     it serving until told to stop.
+Ctrl-C unloads the model and leaves cleanly.
 
 Safety rules, not optional:
   - It only ever calls out to the server. It opens no ports.
-  - It will only ever serve a model named in MODELS below. It never runs a
-    command, a script or a download address that the server sends.
+  - It will only ever serve a model named in MODELS below. It never runs a command,
+    a script or a download address that the server sends. The only thing a job can
+    do is load, question or unload one of those models.
 
-Needs only Python 3.9 or later. No packages to install.
-Not built yet: the self-test (E54) and running jobs (E55).
+Needs Python 3.9 or later and no packages. To serve models it needs Ollama running on
+this machine with at least one model from MODELS downloaded (for example: ollama pull llama3.2:1b).
 """
 import argparse
 import json
-import os
 import platform
+import statistics
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 
 # The only models this agent is willing to serve. A starting list for the team to confirm (task T45).
 MODELS = ["llama3.2:1b", "llama3.2:3b", "qwen2.5:0.5b", "qwen2.5:1.5b", "gemma2:2b", "phi3:mini"]
-OLLAMA = "http://localhost:11434"     # local only: the serving software on this same machine
 BEAT_SECONDS = 5
+USABLE_SHARE = 0.70      # assumption: share of a laptop's memory a model can use (no separate GPU memory)
+RUNS = 3                 # each speed is the median of this many requests
+TRY_MAX_CHARS = 500      # "Try it" is one line, not a conversation
+TRY_MAX_TOKENS = 200
 
+_TEXT = ("A warehouse receives goods from suppliers, stores them on shelves, and sends them out when "
+         "customers order. Staff record every arrival and every departure so the count stays correct. ")
+# Two request sizes: a short prompt with a short answer, a long prompt with a longer answer.
+SIZES = [("short", "Reply with one short sentence about the weather.", 32),
+         ("long", _TEXT * 20 + "\nSummarize the text above in a few sentences.", 128)]
+
+
+# ---------- finding out what this machine is ----------
 
 def run(cmd):
     """Output of a fixed local command, or None. Never used for anything the server sends."""
@@ -104,81 +121,264 @@ def detect():
     return found
 
 
-def models_downloaded():
-    """Models on the fixed list that the local serving software already has. Empty if it is not running."""
-    try:
-        with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=3) as r:
-            have = {m.get("name") for m in json.load(r).get("models", [])}
-    except (OSError, ValueError):
-        return []
-    return [m for m in MODELS if m in have]
+# ---------- talking to the two things it talks to ----------
+
+def http(method, url, body=None, headers=None, timeout=10):
+    req = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode())
+    req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
 
 
-class Server:
-    def __init__(self, address):
-        self.address, self.token = address.rstrip("/"), None
+class Ollama:
+    """The serving software on this same machine. Requests and field names follow its API docs."""
+    def __init__(self, address="http://localhost:11434"):
+        self.address = address.rstrip("/")
+
+    def downloaded(self):
+        """{name: size} for models on the fixed list that are downloaded. Empty if it is not running."""
+        try:
+            models = http("GET", self.address + "/api/tags", timeout=3).get("models", [])
+        except (OSError, ValueError):
+            return {}
+        have = {m.get("name"): m.get("size") for m in models}
+        return {m: have[m] for m in MODELS if m in have}
+
+    def generate(self, model, prompt, max_tokens):
+        return http("POST", self.address + "/api/generate", timeout=600, body={
+            "model": model, "prompt": prompt, "stream": False, "keep_alive": "24h",
+            "options": {"num_predict": max_tokens}})
+
+    def load(self, model):       # an empty prompt loads the model into memory
+        return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": "24h"}, timeout=600)
+
+    def unload(self, model):     # an empty prompt with keep_alive 0 unloads it
+        return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": 0}, timeout=60)
+
+
+def speed(reply):
+    """Timings from one generate reply. Durations arrive in nanoseconds."""
+    n, ns = reply.get("eval_count") or 0, reply.get("eval_duration") or 0
+    if not n or not ns:
+        return None
+    return {"input_tokens": reply.get("prompt_eval_count") or 0, "output_tokens": n,
+            "ms_per_token": ns / n / 1e6, "tokens_per_s": n / ns * 1e9,
+            "first_token_s": (reply.get("prompt_eval_duration") or 0) / 1e9,
+            "requests_per_s": 1e9 / reply["total_duration"] if reply.get("total_duration") else None}
+
+
+class Agent:
+    def __init__(self, server, machine, ollama, say=print):
+        self.server, self.machine, self.ollama, self.say = server.rstrip("/"), machine, ollama, say
+        self.token = None
+        self.lock = threading.Lock()
+        self.state = {"status": "idle", "job_id": None, "tokens_per_s": None}
+        self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
+        self.stopping = threading.Event()
+
+    # -- the server --
 
     def call(self, method, path, body=None):
-        req = urllib.request.Request(self.address + path, method=method,
-                                     data=None if body is None else json.dumps(body).encode())
-        req.add_header("Content-Type", "application/json")
+        return http(method, self.server + path, body, {"X-Agent-Token": self.token} if self.token else None)
+
+    def register(self):
+        got = http("POST", self.server + "/agents/register", self.machine)
+        self.token = got["agent_token"]
+        self.say(f"Registered as machine {got['machine_id']}.")
+
+    def set(self, **changes):
+        with self.lock:
+            self.state.update(changes)
+
+    def beat(self):
+        """One heartbeat. Registers first if the server does not know this machine."""
+        try:
+            if not self.token:
+                self.register()
+            with self.lock:
+                body = dict(self.state)
+            self.call("POST", "/agents/heartbeat", body)
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                self.token = None        # the server forgot this machine; register again next time
+            else:
+                self.say(f"The server answered {e.code}. Trying again.")
+        except (OSError, ValueError) as e:
+            self.say(f"Cannot reach the server ({e}). Trying again.")
+        return False
+
+    def beat_forever(self):
+        """Runs beside the work, so a long model load never looks like a closed lid."""
+        while not self.stopping.wait(BEAT_SECONDS):
+            self.beat()
+
+    def report(self, job_id, status, **more):
+        try:
+            self.call("POST", f"/agents/jobs/{job_id}/status", {"status": status, **more})
+        except (OSError, ValueError) as e:
+            self.say(f"Could not report job {job_id} as {status} ({e}).")
+
+    # -- the speed test --
+
+    def usable_gb(self):
+        mem = self.machine.get("memory_gb")
+        if mem is None:
+            return None
+        return mem if self.machine.get("has_nvidia") else round(mem * USABLE_SHARE, 1)
+
+    def self_test(self):
+        """Serves each model that should fit, measures it at two request sizes, and reports each result."""
+        have, room, sent = self.ollama.downloaded(), self.usable_gb(), 0
+        if not have:
+            self.say("No models to test. Start Ollama and download one, for example: ollama pull " + MODELS[0])
+            return 0
+        self.set(status="testing")
+        try:
+            for model, size in have.items():
+                if self.stopping.is_set():
+                    break
+                size_gb = size / 1e9 if isinstance(size, (int, float)) else None
+                if room is not None and size_gb is not None and size_gb > room:
+                    self.say(f"{model}: skipped. It is {size_gb:.1f} GB and about {room} GB is usable here.")
+                    continue
+                try:
+                    self.ollama.generate(model, "Say hello.", 8)                 # warm up; result discarded
+                    for label, prompt, max_tokens in SIZES:
+                        runs = [speed(self.ollama.generate(model, f"Request {i + 1}.\n{prompt}", max_tokens))
+                                for i in range(RUNS)]                           # the number keeps each prompt uncached
+                        runs = [r for r in runs if r]
+                        if not runs:
+                            self.say(f"{model}, {label}: no timing came back.")
+                            continue
+                        mid = {k: statistics.median(r[k] for r in runs) for k in runs[0] if runs[0][k] is not None}
+                        self.call("POST", "/measurements", {
+                            "model_id": model, "input_tokens": round(mid["input_tokens"]),
+                            "output_tokens": round(mid["output_tokens"]), "batch": 1,
+                            "ms_per_token": round(mid["ms_per_token"], 2), "first_token_s": round(mid["first_token_s"], 3),
+                            "requests_per_s": round(mid["requests_per_s"], 4) if "requests_per_s" in mid else None,
+                            "source": "measured",
+                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by Ollama"})
+                        sent += 1
+                        self.say(f"{model}, {label}: {mid['tokens_per_s']:.1f} tokens a second.")
+                    self.ollama.unload(model)
+                except (OSError, ValueError, KeyError) as e:
+                    self.say(f"{model}: did not load or did not answer ({e}).")
+        finally:
+            self.set(status="running" if self.serving else "idle")
+        return sent
+
+    # -- jobs --
+
+    def handle(self, job):
+        """A job can do exactly three things: load, question or unload a model from MODELS."""
+        kind, job_id = job.get("kind"), job.get("id")
+        if kind == "serve":
+            model = job.get("model_id")
+            if model not in MODELS:
+                return self.report(job_id, "failed", note="That model is not on this agent's list.")
+            if model not in self.ollama.downloaded():
+                return self.report(job_id, "failed", note="That model is not downloaded on this machine.")
+            try:
+                if self.serving:
+                    self.ollama.unload(self.serving["model"])
+                self.set(status="loading", job_id=job_id, tokens_per_s=None)
+                self.report(job_id, "loading")
+                self.ollama.load(model)
+                self.serving = {"job_id": job_id, "model": model}
+                self.set(status="running")
+                self.report(job_id, "running")
+                self.say(f"Serving {model} for job {job_id}.")
+            except (OSError, ValueError) as e:
+                self.serving = None
+                self.set(status="idle", job_id=None)
+                self.report(job_id, "failed", note=f"The model did not load ({e}).")
+        elif kind == "try":
+            if not self.serving:
+                return self.report(job_id, "failed", note="Nothing is being served on this machine.")
+            try:
+                reply = self.ollama.generate(self.serving["model"], str(job.get("prompt") or "")[:TRY_MAX_CHARS], TRY_MAX_TOKENS)
+                s = speed(reply)
+                tps = round(s["tokens_per_s"], 1) if s else None
+                self.set(tokens_per_s=tps)
+                self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
+            except (OSError, ValueError) as e:
+                self.report(job_id, "failed", note=f"The model did not answer ({e}).")
+        elif kind == "stop":
+            self.stop_serving()
+        else:
+            self.report(job_id, "failed", note="That is not a kind of job this agent runs.")
+
+    def stop_serving(self):
+        if not self.serving:
+            return
+        done, self.serving = self.serving, None
+        try:
+            self.ollama.unload(done["model"])
+        except (OSError, ValueError):
+            pass
+        self.set(status="idle", job_id=None, tokens_per_s=None)
+        self.report(done["job_id"], "stopped")
+        self.say(f"Stopped serving {done['model']}.")
+
+    def poll(self):
+        try:
+            job = self.call("GET", "/agents/jobs/next").get("job") if self.token else None
+        except (OSError, ValueError):
+            return
+        if job:
+            self.handle(job)
+
+    def leave(self):
+        self.stopping.set()
+        self.stop_serving()
         if self.token:
-            req.add_header("X-Agent-Token", self.token)
-        with urllib.request.urlopen(req, timeout=10) as r:
-            return json.load(r)
+            try:
+                self.call("POST", "/agents/heartbeat", {"status": "leaving", "job_id": None, "tokens_per_s": None})
+                self.say("Left the fleet.")
+            except (OSError, ValueError):
+                self.say("Stopped. The server will mark this machine down in 20 seconds.")
 
 
 def main():
     ap = argparse.ArgumentParser(description="Add this machine to the Vitals fleet.")
     ap.add_argument("--server", required=True, help="the server's address, for example http://localhost:8000")
     ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's laptop\"")
+    ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
+    ap.add_argument("--skip-test", action="store_true", help="do not run the speed test at the start")
     ap.add_argument("--once", action="store_true", help="register, send one heartbeat, and leave (for checking)")
     args = ap.parse_args()
 
-    machine = {"name": args.name, **detect(), "models_available": models_downloaded()}
+    ollama = Ollama(args.ollama)
+    machine = {"name": args.name, **detect(), "models_available": list(ollama.downloaded())}
     mem = "unknown" if machine["memory_gb"] is None else f"{machine['memory_gb']} GB"
     print(f"This machine: {machine['chip']}, {mem} memory, {machine['os']}")
     print("Models ready to serve:", ", ".join(machine["models_available"]) or "none found")
 
-    server = Server(args.server)
-
-    def register():
-        got = server.call("POST", "/agents/register", machine)
-        server.token = got["agent_token"]
-        print(f"Registered as machine {got['machine_id']}. Sending a heartbeat every {BEAT_SECONDS} seconds. Ctrl-C to leave.")
-
-    status = "idle"
+    agent = Agent(args.server, machine, ollama)
     try:
-        while True:
-            try:
-                if not server.token:
-                    register()
-                server.call("POST", "/agents/heartbeat", {"status": status, "job_id": None, "tokens_per_s": None})
-                job = server.call("GET", "/agents/jobs/next").get("job")
-                if job:
-                    # Jobs are not built yet. Whatever is asked for, nothing is started.
-                    allowed = job.get("model_id") in MODELS
-                    note = "This agent cannot run jobs yet." if allowed else "That model is not on this agent's list."
-                    server.call("POST", f"/agents/jobs/{job.get('id')}/status", {"status": "failed", "note": note})
-            except urllib.error.HTTPError as e:
-                if e.code == 401:
-                    server.token = None        # the server forgot this machine; register again
-                else:
-                    print(f"The server answered {e.code}. Trying again.")
-            except (OSError, ValueError) as e:
-                print(f"Cannot reach the server ({e}). Trying again.")
+        while not agent.beat():
             if args.once:
-                break
+                return 1
+            time.sleep(BEAT_SECONDS)
+        if args.once:
+            return 0
+        threading.Thread(target=agent.beat_forever, daemon=True).start()
+        print(f"Sending a heartbeat every {BEAT_SECONDS} seconds. Ctrl-C to leave.")
+        if not args.skip_test:
+            sent = agent.self_test()
+            if sent:
+                print(f"Speed test done. {sent} results sent.")
+        while True:
+            agent.poll()
             time.sleep(BEAT_SECONDS)
     except KeyboardInterrupt:
-        pass
+        print()
     finally:
-        if server.token:
-            try:
-                server.call("POST", "/agents/heartbeat", {"status": "leaving", "job_id": None, "tokens_per_s": None})
-                print("\nLeft the fleet.")
-            except (OSError, ValueError):
-                print("\nStopped. The server will mark this machine down in 20 seconds.")
+        agent.leave()
+    return 0
 
 
 if __name__ == "__main__":

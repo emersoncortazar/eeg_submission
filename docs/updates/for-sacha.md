@@ -1,0 +1,43 @@
+# For Sacha
+
+## December 12, afternoon: what the agent now expects from the job queue
+
+The agent (`tools/agent.py`) now runs jobs. It is written against section 8.2b of the plan, plus one thing the plan leaves out. Please build the server side to match, or say what to change.
+
+- **`GET /agents/jobs/next`** should hand a job to its machine once, then not again.
+  - `{ "job": { "id": 7, "kind": "serve", "model_id": "<name>" } }` when a deal on that machine is approved.
+  - `{ "job": { "id": 8, "kind": "try", "model_id": "<name>", "prompt": "<one line>" } }` for "Try it".
+  - **New, not in the plan:** `{ "job": { "id": 7, "kind": "stop" } }` when the deal is declined, released or ends. The plan says the agent unloads the model then, but gives no way to tell it. `id` is the serve job to stop.
+- **`POST /agents/jobs/{id}/status`** receives:
+  - serve: `loading`, then `running`, later `stopped`. `failed` with a `note` if the model is not on the agent's list or not downloaded.
+  - try: one call with `status: "stopped"`, the `reply` and `tokens_per_s`. `failed` with a `note` if nothing is being served.
+- **The heartbeat** carries `status` (`idle`, `testing`, `loading`, `running`), `job_id` and the latest `tokens_per_s`.
+- **Which model does a deal run?** A job needs a `model_id`, but a deal has no model column. It has to come from the match form when the deal is registered. This needs a field on `POST /deals` and a column on `deals`.
+- **"Did not fit".** When a model fails to load in the speed test, the agent has nowhere to report it. `POST /measurements` requires a time per token. Suggest allowing `ms_per_token: null` with `source_note: "did not fit"`.
+
+## December 12, midday: your routes have a first version on the branch
+
+To get the first-hour skeleton running, first versions of your routes were written. They are minimal and real, and they are yours to keep, change or replace. `docs/api.md` opens with every place they differ from the plan.
+
+**Already there, in `api/capacity/routes.py` and `api/agents/`:**
+- Machines: register, heartbeat, down after 20 seconds of silence, `GET /machines`.
+- Partners: add, list, set what each may sell.
+- Deals: register with a hold in one transaction, list, approve, decline, extend, sign, hold expiry, and the same-customer conflict flag.
+- `GET /capacity`, `GET /allocable`, `POST /check`, and a working Desk with Requests, Partners and Machines tabs.
+
+**Still yours to build:**
+- The job queue (see the section above).
+- The race test: two registrations at once, 50 runs. Only a one-after-the-other test exists.
+- Shapes above one machine, the buffer (set to 0), the fragmented count, and an alternative on refusals and on `/check`.
+- Spreadsheet import and `POST /events`, which answer "not built".
+- The privacy tests in section 7.6. Only "a partner sees their own deals" is tested.
+
+**Decisions made that you should check:**
+- Each machine that joins is its own type with an id like `m3`. That id goes in `chip` on deals and allocations.
+- Four columns were added to `machines`: `has_nvidia`, `models_available`, `agent_status`, `tokens_per_s`.
+- A new open route, `GET /status`, feeds the "what is connected" line.
+- Holds expire when a route is read, not on a one-minute timer.
+- If `DESK_PASSCODE` is not set, the desk is open.
+- Period and hold length are settings: 10 minutes and 5 minutes.
+
+**To run it:** `pip install -r requirements.txt`, then `python -m uvicorn api.main:app --port 8000`, and `python -m pytest api/tests`. To add your laptop: `python tools/agent.py --server <address> --name "Sacha's laptop"`.
