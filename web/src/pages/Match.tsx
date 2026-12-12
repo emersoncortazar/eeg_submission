@@ -6,6 +6,7 @@ import { useStatus } from '../components/Layout'
 import { clock, gpus, money, periodName, whenLong } from '../format'
 import type { DealCreated, Fleet, MatchRequest, MatchResult, Option, Workload } from '../types'
 import { W } from '../words'
+import '../hig.css'
 import { blank, toWorkload } from '../workload'
 
 const M = W.match
@@ -72,7 +73,7 @@ export function Match() {
   const saving = result?.by_habit && best?.per_month != null ? result.by_habit.per_month - best.per_month : null
 
   return (
-    <>
+    <div className="hig">
       <h1>{M.title}</h1>
       <fieldset className="switch">
         <legend>{M.fleet}</legend>
@@ -204,7 +205,7 @@ export function Match() {
       )}
 
       {picked && draft && <Register token={token} option={picked} periods={draft.periods} pm={pm} onClose={() => setPicked(null)} />}
-    </>
+    </div>
   )
 }
 

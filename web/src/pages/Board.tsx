@@ -8,6 +8,7 @@ import { ago, chipName } from '../format'
 import type { Machine } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import '../hig.css'
 
 const B = W.board
 type State = 'use' | 'held' | 'free' | 'off'
@@ -75,7 +76,7 @@ export function Board({ whose = 'all' }: { whose?: 'all' | 'joined' | 'operator'
   if (whose === 'operator' && units.length === 0) return null       // no inventory is loaded, so there is nothing to show
   if (!cap.data || !fleet.data) return <><h2>{B.title}</h2>{error ? <p className="error" role="alert">{error}</p> : <p className="muted">{W.loading}</p>}</>
   return (
-    <div className="fleet">
+    <div className="fleet hig">
       <div className="row">{whose === 'all' ? <h1>{B.title}</h1> : <h2 className="big">{B.titles[whose]}</h2>}{cap.at && <span className="muted right" role="status">{B.updated} {ago(now - cap.at)}</span>}</div>
       {error && <p className="error" role="alert">{error}</p>}
       {units.length === 0 ? <p className="card empty">{left ? B.allLeft : W.empty.machines}</p> : (

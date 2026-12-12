@@ -6,7 +6,7 @@
  *   - accessibility.md › Vision: text at least 4.5:1 (the existing --ink, --muted and --accent pairs pass).
  *   - typography.md: the system font, a clear title / headline / footnote scale, no light weights for small text.
  *   - segmented-controls.md: a few mutually exclusive views shown as a segmented control.
- *   - lists-and-tables.md: grouped, inset rows; on a phone each row becomes a card with its labels.
+ *   - lists-and-tables.md: grouped, inset rows; on a phone each row of a table that has its labels (useCellLabels) becomes a card.
  *   - buttons.md › Style: one prominent (filled) button per row; the rest tinted.
  * Spacing (4/8/12/16/20/24/32) and radii (10/14) are the skill's suggestions, not Apple's numbers.
  */
@@ -23,20 +23,19 @@
 .hig h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; margin: 8px 0 16px; }
 .hig h2 { font-size: 1.0625rem; font-weight: 600; margin: 24px 0 8px; }
 .hig h3 { font-size: 1rem; font-weight: 600; }
-.hig .muted, .hig small { font-size: .8125rem; }
 
 /* Segmented control for tabs */
 .hig .tabs { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 20px; border: 0; border-radius: 9px; background: var(--hig-fill); max-width: 100%; overflow-x: auto; }
-.hig .tabs button { border: 0; border-radius: 7px; background: transparent; padding: 6px 16px; font-weight: 500; color: var(--ink); white-space: nowrap; }
-.hig .tabs button[aria-selected="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+.hig .tabs button:not(.unit) { border: 0; border-radius: 7px; background: transparent; padding: 6px 16px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.hig .tabs button:not(.unit)[aria-selected="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
 
 /* Buttons: tinted by default, filled when prominent */
-.hig button { border: 0; border-radius: var(--hig-radius); background: var(--hig-tint); color: var(--accent); font-weight: 600; padding: 8px 14px; min-height: 36px; transition: filter .15s, background .15s; }
-.hig button:hover { filter: brightness(.96); border-color: transparent; }
-.hig button:active { filter: brightness(.9); }
+.hig button:not(.unit) { border: 0; border-radius: var(--hig-radius); background: var(--hig-tint); color: var(--accent); font-weight: 600; padding: 8px 14px; min-height: 36px; transition: filter .15s, background .15s; }
+.hig button:not(.unit):hover { filter: brightness(.96); border-color: transparent; }
+.hig button:not(.unit):active { filter: brightness(.9); }
 .hig button.primary { background: var(--accent); color: var(--accent-ink); }
 .hig button[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
-.hig .tabs button:hover { filter: none; }
+.hig .tabs button:not(.unit):hover { filter: none; }
 
 /* Fields */
 .hig input:not([type="checkbox"]):not([type="radio"]), .hig select, .hig textarea { border: 0; border-radius: var(--hig-radius); background: var(--hig-fill); padding: 8px 12px; min-height: 36px; }
@@ -68,8 +67,8 @@
 
 /* Touch screens: 44 pt targets */
 @media (pointer: coarse) {
-  .hig button, .hig input:not([type="checkbox"]):not([type="radio"]), .hig select { min-height: 44px; }
-  .hig .tabs button { min-height: 36px; }
+  .hig button:not(.unit), .hig input:not([type="checkbox"]):not([type="radio"]), .hig select { min-height: 44px; }
+  .hig .tabs button:not(.unit) { min-height: 36px; }
   .hig input[type="checkbox"] { width: 22px; height: 22px; }
 }
 
@@ -77,20 +76,20 @@
 @media (max-width: 640px) {
   .hig h1 { font-size: 2.125rem; }
   .hig .tabs { display: flex; }
-  .hig .tabs button { flex: 1; padding: 6px 8px; }
-  .hig .scroll { background: none; box-shadow: none; padding: 0; overflow: visible; }
-  .hig .scroll table, .hig .scroll tbody, .hig .scroll tr, .hig .scroll td { display: block; width: 100%; }
-  .hig .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .hig .scroll tr { background: var(--card); border-radius: var(--hig-radius-lg); box-shadow: var(--hig-shadow); padding: 4px 16px; margin: 0 0 12px; }
-  .hig .scroll td { position: relative; padding: 10px 0 10px min(38%, 140px); min-height: 40px; text-align: left; border-bottom: .5px solid var(--line); }
-  .hig .scroll td.n { text-align: left; }
-  .hig .scroll td:last-child { border-bottom: 0; }
-  .hig .scroll td::before { content: attr(data-label); position: absolute; left: 0; top: 12px; width: calc(min(38%, 140px) - 12px); font-size: .8125rem; font-weight: 600; color: var(--muted); }
-  .hig .scroll td[data-label=""] { padding-left: 0; }
-  .hig .scroll td[data-label=""]::before { content: none; }
+  .hig .tabs button:not(.unit) { flex: 1 0 auto; padding: 6px 10px; }
+  .hig .scroll:has(table[data-cards]) { background: none; box-shadow: none; padding: 0; overflow: visible; }
+  .hig table[data-cards], .hig table[data-cards] tbody, .hig table[data-cards] tr, .hig table[data-cards] td { display: block; width: 100%; }
+  .hig table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hig table[data-cards] tr { background: var(--card); border-radius: var(--hig-radius-lg); box-shadow: var(--hig-shadow); padding: 4px 16px; margin: 0 0 12px; }
+  .hig table[data-cards] td { position: relative; padding: 10px 0 10px min(38%, 140px); min-height: 40px; text-align: left; border-bottom: .5px solid var(--line); }
+  .hig table[data-cards] td.n { text-align: left; }
+  .hig table[data-cards] td:last-child { border-bottom: 0; }
+  .hig table[data-cards] td::before { content: attr(data-label); position: absolute; left: 0; top: 12px; width: calc(min(38%, 140px) - 12px); font-size: .8125rem; font-weight: 600; color: var(--muted); }
+  .hig table[data-cards] td[data-label=""] { padding-left: 0; }
+  .hig table[data-cards] td[data-label=""]::before { content: none; }
 }
 
 @media (prefers-color-scheme: dark) {
-  .hig .tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 22%, var(--card)); }
+  .hig .tabs button:not(.unit)[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 22%, var(--card)); }
   .hig .card, .hig .scroll { box-shadow: 0 0 0 .5px var(--line); }
 }

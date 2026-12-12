@@ -6,6 +6,7 @@ import './hig.css'
 export function useCellLabels() {
   useEffect(() => {
     document.querySelectorAll<HTMLTableElement>('.hig .scroll table').forEach(table => {
+      table.setAttribute('data-cards', '')
       const names = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent?.trim() ?? '')
       table.querySelectorAll('tbody tr').forEach(tr => {
         Array.from(tr.children).forEach((td, i) => {

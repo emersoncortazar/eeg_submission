@@ -6,6 +6,7 @@ import { DeskGate, useAtDesk, useStatus } from '../components/Layout'
 import { PasteLine } from '../components/PasteLine'
 import { joinLink } from '../join'
 import { W } from '../words'
+import '../hig.css'
 import { Board } from './Board'
 import { Rent } from './Rent'
 
@@ -35,7 +36,7 @@ export function Home() {
   const [params] = useSearchParams()
   const [code, setCode] = useState(params.get('code') ?? '')
   return (
-    <div className="tabpage">
+    <div className="tabpage hig">
       <header><h1>{H.title}</h1><p className="lead">{H.lead}</p></header>
       {(st?.open_rent || atDesk) && <Rent inside />}
       {st && (st.open_view || atDesk ? <Board whose="joined" /> : <DeskGate><Board whose="joined" /></DeskGate>)}

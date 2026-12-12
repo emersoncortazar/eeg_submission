@@ -16,6 +16,7 @@ import { trainTask } from '../train'
 import { trainOnGpu } from '../trainGpu'
 import type { TrainProgress, TrainResult } from '../train'
 import { W } from '../words'
+import '../hig.css'
 
 const J = W.join
 const TRY_MAX_CHARS = 500, TRY_MAX_TOKENS = 200
@@ -202,7 +203,7 @@ export function Join() {
 
   if (!code && needsCode) return <div className="card narrow"><h1>{J.title}</h1><p>{J.noCode}</p></div>
   return (
-    <div className="join">
+    <div className="join hig">
       {!joined ? (
         <form className="card" onSubmit={submit}>
           <h1>{J.title}</h1>

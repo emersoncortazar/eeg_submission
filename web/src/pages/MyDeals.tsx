@@ -5,6 +5,7 @@ import { useStatus } from '../components/Layout'
 import { length, timeLeft, whenLong } from '../format'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import { useCellLabels } from '../hig'
 
 export function MyDeals() {
   const { token = '' } = useParams()
@@ -12,8 +13,9 @@ export function MyDeals() {
   const { data, error } = useLoad(() => myDeals(token), [token], 5000)
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  useCellLabels()
   return (
-    <>
+    <div className="hig">
       <h1>{W.deals.title}</h1>
       {error && <p className="error" role="alert">{error}</p>}
       {!data && !error && <p className="muted">{W.loading}</p>}
@@ -36,6 +38,6 @@ export function MyDeals() {
           })}</tbody>
         </table></div>
       )}
-    </>
+    </div>
   )
 }
