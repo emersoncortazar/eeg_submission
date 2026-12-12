@@ -5,7 +5,11 @@ A job only ever names a model from the machine's own list. The agent never runs 
 Kinds the agent knows (tools/agent.py):
   serve  {"id", "kind": "serve", "model_id"}             load the model and keep it loaded for a deal
   try    {"id", "kind": "try", "model_id", "prompt"}     ask the loaded model one question
-  stop   {"id": <the serve job's id>, "kind": "stop"}    unload; the agent reports "stopped" on the serve job
+  stop   {"id": <the job's id>, "kind": "stop"}          unload or stop; the agent reports "stopped" on that job
+  train  {"id", "kind": "train", "seconds"}              run the training task built into the agent or the join page
+
+A train job has no deal. It is started from the desk on one machine, and it takes that machine
+(a placement of kind 'task') until it reports back.
 
 Job statuses: queued (waiting to be handed out), sent, loading, running, stopped, failed.
 A serve job's stop_state: 0 no stop, 1 stop waiting to be handed out, 2 stop handed out.
@@ -13,6 +17,7 @@ Every job and every stop is handed out once.
 """
 import json
 import time
+from datetime import timedelta
 
 from .. import settings
 from ..common import iso, now
@@ -23,7 +28,7 @@ AGENT_STATUSES = {"loading", "running", "stopped", "failed"}
 
 
 def machine_for_deal(con, deal_id: int) -> dict | None:
-    r = con.execute("SELECT m.* FROM placements p JOIN machines m ON m.id = p.machine_id WHERE p.ref_id = ?"
+    r = con.execute("SELECT m.* FROM placements p JOIN machines m ON m.id = p.machine_id WHERE p.kind != 'task' AND p.ref_id = ?"
                     " ORDER BY p.id LIMIT 1", (deal_id,)).fetchone()
     return dict(r) if r else None
 
@@ -52,6 +57,35 @@ def stop_serving(con, deal_id: int, why: str) -> None:
             con.execute("UPDATE jobs SET stop_state = 1, note = ? WHERE id = ?", (why, j["id"]))
 
 
+def start_training(con, m: dict, seconds: int) -> int:
+    """Queues the built-in training task on one machine and takes the machine for that long."""
+    jid = con.execute("INSERT INTO jobs (machine_id, model_id, kind, status, created_at, seconds)"
+                      " VALUES (?, 'built-in training task', 'train', 'queued', ?, ?)",
+                      (m["id"], iso(now()), seconds)).lastrowid
+    con.execute("INSERT INTO placements (machine_id, gpus, kind, ref_id, start, end) VALUES (?, ?, 'task', ?, ?, ?)",
+                (m["id"], m["gpus"], jid, iso(now()), iso(now() + timedelta(seconds=seconds + settings.TRAIN_GRACE_S))))
+    return jid
+
+
+def free_task(con, job_id: int) -> None:
+    """The machine is free again from now."""
+    con.execute("UPDATE placements SET end = ? WHERE kind = 'task' AND ref_id = ? AND end > ?", (iso(now()), job_id, iso(now())))
+
+
+def stop_tasks(con, machine_id: int, why: str) -> int:
+    """Stops whatever training task a machine has. One not yet handed out just stops; a running one gets a stop."""
+    n = 0
+    for j in con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = 'train' AND status NOT IN ('stopped', 'failed')",
+                         (machine_id,)).fetchall():
+        n += 1
+        if j["status"] == "queued":
+            con.execute("UPDATE jobs SET status = 'stopped', stopped_at = ?, note = ? WHERE id = ?", (iso(now()), why, j["id"]))
+            free_task(con, j["id"])
+        elif j["stop_state"] == 0:
+            con.execute("UPDATE jobs SET stop_state = 1 WHERE id = ?", (j["id"],))
+    return n
+
+
 def sweep(con) -> None:
     """Jobs on a machine that went quiet fail; deals whose time is over stop serving."""
     for j in con.execute("SELECT j.id, m.* FROM jobs j JOIN machines m ON m.id = j.machine_id"
@@ -60,7 +94,13 @@ def sweep(con) -> None:
         if not is_up(m):
             con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'machine went offline' WHERE id = ?",
                         (iso(now()), j[0]))
-    ended = con.execute("SELECT DISTINCT j.deal_id FROM jobs j JOIN placements p ON p.ref_id = j.deal_id"
+            free_task(con, j[0])
+    late = con.execute("SELECT j.id FROM jobs j JOIN placements p ON p.kind = 'task' AND p.ref_id = j.id"
+                       " WHERE j.kind = 'train' AND j.status NOT IN ('stopped', 'failed') AND p.end < ?",
+                       (iso(now() - timedelta(seconds=settings.TRAIN_GRACE_S)),)).fetchall()
+    for r in late:      # a task that never reported back
+        con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'no result in time' WHERE id = ?", (iso(now()), r["id"]))
+    ended = con.execute("SELECT DISTINCT j.deal_id FROM jobs j JOIN placements p ON p.kind != 'task' AND p.ref_id = j.deal_id"
                         " WHERE j.kind = 'serve' AND j.status NOT IN ('stopped', 'failed') AND p.end <= ?",
                         (iso(now()),)).fetchall()
     for r in ended:
@@ -69,16 +109,18 @@ def sweep(con) -> None:
 
 def next_for(con, machine_id: int) -> dict | None:
     """Stops first, then questions, then new models to load. Each is handed out once."""
-    j = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = 'serve' AND stop_state = 1"
+    j = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind IN ('serve', 'train') AND stop_state = 1"
                     " AND status NOT IN ('stopped', 'failed') ORDER BY id LIMIT 1", (machine_id,)).fetchone()
     if j:
         con.execute("UPDATE jobs SET stop_state = 2 WHERE id = ?", (j["id"],))
         return {"id": j["id"], "kind": "stop"}
-    for kind in ("try", "serve"):
+    for kind in ("try", "serve", "train"):
         j = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = ? AND status = 'queued' ORDER BY id LIMIT 1",
                         (machine_id, kind)).fetchone()
         if j:
             con.execute("UPDATE jobs SET status = 'sent', started_at = ? WHERE id = ?", (iso(now()), j["id"]))
+            if kind == "train":
+                return {"id": j["id"], "kind": "train", "seconds": j["seconds"]}
             out = {"id": j["id"], "kind": kind, "model_id": j["model_id"]}
             if kind == "try":
                 out["prompt"] = j["prompt"]
@@ -90,7 +132,12 @@ def report(con, machine_id: int, job_id: int, body: dict) -> bool:
     j = con.execute("SELECT * FROM jobs WHERE id = ? AND machine_id = ?", (job_id, machine_id)).fetchone()
     if not j:
         return False
-    status, tps = body.get("status"), body.get("tokens_per_s")
+    status, tps, sps = body.get("status"), body.get("tokens_per_s"), body.get("steps_per_s")
+    if j["kind"] == "train":
+        if isinstance(sps, (int, float)):
+            con.execute("UPDATE jobs SET steps_per_s = ? WHERE id = ?", (float(sps), job_id))
+        if status in DONE:
+            free_task(con, job_id)
     con.execute("UPDATE jobs SET status = ?, tokens_per_s = COALESCE(?, tokens_per_s), reply = COALESCE(?, reply),"
                 " note = COALESCE(?, note), stopped_at = CASE WHEN ? IN ('stopped', 'failed') THEN ? ELSE stopped_at END"
                 " WHERE id = ?",
@@ -128,4 +175,5 @@ def ask(connect, deal_id: int, serve: dict, prompt: str) -> dict:
 def view(j: dict) -> dict:
     return {"id": j["id"], "deal_id": j["deal_id"], "machine_id": j["machine_id"], "kind": j["kind"],
             "model_id": j["model_id"], "status": j["status"], "tokens_per_s": j["tokens_per_s"],
-            "started_at": j["started_at"], "stopped_at": j["stopped_at"], "note": j["note"]}
+            "started_at": j["started_at"], "stopped_at": j["stopped_at"], "note": j["note"],
+            "seconds": j["seconds"], "steps_per_s": j["steps_per_s"], "stopping": bool(j["stop_state"])}

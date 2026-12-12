@@ -30,7 +30,7 @@ def plan(periods: int = 12):
         if up:
             for r in con.execute(
                     f"SELECT d.count, d.chance, p.start, p.end FROM placements p JOIN deals d ON d.id = p.ref_id"
-                    f" WHERE p.machine_id = ? AND d.status IN {OPEN}", (m["id"],)):
+                    f" WHERE p.machine_id = ? AND p.kind != 'task' AND d.status IN {OPEN}", (m["id"],)):
                 on = [i for i in range(periods) if r["start"] < starts[i + 1] and r["end"] > starts[i]]
                 if on:
                     open_deals.append(OpenDeal(r["count"], r["chance"], on[0], on[-1], held=True))

@@ -1,5 +1,18 @@
 # For Tin
 
+## December 12, about 12:45pm: the matcher is now the one thing blocking everything
+
+Read `docs/STATUS.md` first. The rest of the path works on real machines: join, speed test, register, hold, approve,
+the model loads, "Try it" answers. What is missing is the step that produces options, `POST /match`.
+
+- **Suggested split, to agree with Sacha:** Sacha takes `fleet: "ours"` (it is mostly capacity and measurements, which are his),
+  you take `fleet: "lightning_list"` (published chips, list prices, the optimizer). Say in the team chat if you would rather keep both.
+- **Two measured machines exist now** (Emerson's and Sacha's laptops, `llama3.2:1b`), so matching on our machines can be tested for real.
+- **Please return the model in each option** for our machines, so the screen can send `model_id` with the deal.
+- **Your laptop is on the board from a browser only.** For it to run jobs: install Ollama, `ollama pull llama3.2:1b`, then the
+  one line on the join page. Steps in `docs/machines.md`.
+- **Still yours:** `data/models.json`, the agent's model list (T45), and the source links in `data/chips.json`.
+
 ## December 12: put your laptop on the board
 
 Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.

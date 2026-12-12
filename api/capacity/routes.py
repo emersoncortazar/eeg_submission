@@ -38,10 +38,15 @@ def release(con, deal_id: int, status: str) -> None:
 
 
 def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
-    """What sits on a machine at any point in the window, with each deal's status."""
+    """What sits on a machine at any point in the window, with each deal's status.
+
+    Something that has already ended does not count, even inside the current period,
+    so a machine shows free the moment its task or deal is over.
+    """
     return [dict(r) for r in con.execute(
-        "SELECT p.gpus, p.end, d.status FROM placements p JOIN deals d ON d.id = p.ref_id"
-        " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, start))]
+        "SELECT p.gpus, p.end, CASE WHEN p.kind = 'task' THEN 'task' ELSE d.status END status"
+        " FROM placements p LEFT JOIN deals d ON d.id = p.ref_id AND p.kind != 'task'"
+        " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, max(start, iso(now()))))]
 
 
 def buffer_for(m: dict) -> int:
@@ -121,17 +126,19 @@ def capacity(periods: int = 12):
     expire(con)
     first, rows = period_start(now()), []
     for m in machines(con):
-        up, cells = is_up(m) and m["via"] != "browser", []
+        up, cells = is_up(m), []
         for i in range(max(1, min(periods, 52))):
             s, e = iso(first + i * PERIOD), iso(first + (i + 1) * PERIOD)
             on = placed(con, m["id"], s, e)
             held = sum(p["gpus"] for p in on if p["status"] == "requested")
-            sold = sum(p["gpus"] for p in on if p["status"] != "requested")
+            task = sum(p["gpus"] for p in on if p["status"] == "task")
+            sold = sum(p["gpus"] for p in on if p["status"] not in ("requested", "task"))
             buf = buffer_for(m)
-            cells.append({"period": s, "owned": m["gpus"], "sold": sold, "held": held, "down": 0 if up else m["gpus"],
-                          "buffer": buf, "free": max(0, m["gpus"] - buf - held - sold) if up else 0, "fragmented": 0})
+            cells.append({"period": s, "owned": m["gpus"], "sold": sold, "held": held, "task": task,
+                          "down": 0 if up else m["gpus"], "buffer": buf,
+                          "free": max(0, m["gpus"] - buf - held - sold - task) if up else 0, "fragmented": 0})
         rows.append({"machine_id": m["id"], "site": label(m), "chip": m["reported_chip"] or m["chip_id"],
-                     "up": is_up(m), "via": m["via"] or "agent", "running": m["agent_status"] if up else None, "periods": cells})
+                     "up": up, "via": m["via"] or "agent", "running": m["agent_status"] if up else None, "periods": cells})
     con.close()
     return {"last_updated": iso(now()), "period_minutes": settings.PERIOD_MINUTES, "rows": rows}
 

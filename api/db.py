@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
   status TEXT, tokens_per_s REAL, started_at TEXT, stopped_at TEXT, note TEXT,
   -- not in the plan's schema; added for the job queue:
-  kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT
+  kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT,
+  seconds INTEGER, steps_per_s REAL   -- for the built-in training task
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -77,7 +78,8 @@ ADDED = {
     "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
                  ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
-             ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT")],
+             ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
+             ("seconds", "INTEGER"), ("steps_per_s", "REAL")],
     "deals": [("model_id", "TEXT")],
 }
 

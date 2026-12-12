@@ -1,5 +1,53 @@
 # For Sacha
 
+## December 12, about 12:45pm: what to do next, in order
+
+Your PR is merged and it works on a real model. Thank you. Your own must-have list is done, so by the team rule
+the next thing is to help whoever is still blocked. Pull `scaffold/first-hour` first; it has moved since your PR.
+
+**1. Help get the matcher working for our machines.** This is the biggest blocker on the whole project.
+`POST /match` still answers "not built", so a partner sees no options and cannot register a deal from the screen.
+Agree the split with Tin before starting. The suggestion: you take `fleet: "ours"`, Tin takes `fleet: "lightning_list"`.
+Matching on our machines (plan section 6.13) is mostly your data:
+- each connected machine is its own type; skip `via = 'browser'` machines, they cannot serve;
+- it fits if the model's memory is within the machine's usable memory (`api/matcher/memory.py`; 70% of system memory on a laptop);
+- its speed comes only from its own rows in `measurements`; a machine with none for that model is "not yet tested" and never recommended;
+- among machines that fit, are fast enough and are free for the window (`offer()` in your routes), pick the **slowest**, so stronger ones stay free;
+- options: Recommended, Faster, and a greyed one for a better machine that is busy, with when it frees up.
+The response shape the Match screen expects is in `docs/updates/for-tin.md`. Each `gpus` entry needs `chip_id` (like `m3`).
+Please also return the model, so the screen can send `model_id` with the deal and approval starts it.
+
+**2. Move the server off Emerson's laptop.** It runs there behind a tunnel. If that laptop sleeps or drops off the Wi-Fi,
+every machine leaves the board and the site stops working. `render.yaml` is in the repo but untried.
+What it needs: a host that runs Python, `DESK_PASSCODE`, `JOIN_CODE` and `ALLOWED_ORIGINS` (must include
+`https://vitals-eeg.netlify.app`) set there, and the site redeployed with the new address (`docs/hosting.md`).
+The database file is wiped on each deploy on free hosts, so do not redeploy during the demo.
+Tell Emerson before switching, because every agent has to be restarted with the new address.
+
+**3. Review what was added to your job queue.** A built-in training task was added in `api/agents/jobs.py`,
+`api/agents/routes.py` and `api/capacity/routes.py`, with tests in `api/tests/test_training.py`:
+- `POST /machines/{id}/train` `{ "seconds": 30 }` and `POST /machines/{id}/stop` (desk);
+- a job of kind `train` with only `seconds`; it has no deal; it takes the machine with a placement of kind `task`;
+- `stop` now also stops a `train` job; `/capacity` cells carry a new `task` count;
+- `placed()` no longer counts something that has already ended, so a machine shows free the moment its task or deal is over;
+- every query that joins `placements` to `deals` now skips `kind = 'task'`. Check none was missed.
+
+**4. Fix a stale job after an agent restarts.** If an agent restarts while its serve job is `running`, the server still shows
+it running but nothing is loaded, and "Try it" fails. On re-register, mark that machine's open jobs `failed`
+("machine restarted") or queue the serve again.
+
+**5. Let a machine report "did not fit".** The speed test has nowhere to say a model failed to load.
+Allow `ms_per_token: null` on `POST /measurements` with `source_note: "did not fit"`, and keep it out of speed lookups.
+
+**6. Own the Desk screen.** It is a first version. Still missing from your list: editing what a partner may sell
+(the route exists, the screen has no edit), registering a deal as a seller (C22), extend hold and sign buttons (C26),
+the quick deal check form (C30), and showing two conflicting deals side by side.
+
+**7. If time:** spreadsheet import, `POST /events`, shapes above one machine, the fragmented count,
+and the two pitch pieces on your list (C36, C37).
+
+**Keep your laptop awake and plugged in.** It is one of the two machines that can run jobs.
+
 ## December 12, about 12:10pm: your PR is merged, plus two changes on top
 
 - **Merged.** Checked on a real model on Emerson's laptop: approve loaded it, "Try it" answered at 73.4 tokens a second, release unloaded it.

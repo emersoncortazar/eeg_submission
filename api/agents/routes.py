@@ -1,16 +1,17 @@
 """Real machines: register, heartbeat, jobs. The server never connects to a machine; agents call in."""
 import json
 import secrets
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
 from ..common import Fail, desk, iso, now
 from . import jobs
-from .registry import view
+from .registry import is_up, view
 
 router = APIRouter()
-STATUSES = {"idle", "testing", "loading", "running", "leaving"}
+STATUSES = {"idle", "testing", "loading", "running", "training", "leaving"}
 
 
 def agent(x_agent_token: str | None = Header(None)) -> dict:
@@ -93,8 +94,46 @@ def machines():
     for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():
         v = view(dict(m), counts.get(m["chip_id"], 0))
         v["jobs"] = [jobs.view(dict(j)) for j in con.execute(
-            "SELECT * FROM jobs WHERE machine_id = ? AND kind = 'serve' AND status NOT IN ('stopped', 'failed')"
+            "SELECT * FROM jobs WHERE machine_id = ? AND kind IN ('serve', 'train') AND status NOT IN ('stopped', 'failed')"
             " ORDER BY id", (m["id"],))]
+        last = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = 'train' AND status IN ('stopped', 'failed')"
+                           " ORDER BY id DESC LIMIT 1", (m["id"],)).fetchone()
+        v["last_training"] = jobs.view(dict(last)) if last else None
         out.append(v)
     con.close()
     return {"last_updated": iso(now()), "machines": out}
+
+
+@router.post("/machines/{machine_id}/train", dependencies=[Depends(desk)])
+def train(machine_id: int, body: dict):
+    """Starts the built-in training task on one machine. The server chooses when and for how long, never what runs."""
+    from ..capacity.routes import clock, expire, label
+    seconds = body.get("seconds")
+    if not isinstance(seconds, int) or not 5 <= seconds <= settings.TRAIN_MAX_S:
+        raise Fail(400, f"Choose how long to train, from 5 to {settings.TRAIN_MAX_S} seconds.", "bad_seconds")
+    with db.transaction() as con:
+        expire(con)
+        jobs.sweep(con)
+        m = con.execute("SELECT * FROM machines WHERE id = ?", (machine_id,)).fetchone()
+        if not m:
+            raise Fail(404, "There is no such machine.", "no_machine")
+        m = dict(m)
+        if not is_up(m):
+            raise Fail(409, f"{label(m)} is not connected right now.", "down")
+        end = iso(now() + timedelta(seconds=seconds))
+        busy = con.execute("SELECT MIN(end) e FROM placements WHERE machine_id = ? AND start < ? AND end > ?",
+                           (machine_id, end, iso(now()))).fetchone()["e"]
+        if busy:
+            raise Fail(409, f"{label(m)} is taken until {clock(busy)}. Stop or release what it is doing first.", "busy",
+                       earliest=busy)
+        job = jobs.start_training(con, m, seconds)
+    return {"job_id": job, "status": "queued"}
+
+
+@router.post("/machines/{machine_id}/stop", dependencies=[Depends(desk)])
+def stop(machine_id: int):
+    with db.transaction() as con:
+        n = jobs.stop_tasks(con, machine_id, "stopped from the desk")
+    if not n:
+        raise Fail(409, "That machine has no training task to stop.", "nothing_running")
+    return {"ok": True}

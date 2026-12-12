@@ -146,7 +146,7 @@ def test_a_browser_tab_joins_the_board_but_is_never_offered(client):
     m = client.get("/machines", headers=DESK).json()["machines"][0]
     assert (m["via"], m["up"], m["memory_gb"]) == ("browser", True, None)
     row = client.get("/capacity", headers=DESK).json()["rows"][0]
-    assert row["via"] == "browser" and row["up"] is True and row["periods"][0]["free"] == 0
+    assert row["via"] == "browser" and row["up"] is True and row["periods"][0]["free"] == 1    # free for a training task only
     p = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
     h = {"X-Partner-Token": p["token"]}
     assert client.get("/allocable", headers=h).json()["chips"][0]["can_offer"] == 0
