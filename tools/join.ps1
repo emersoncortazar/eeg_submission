@@ -40,7 +40,7 @@
   try {
     Write-Host ''
     Write-Host 'Join the Vitals data center' -ForegroundColor Cyan
-    Write-Host 'Your laptop will answer questions and run short training tasks that our team sends.'
+    Write-Host 'Your laptop will answer questions and run short training tasks that our team and visitors to the site send.'
     Write-Host "It downloads about 550 MB into one folder: $dir"
     Write-Host 'We see its chip, memory, speed and how busy it is. We cannot see your files or run anything else.'
     Write-Host 'It stays awake while this window is open. Close the window to stop.'

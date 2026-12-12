@@ -173,3 +173,10 @@ tr.best .muted, tr.best .tag { color: inherit; }
 .prices td { white-space: nowrap; }
 .prices .lowest a { font-weight: 700; }
 .small { font-size: .78rem; }
+/* Rent a computer */
+.rent .card { margin-bottom: 12px; }
+.rent .tabs { flex-wrap: wrap; }
+.rent textarea { width: 100%; }
+.rent .speed b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.reply { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--wash); border-radius: 8px; padding: 12px; margin: 8px 0; }
+a.button { display: inline-block; text-decoration: none; border-radius: 8px; padding: 12px 22px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }

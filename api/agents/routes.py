@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
 from ..common import Fail, desk, iso, now, viewer
-from . import dispatch, jobs
+from . import dispatch, jobs, rent
 from .registry import clean_live, clean_specs, is_up, view
 
 router = APIRouter()
@@ -69,6 +69,7 @@ def heartbeat(body: dict, m: dict = Depends(agent)):
 def next_job(m: dict = Depends(agent)):
     with db.transaction() as con:      # the write lock makes sure a job is handed out once
         jobs.sweep(con)
+        rent.settle(con)
         dispatch.place(con)            # a machine asking for work is the moment to hand out what is waiting
         return {"job": jobs.next_for(con, m["id"])}
 

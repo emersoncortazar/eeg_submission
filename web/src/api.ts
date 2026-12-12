@@ -2,7 +2,7 @@
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
-  PriceToWin, SentJob, Status, Recommended, Chip, Prices } from './types'
+  PriceToWin, SentJob, Status, Recommended, Chip, Prices, Rental } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
 const BASE = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/, '')
@@ -125,6 +125,11 @@ export const chips = () => call<{ chips: Chip[] }>('GET', '/chips', null)
 /** Prices and specs read from public pages. Fails with code not_found on a server that cannot read pages yet. */
 export const prices = () => call<Prices>('GET', '/prices', null)
 export const refreshPrices = () => call<Prices>('POST', '/prices/refresh', null, { desk: true })
+/** Rents the best free computer for this job and starts the job on it. */
+export const rentBest = (body: Record<string, unknown>) => call<Rental>('POST', '/rent', null, { desk: true }, body)
+export const getRental = (token: string) => call<Rental>('GET', `/rent/${token}`, null)
+export const rentalJob = (token: string, body: Record<string, unknown>) => call<Rental>('POST', `/rent/${token}/jobs`, null, {}, body)
+export const returnRental = (token: string) => call<Rental>('POST', `/rent/${token}/return`, null)
 export const listJobs = () => call<{ jobs: SentJob[] }>('GET', '/jobs', null, { desk: true })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })

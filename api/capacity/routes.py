@@ -44,7 +44,7 @@ def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
     so a machine shows free the moment its task or deal is over.
     """
     return [dict(r) for r in con.execute(
-        "SELECT p.gpus, p.end, CASE p.kind WHEN 'task' THEN 'task' WHEN 'commitment' THEN 'signed' ELSE d.status END status"
+        "SELECT p.gpus, p.end, CASE p.kind WHEN 'task' THEN 'task' WHEN 'commitment' THEN 'signed' WHEN 'rental' THEN 'signed' ELSE d.status END status"
         " FROM placements p LEFT JOIN deals d ON d.id = p.ref_id AND p.kind = 'hold'"
         " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, max(start, iso(now()))))]
 

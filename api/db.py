@@ -32,8 +32,13 @@ CREATE TABLE IF NOT EXISTS jobs (
   kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT,
   seconds INTEGER, steps_per_s REAL,  -- for the built-in training task
   target_ms REAL, reason TEXT,        -- for a job sent to the dispatcher: the speed limit asked for, and why this machine
+  rental_id INTEGER,                  -- a job a renter started on the computer they rented
   any_model INTEGER DEFAULT 0,        -- 1 when the sender named no model, so another machine may use its own
   tried TEXT                          -- machine ids that already failed this job, so it is not sent there again
+);
+CREATE TABLE IF NOT EXISTS rentals (
+  id INTEGER PRIMARY KEY, token TEXT UNIQUE, machine_id INTEGER, kind TEXT, reason TEXT, note TEXT,
+  tried TEXT, started_at TEXT, ends_at TEXT, ended_at TEXT
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -86,7 +91,7 @@ ADDED = {
                  ("specs", "TEXT"), ("live", "TEXT")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
-             ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT"), ("any_model", "INTEGER DEFAULT 0")],
+             ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT"), ("any_model", "INTEGER DEFAULT 0"), ("rental_id", "INTEGER")],
     "deals": [("model_id", "TEXT"), ("source", "TEXT")],
 }
 
