@@ -1,5 +1,14 @@
 """Every tunable number, in one place."""
 import os
+from pathlib import Path
+
+# Read .env from the repo root, if there is one. Values already set in the environment win.
+_env = Path(__file__).resolve().parent.parent / ".env"
+if _env.exists():
+    for _line in _env.read_text(encoding="utf-8").splitlines():
+        _key, _sep, _value = _line.partition("=")
+        if _sep and _key.strip() and not _key.lstrip().startswith("#"):
+            os.environ.setdefault(_key.strip(), _value.strip())
 
 FILL_LIMIT = 0.90            # a chip counts as full at 90% of its memory
 SERVING_OVERHEAD = 1.2       # extra memory the serving software needs

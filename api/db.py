@@ -76,6 +76,13 @@ def connect() -> sqlite3.Connection:
 def init() -> None:
     """Creates the tables. Inserts nothing except the published chips in data/chips.json."""
     con = connect()
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(machines)")}
+    if cols and "agent_token" not in cols:
+        # A database file from the first scaffold, before real machines. It never held real rows.
+        con.close()
+        old = Path(settings.DATABASE_PATH)
+        old.replace(old.with_name(old.name + ".old"))
+        con = connect()
     con.executescript(SCHEMA)
     chips = json.loads((Path(__file__).resolve().parent.parent / "data" / "chips.json").read_text(encoding="utf-8"))["chips"]
     for c in chips:
