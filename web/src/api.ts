@@ -2,7 +2,7 @@
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
-  PriceToWin, Status,
+  PriceToWin, SentJob, Status,
 } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
@@ -114,6 +114,8 @@ export const startTraining = (machineId: number, seconds: number) =>
   call<{ job_id: number }>('POST', `/machines/${machineId}/train`, null, { desk: true }, { seconds })
 export const stopTraining = (machineId: number) =>
   call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
+export const sendJobs = (body: Record<string, unknown>) => call<{ job_ids: number[] }>('POST', '/jobs', null, { desk: true }, body)
+export const listJobs = () => call<{ jobs: SentJob[] }>('GET', '/jobs', null, { desk: true })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })
 export const priceToWin = () => call<PriceToWin>('GET', '/price-to-win', null, { desk: true })

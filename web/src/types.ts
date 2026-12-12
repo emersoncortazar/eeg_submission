@@ -72,6 +72,12 @@ export type Partner = {
   id: number; name: string; kind: string; token: string; link: string
   allocations: { chip: string; max_gpus: number; used: number }[]
 }
+export type SentJob = {
+  id: number; kind: 'answer' | 'train'; status: string; machine: string | null; via: string | null
+  model_id: string | null; prompt: string | null; seconds: number | null; target_ms: number | null
+  reason: string | null; note: string | null; reply: string | null; tokens_per_s: number | null
+  steps_per_s: number | null; created_at: string
+}
 export type MachineJob = {
   id: number; kind: string; status: string; model_id: string | null; seconds: number | null
   steps_per_s: number | null; tokens_per_s: number | null; note: string | null; stopping?: boolean

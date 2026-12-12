@@ -68,7 +68,7 @@ export function Join() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const n = params.get('name'); if (code && n) void join(n) }, [])
 
-  const status = () => doing.current?.kind === 'train' ? 'training' : phase === 'downloading' ? 'loading'
+  const status = () => doing.current?.kind === 'train' ? 'training' : doing.current?.id != null ? 'running' : phase === 'downloading' ? 'loading'
     : phase === 'testing' ? 'testing' : serveJob.current !== null ? 'running' : 'idle'
   const statusRef = useRef(status)
   statusRef.current = status
@@ -115,6 +115,17 @@ export function Join() {
         await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
       } catch { await fail('The model did not answer.') }
       finally { doing.current = null }
+    } else if (job.kind === 'answer') {
+      if (!isLoaded() || job.model_id !== BROWSER_MODEL) return void fail('That model is not loaded in this browser.')
+      doing.current = { kind: 'busy', id: job.id, stop: false }
+      beat()
+      await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
+      try {
+        const a = await generate(String(job.prompt ?? '').slice(0, 2000), TRY_MAX_TOKENS)
+        say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
+        await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
+      } catch { await fail('The model did not answer.') }
+      finally { doing.current = null; beat() }
     } else await fail('That is not a kind of job a browser tab runs.')
   }
 

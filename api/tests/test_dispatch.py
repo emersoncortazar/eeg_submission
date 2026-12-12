@@ -1,0 +1,114 @@
+"""Sending a job to the data center: the right free machine is chosen, a full fleet makes a queue, the queue drains."""
+from .conftest import DESK
+
+
+def join(client, name, model=None, ms=None, via="agent"):
+    r = client.post("/agents/register", json={"name": name, "join_code": "test-join", "via": via, "chip": "Test chip",
+                                              "os": "TestOS", "memory_gb": 16.0, "models_available": [model] if model else []}).json()
+    agent = {"X-Agent-Token": r["agent_token"]}
+    if ms:
+        client.post("/measurements", json={"model_id": model, "ms_per_token": ms, "batch": 1}, headers=agent)
+    return agent
+
+
+def jobs(client):
+    return {j["id"]: j for j in client.get("/jobs", headers=DESK).json()["jobs"]}
+
+
+def take(client, agent):
+    return client.get("/agents/jobs/next", headers=agent).json()["job"]
+
+
+def finish(client, agent, job, **more):
+    client.post(f"/agents/jobs/{job['id']}/status", json={"status": "stopped", **more}, headers=agent)
+
+
+def test_only_the_desk_can_send_and_the_job_must_make_sense(client):
+    assert client.post("/jobs", json={"kind": "answer", "prompt": "hi"}).status_code == 401
+    for body, code in [({"kind": "shell", "prompt": "rm -rf"}, "bad_kind"), ({"kind": "answer", "prompt": " "}, "no_prompt"),
+                       ({"kind": "train", "seconds": 99999}, "bad_seconds"), ({"kind": "answer", "prompt": "hi", "copies": 500}, "bad_copies")]:
+        assert client.post("/jobs", json=body, headers=DESK).json()["code"] == code
+
+
+def test_a_question_goes_to_the_slowest_machine_that_is_fast_enough(client):
+    slow = join(client, "Slow", "m", 30.0)
+    fast = join(client, "Fast", "m", 10.0)
+    untested = join(client, "Untested", "m")
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q", "feel": "normal"}, headers=DESK).json()["job_ids"][0]   # limit 40 ms
+    b = client.post("/jobs", json={"kind": "answer", "prompt": "q", "feel": "fast"}, headers=DESK).json()["job_ids"][0]     # limit 20 ms
+    got = jobs(client)
+    assert got[a]["machine"] == "Slow" and "slowest free machine that is fast enough" in got[a]["reason"]
+    assert got[b]["machine"] == "Fast"
+    assert take(client, untested) is None                         # a machine with no speed test is never chosen
+    job = take(client, slow)
+    assert job == {"id": a, "kind": "answer", "model_id": "m", "prompt": "q"}      # a model it has and the question; nothing else
+    finish(client, slow, job, reply="an answer", tokens_per_s=33.3)
+    done = jobs(client)[a]
+    assert (done["status"], done["reply"], done["tokens_per_s"]) == ("stopped", "an answer", 33.3)
+    assert take(client, fast)["id"] == b
+
+
+def test_when_nothing_meets_the_limit_the_fastest_free_machine_is_used_and_it_says_so(client):
+    join(client, "Slow", "m", 90.0)
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q", "feel": "fast"}, headers=DESK).json()["job_ids"][0]
+    j = jobs(client)[a]
+    assert j["machine"] == "Slow" and "No free machine meets the limit" in j["reason"]
+
+
+def test_a_full_fleet_makes_a_queue_and_the_queue_drains(client):
+    one = join(client, "One", "m", 30.0)
+    two = join(client, "Two", "m", 10.0)
+    ids = client.post("/jobs", json={"kind": "answer", "prompt": "q", "copies": 3}, headers=DESK).json()["job_ids"]
+    got = jobs(client)
+    assert [got[i]["status"] for i in ids] == ["queued", "queued", "waiting"]
+    assert {got[ids[0]]["machine"], got[ids[1]]["machine"]} == {"One", "Two"} and got[ids[2]]["machine"] is None
+    assert got[ids[2]]["note"].startswith("Waiting for a free machine")
+    rows = {r["site"]: r["periods"][0] for r in client.get("/capacity", headers=DESK).json()["rows"]}
+    assert rows["One"]["task"] == 1 and rows["One"]["free"] == 0          # the Board shows both busy
+
+    first = take(client, one)
+    finish(client, one, first, reply="x", tokens_per_s=30)
+    assert jobs(client)[ids[2]]["machine"] == "One"                       # the one that finished takes the next in line
+    assert take(client, one)["id"] == ids[2]
+    assert take(client, two)["id"] in ids[:2]
+
+
+def test_training_goes_to_a_machine_that_cannot_serve_first(client):
+    join(client, "Server", "m", 10.0)
+    tab = join(client, "Plain tab", via="browser")
+    a, b = client.post("/jobs", json={"kind": "train", "seconds": 10, "copies": 2}, headers=DESK).json()["job_ids"]
+    got = jobs(client)
+    assert got[a]["machine"] == "Plain tab" and "cannot serve a model" in got[a]["reason"]
+    assert got[b]["machine"] == "Server"
+    assert take(client, tab) == {"id": a, "kind": "train", "seconds": 10}
+
+
+def test_a_machine_holding_a_deal_is_not_given_a_sent_job(client):
+    agent = join(client, "Held", "m", 10.0)
+    mid = client.get("/machines", headers=DESK).json()["machines"][0]["chip_id"]
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": mid, "max_gpus": 1}]}, headers=DESK).json()
+    client.post("/deals", json={"end_customer": "Acme", "chip": mid, "count": 1, "periods": 1}, headers={"X-Partner-Token": p["token"]})
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    assert jobs(client)[a]["status"] == "waiting" and take(client, agent) is None
+
+
+def test_a_job_one_machine_cannot_run_is_tried_on_another(client):
+    old = join(client, "Old agent", "m", 30.0)        # chosen first: it is the slowest
+    new = join(client, "New agent", "m", 10.0)
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    job = take(client, old)
+    client.post(f"/agents/jobs/{job['id']}/status", json={"status": "failed", "note": "That is not a kind of job this agent runs."}, headers=old)
+    j = jobs(client)[a]
+    assert j["status"] == "queued" and j["machine"] == "New agent"
+    assert take(client, old) is None                                     # never sent back to the machine that refused it
+    finish(client, new, take(client, new), reply="ok", tokens_per_s=50)
+    assert jobs(client)[a]["status"] == "stopped"
+
+
+def test_a_job_that_fails_everywhere_is_given_up(client):
+    only = join(client, "Only", "m", 10.0)
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    client.post(f"/agents/jobs/{take(client, only)['id']}/status", json={"status": "failed", "note": "no"}, headers=only)
+    j = jobs(client)[a]
+    assert j["status"] == "waiting" and "could not run it" in j["note"]   # waits for a different machine; none will take it twice
+    assert take(client, only) is None

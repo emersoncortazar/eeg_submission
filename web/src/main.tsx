@@ -6,6 +6,7 @@ import { About } from './pages/About'
 import { Board } from './pages/Board'
 import { Desk } from './pages/Desk'
 import { Home } from './pages/Home'
+import { Jobs } from './pages/Jobs'
 import { Join } from './pages/Join'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Gated />}>
             <Route path="/desk" element={<Desk />} />
             <Route path="/board" element={<Board />} />
+            <Route path="/jobs" element={<Jobs />} />
             <Route path="/plan" element={<Plan />} />
           </Route>
           <Route path="/about" element={<About />} />

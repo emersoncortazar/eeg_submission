@@ -161,6 +161,7 @@ export function Desk() {
                   <span className="row"><b>{job.stopping ? D.stopping : D.trainingNow}</b>
                     {!job.stopping && <button onClick={() => task(stopTraining(m.id))}>{D.stop}</button>}</span>
                 )
+                if (job?.kind === 'answer') return <b>{D.answeringNow}</b>
                 if (job) return <b>{D.servingNow} {job.model_id}</b>
                 return (
                   <>

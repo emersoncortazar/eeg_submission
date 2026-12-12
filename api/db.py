@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS jobs (
   status TEXT, tokens_per_s REAL, started_at TEXT, stopped_at TEXT, note TEXT,
   -- not in the plan's schema; added for the job queue:
   kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT,
-  seconds INTEGER, steps_per_s REAL   -- for the built-in training task
+  seconds INTEGER, steps_per_s REAL,  -- for the built-in training task
+  target_ms REAL, reason TEXT,        -- for a job sent to the dispatcher: the speed limit asked for, and why this machine
+  tried TEXT                          -- machine ids that already failed this job, so it is not sent there again
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -81,7 +83,7 @@ ADDED = {
                  ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'"), ("source", "TEXT")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
-             ("seconds", "INTEGER"), ("steps_per_s", "REAL")],
+             ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT")],
     "deals": [("model_id", "TEXT"), ("source", "TEXT")],
 }
 
