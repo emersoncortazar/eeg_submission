@@ -1,5 +1,45 @@
 # For Tin
 
+## December 12, late evening: read `docs/recommender-plan.md` first. It replaces the targets in the note below
+
+We went back to the research in the handoff and to NVIDIA's published load tests. Two things change:
+
+- **The right answer for Llama 3.3 70B, 200 people, Normal is 2 to 4 H200, not the "4 to 8" the note below asks for.**
+  NVIDIA measured 2 H200 serving 100 requests at once at 30 ms a token. My 5-to-7 estimate came from the spec sheet,
+  like the matcher's, and was also too high. Emerson's agent got that wrong; the plan corrects it.
+- **Do not only repair the formula. Use published measurements where they exist** and keep the formula for the gaps.
+  The task list is the table "Before the deadline" in `docs/recommender-plan.md`, tasks 1 to 7. Tasks 1, 2 and 4
+  fix the number; do those first.
+
+The formula flaw described below is real and is in the handoff itself (section 6.5), so it was built as written.
+Task 6 in the plan is that repair. Everything else below still stands: rejoin your laptop, do not deploy, open a
+pull request, and the same test command.
+
+**For your AI agent, in place of the block at the bottom of the older note:**
+
+```
+Read CLAUDE.md, docs/CATCH_UP.md, docs/recommender-plan.md and the top two sections of docs/updates/for-tin.md.
+On a new branch tin/benchmarks cut from scaffold/first-hour, do tasks 1, 2 and 4 from the "Before the deadline"
+table in docs/recommender-plan.md, in that order, then 3, 5, 6 and 7 if time allows.
+
+Task 1: open https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html and read the tables for NIM
+version 1.8.0 yourself. Type each number from the page into data/benchmarks.json with the model, GPU type and
+count, precision, input and output tokens, requests at once, first-token ms, per-token ms, tokens a second, the
+link and today's date. Do not copy numbers from docs/recommender-plan.md and do not fill a gap with an estimate.
+Task 2: in api/matcher/throughput.py, when a benchmark matches the model, GPU and precision, capacity is the
+highest requests a second whose first-token and per-token times are within the customer's limits, times 0.85.
+Otherwise fall back to the formula and mark the answer as calculated.
+Task 4: one request for each person every (reply time + 93 seconds), with the ShareChat study as the source in
+docs/honest.md.
+
+Run: OPEN_VIEW= OPEN_RENT= STRING_API_KEY="" LLM_API_KEY="" python -m pytest api/tests
+Report the GPU count before and after for: Llama 3.3 70B, 8-bit, 200 people, chat, Normal; Llama 3.1 8B, 20 people;
+Mistral 7B, 20 people. Say which answers rest on a benchmark and which on the formula. Say plainly what you did not run.
+
+Do not: deploy anything, push to scaffold/first-hour directly, edit web/, api/matcher/reader.py, render.yaml or
+api/agents/, or change a price. Open a pull request and stop.
+```
+
 ## December 12, evening: the GPU counts are too high. Four tasks, in order
 
 Emerson showed the Lightning tab to Monica and is waiting to hear back. The number most likely to be questioned is the
