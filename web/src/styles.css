@@ -168,3 +168,8 @@ tr.best { background: var(--plenty-bg); color: var(--plenty-ink); }
 tr.best .muted, tr.best .tag { color: inherit; }
 .paste .row { align-items: center; flex-wrap: nowrap; }
 .paste pre.command { flex: 1; min-width: 0; margin: 0; overflow-x: auto; }
+
+/* GPU prices */
+.prices td { white-space: nowrap; }
+.prices .lowest a { font-weight: 700; }
+.small { font-size: .78rem; }

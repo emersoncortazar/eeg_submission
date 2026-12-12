@@ -79,6 +79,15 @@ export type SentJob = {
   reason: string | null; note: string | null; reply: string | null; tokens_per_s: number | null
   steps_per_s: number | null; created_at: string
 }
+/** A published GPU in our own table. A null is a number nobody has looked up yet. */
+export type Chip = {
+  id: string; name: string; memory_gb: number | null; mem_bandwidth_gbps: number | null; compute_tflops: number | null
+  price_per_hour: number | null; source_url: string | null; date_read: string | null
+}
+/** Read from public pages with String. gpu is a chip id. The price is US dollars for one GPU for one hour. */
+export type PriceRow = { gpu: string; provider: string; price_per_hour: number; source_url: string; read_at: string; note?: string | null }
+export type SpecRow = { gpu: string; field: 'memory_gb' | 'mem_bandwidth_gbps' | 'compute_tflops'; value: number; source_url: string; read_at: string }
+export type Prices = { prices: PriceRow[]; specs: SpecRow[]; last_read: string | null }
 export type MachineJob = {
   id: number; kind: string; status: string; model_id: string | null; seconds: number | null
   steps_per_s: number | null; tokens_per_s: number | null; note: string | null; stopping?: boolean

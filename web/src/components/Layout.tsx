@@ -19,7 +19,7 @@ export function Layout() {
   const links = publicPage ? []      // someone joining a laptop is shown nothing else
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
-    : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan], ['/about', W.nav.about]]
+    : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan], ['/prices', W.nav.prices], ['/about', W.nav.about]]
   const n = data?.machines_connected ?? 0
   // A partner is never shown the size of the fleet, only whether anything is connected.
   const machinesLine = n === 0 ? W.connected.none

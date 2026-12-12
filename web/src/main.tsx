@@ -11,6 +11,7 @@ import { Join } from './pages/Join'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
 import { Plan } from './pages/Plan'
+import { Prices } from './pages/Prices'
 import './styles.css'
 
 /** Passes the connected status on to the screens behind the passcode. */
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/plan" element={<Plan />} />
           </Route>
+          <Route path="/prices" element={<Prices />} />
           <Route path="/about" element={<About />} />
           <Route path="/join" element={<Join />} />
         </Route>

@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Board', jobs: 'Send a job', plan: 'Plan', about: 'About' },
+  nav: { match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Board', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -207,6 +207,15 @@ export const W = {
       'The one-line version only calls out to our server, opens no ports, and can only load, question and unload a small model from a short list written in the file.',
     ],
     about: 'Where every number comes from', team: 'Team sign-in',
+  },
+  prices: {
+    title: 'GPU prices and specs', what: 'What one GPU costs for one hour on Lightning and other clouds, and what it can do. Select a number to see the page it came from.',
+    gpu: 'GPU', specs: 'Specs', perHour: 'Price for one GPU, one hour',
+    fields: { memory_gb: 'Memory', mem_bandwidth_gbps: 'Memory speed', compute_tflops: 'Calculating speed (FP16)' },
+    units: { memory_gb: 'GB', mem_bandwidth_gbps: 'GB/s', compute_tflops: 'TFLOPS' },
+    check: 'Check prices now', checking: 'Reading the pages', lastRead: 'Last read', notYet: 'Not read from the websites yet. These are the numbers we typed in, on December 11.',
+    typed: 'typed in by us', blank: 'not looked up', notListed: 'not listed', onRequest: 'price on request',
+    note: 'List prices as each site shows them. They can differ in what is included, and they do not say what is free. A blank means we could not find the number, so we left it out.',
   },
   recommend: {
     title: 'Which machine would get it', hint: 'Compared live on graphics chip, free memory, how busy it is, and its own tested speed.',
