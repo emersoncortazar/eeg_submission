@@ -17,6 +17,16 @@
 
 The site now has two tabs. Yours is `web/src/pages/Lightning.tsx`, at the comment with your name, above the prices. It is public, so `POST /match` with `fleet: "lightning_list"` should not need a partner token.
 
+## December 12, about 3:40pm: the screen for your recommendation is ready. Three steps to turn it on
+
+It is `web/src/components/Recommend.tsx`, at the top of the Lightning tab, and it stays hidden until you do this in `api/matcher/routes.py`:
+
+1. Make `POST /match` answer `fleet: "lightning_list"` **without a partner token**. The tab is public and sends an empty one.
+2. Return the shape in `docs/api.md` under POST /match. The first `options` entry with `available: true` is shown large. `chip` should be a chip id or name from `GET /chips`, so the screen can show Azure's price beside it. Answer `by_habit: null` and `questions: []` if you have none.
+3. Add the line `READY = True` at the top level of that file. The screen then appears.
+
+It sends a `form` with `model_id` as typed or picked: "Llama 3.1 8B", "Llama 3.3 70B", "Mistral 7B", "Qwen 2.5 32B", "Qwen 2.5 72B", or any other text. Refuse one you do not know in plain words with a 400; the message is shown as it is. Specs you need are in `GET /prices`.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything
