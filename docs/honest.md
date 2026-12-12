@@ -12,13 +12,13 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | measured | "Runs the model on" | For the agent, from Ollama: the graphics chip when at least half of the loaded model is in its memory, otherwise the processor. On Emerson's laptop (Snapdragon, Windows) Ollama uses the processor. A browser model always runs on the graphics chip, through WebGPU. A laptop that joined with the pasted line (llama.cpp) tries its graphics chip, asks it one question with a known answer, and uses the processor instead if the answer is wrong. On Emerson's laptop the graphics chip was fast and wrong that way. |
 | calculated | Which machine is recommended | `choose()` in `api/agents/dispatch.py`. Ruled out: no tested model, less free memory than the model needs, or a processor 90% full. Then graphics chip first, then the slowest that is fast enough. Memory needed is parameters (from the model card) x bytes x 1.2. A browser cannot report free memory or load, so those never rule it out. |
 | published | GPU specs on the Lightning tab that carry a link | Wikipedia's table of NVIDIA data center GPUs, read through String, with the time. A cell with more than one value is left out. The B200's calculating speed is left out because the page's figure looks like half the chip. |
-| published | Azure prices | Azure's public price feed, pay-as-you-go, Linux, East US (East US 2 for the H200). It includes the whole server, not only the GPU. |
 | calculated | "% of its tested" speed | The last answer's speed divided by the same machine's latest speed test for that model, short request. |
 | measured | Speeds from a browser tab | The model is Qwen2.5 0.5B at 4-bit, served by WebLLM on the laptop's graphics chip (WebGPU). The agent serves models through Ollama at 8-bit. Same test, different software and different bits, so compare browser with browser and agent with agent. Run for real in one browser so far (see `docs/measurements.md`). |
 | measured | The answer and speed shown for a sent job | A real model on the machine named in that row answered it; the speed is what that machine reported for that answer. The reason shown for choosing the machine is the dispatcher's own rule, applied to that machine's measured speed. |
 | measured | Whether a machine is connected | A heartbeat every 5 seconds. No heartbeat for 20 seconds and it is off the board. |
 | measured | Speed | The local matcher uses the latest speed test per machine and model. It estimates prompt time by scaling with input length. |
-| published | GPU specs and prices | [Single GPU rates](https://lightning.ai/pricing) checked Dec 12, 2026. Specs linked in `data/chips.json`. B200 has no single GPU rate. RTX variant unconfirmed. |
+| published | GPU specs and prices | [Single GPU rates](https://lightning.ai/pricing) checked Dec 12, 2026. Specs linked in `data/chips.json`. B200 is listed only in machines of 8, at $9.86 an hour for each GPU: it is in the table and left out of sizing. RTX variant unconfirmed. |
+| typed in by a person, read by a model | The four fields of the recommendation chat | Claude (`POST /read`) fills what was used for, the model, people at the same moment and speed from what the person typed, and nothing else. With no key or on any failure the web app reads the words by fixed rules (`web/src/ask.ts`). The GPU, count and price come from `POST /match`, never from the model. |
 | calculated | Memory a model and its users need | The matcher adds model weights and conversation memory. Unknown machine memory is flagged. |
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
@@ -31,9 +31,11 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
 | setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
 | calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
+| calculated | GPU serving capacity | We estimate continuous batching. Each request waits for its own prompt. Of the batches that fit in memory and meet both time limits, we take the best rate allowed by both token compute and memory reads. This is an estimate from specs and assumed efficiencies, without a hardware benchmark. |
 
 ## What is not built
 
+- Measured serving speeds for the data center GPUs. The estimates use the assumptions `EFF_MEM` and `EFF_COMPUTE` and omit queueing delays.
 - Reading pasted requests on the partner Match page with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
 - Price to win.
 

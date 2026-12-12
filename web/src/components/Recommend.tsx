@@ -78,7 +78,8 @@ export function Recommend() {
       setBusy(true)
       const r = await readText(text.trim(), need, asking).catch(() => null)
       setBusy(false)
-      if (r) { got = r.fields; note = r.say }
+      // The app asks the next question itself, so a question at the end of Claude's sentence would be asked twice.
+      if (r) { got = r.fields; note = r.say?.replace(/(^|[.!]\s+)[^.!?]*\?\s*$/, '$1').trim() || null }
     }
     got ??= read(text, choices, asking)
     // Just "llama" names two models: ask which, with only those as choices.
