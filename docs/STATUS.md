@@ -15,6 +15,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 ## What works today
 
+- Lightning sizing uses published NVIDIA NIM group tests where supported and flags estimates from larger requests or GPU specifications. The tests are offline. They do not establish live capacity.
+
 - A laptop joins in a few seconds from a browser, or fully with one line. Three team laptops have joined.
 - A full machine tests its own speed and reports it.
 - A partner is added on the desk and gets a link. A deal is registered, held, approved, declined or released.
