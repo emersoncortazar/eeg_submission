@@ -59,6 +59,12 @@ def test_a_big_model_fits_only_with_fewer_bits(client):
     assert ask(client, "llama-3.3-70b", 20, bits=8).json()["options"][0]["gpus"][0]["chip"] == "H200"
 
 
+def test_a_gpu_sold_only_in_eights_is_never_sized_one_at_a_time(client):
+    for model, people in (("qwen2.5-32b", 100), ("llama-3.3-70b", 20)):
+        options = ask(client, model, people, bits=8).json()["options"]
+        assert options and all(g["chip"] != "B200" for o in options for g in o["gpus"])
+
+
 def test_every_model_offered_has_its_facts_and_a_source(client):
     models = client.get("/models").json()["models"]
     assert [m["params_billion"] for m in models] == sorted(m["params_billion"] for m in models) and len(models) >= 7

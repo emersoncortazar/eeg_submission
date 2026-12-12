@@ -20,7 +20,8 @@ app, the agent, joining, the plan, the submission). Ask your person whose area a
 2. **A machine never runs anything the server sends.** Jobs are `serve`, `try`, `stop`, `train` and `answer`, and nothing else.
    Never add a job that carries code, a command or a download address.
 3. **The language model only fills a form.** It never produces a machine, a count, a price or a recommendation.
-4. **No chat interface.** Text boxes, forms, cards and tables.
+4. **One chat, and only one.** The recommendation at the top of the Lightning tab is a chat that fills four fields
+   and then calls `POST /match` (Emerson's decision, December 12). Everywhere else: text boxes, forms, cards and tables.
 5. **Plain words on screen.** Every label lives in `web/src/words.ts`. Say "GPU", say "people using it at the same
    moment". No formulas outside "Show the math". Every number has a unit and a tag.
 6. **Never commit a secret:** `.env`, a database file, a key, the join code, the desk passcode.
@@ -28,7 +29,7 @@ app, the agent, joining, the plan, the submission). Ask your person whose area a
 8. **Ask your person before anything that leaves the laptop:** pushing to a shared branch, deploying, changing the
    Netlify site or the server's address, sending anything to Monica.
 9. **Do not rebuild what was cut:** invented data, a simulator, pooling laptops into one GPU, moving a running job
-   between machines, a chat box, the String, Whop and consumer tracks.
+   between machines, a second chat box, the String, Whop and consumer tracks. Do not remove the recommendation chat.
 10. **Say what you did not verify.** Do not report something as working unless you ran it.
 
 ## How to work here

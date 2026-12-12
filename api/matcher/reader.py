@@ -76,7 +76,8 @@ def _system(models: list[dict]) -> str:
         "- A head count such as \"a team of 200\" counts as users.",
         "- `say` is for the person: at most two short plain sentences, for answering something they asked or"
         " explaining why a field was left empty. Use null when there is nothing to add. Do not repeat what you"
-        " understood and do not ask the next question; the app does both.",
+        " understood. Never ask a question in `say`, of any kind: the app asks every question itself, right after"
+        " your sentence, so a question from you would be asked twice.",
         "- Never put a GPU, a number of GPUs, a price or a recommendation in `say`.",
     ])
 

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Header
 
 from .. import db
 from ..common import Fail, desk, iso, not_built, now, partner
+from .traffic import traffic_summary
 
 router = APIRouter()
 READY = True      # the Lightning tab shows its recommendation screen
@@ -20,11 +21,33 @@ def models():
 def match(body: dict, x_partner_token: str | None = Header(None)):
     if body.get("fleet", "ours") not in ("ours", "lightning_list"):
         raise Fail(400, "Choose our machines or Lightning's price list.", "bad_fleet")
-    if body.get("fleet") == "lightning_list":
+    public = body.get("fleet") == "lightning_list"
+    who = None if public else partner(x_partner_token)
+    checked = None
+    if body.get("parsed") is not None or body.get("text") is not None or body.get("form") is None:
+        from ..agents.dispatch import MODEL_SIZE
+        from .live import MODELS
+        from .parse import guard
+
+        if body.get("form") is not None:
+            raise Fail(400, "Send a form or a parsed request, one at a time.", "bad_form")
+        bits = None if public else {mid: int(width * 8) for mid, (_, width) in MODEL_SIZE.items()}
+        checked = guard(body.get("parsed"), models=MODELS, start=body.get("start"),
+                        periods=body.get("periods"), serving_bits=bits)
+        # Keep the requested dates. Top-level dates are defaults for missing fields only.
+        body = {"form": checked["form"]}
+
+    if public:
         from .lightning import list_match
-        return list_match(body)
-    from .live import live_match
-    return live_match(body, partner(x_partner_token))      # our machines are offered only within a partner's allocation
+        result = list_match(body)
+    else:
+        from .live import live_match
+        result = live_match(body, who)
+    result["traffic"] = traffic_summary(result["form"]["users_at_peak"])
+    if checked:
+        result["assumptions"] = checked["assumptions"] + result["assumptions"]
+        result["questions"] = checked["questions"]
+    return result
 
 
 @router.get("/chips")

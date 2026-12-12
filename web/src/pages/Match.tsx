@@ -17,54 +17,73 @@ export function Match() {
   const pm = st?.period_minutes ?? 10
   const [fleet, setFleet] = useState<Fleet>('ours')
   const [text, setText] = useState('')
-  const [q, setQ] = useState(blank)
+  const [q, setQ] = useState({ ...blank, users: String(blank.users), start: '' })
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<MatchResult | null>(null)
   const [draft, setDraft] = useState<Workload | null>(null)
-  const [answers, setAnswers] = useState<string[]>([])
   const [picked, setPicked] = useState<Option | null>(null)
   const fiveRef = useRef<HTMLFormElement>(null)
   const noMachines = fleet === 'ours' && st !== null && st.machines_connected === 0 && !USE_STUBS
 
-  function choose(f: Fleet) { setFleet(f); setResult(null); setError(null) }
+  function clearMatch() {
+    setResult(null); setDraft(null); setPicked(null); setError(null); setNotice(null)
+  }
+
+  function choose(f: Fleet) { clearMatch(); setFleet(f) }
+
+  function showQuestions(message: string) {
+    setNotice(message)
+    fiveRef.current?.querySelector('select')?.focus()
+  }
 
   async function run(req: Omit<MatchRequest, 'fleet'>) {
-    setBusy(true); setError(null)
+    clearMatch(); setBusy(true)
     try {
       const r = await match(token, { fleet, ...req })
-      setResult(r); setDraft(r.form); setAnswers(r.questions.map(() => ''))
+      setResult(r); setDraft(r.form)
     } catch (e) {
-      setResult(null); setError(e instanceof Error ? e.message : W.errors.generic)
+      if (!req.form && e instanceof ApiError && e.code === 'need_form') {
+        const p = e.prefill ?? {}
+        setQ({
+          kind: p.kind ?? '', model_id: p.model_id ?? '', users: String(p.users_at_peak ?? ''), start: p.start ?? '',
+          feel: p.feel ?? blank.feel, budget: String(p.budget_per_month ?? ''), periods: p.periods ?? q.periods,
+        })
+        showQuestions(M.checkFields)
+      } else {
+        setError(e instanceof Error ? e.message : W.errors.generic)
+      }
     } finally { setBusy(false) }
   }
 
   async function fromText(e: FormEvent) {
-    e.preventDefault(); setNotice(null)
+    e.preventDefault()
     if (!text.trim()) return
-    const term = { start: new Date().toISOString(), periods: q.periods }
+    clearMatch()
+    const term = { start: q.start || new Date().toISOString(), periods: q.periods }
     if (USE_STUBS) return run({ text, ...term })
-    if (!USE_LLM) { setNotice(M.llmOff); fiveRef.current?.querySelector('select')?.focus(); return }
+    if (!USE_LLM) return showQuestions(M.llmOff)
     setBusy(true)
     try {
       const parsed = await parseText(text)
-      await run({ text, parsed, ...term })
+      await run({ parsed, ...term })
     } catch {
-      setBusy(false); setNotice(M.notRead); fiveRef.current?.querySelector('select')?.focus()
+      setBusy(false); showQuestions(M.notRead)
     }
   }
 
   const fromFive = (e: FormEvent) => {
     e.preventDefault()
-    const form = toWorkload(q)
+    if (!q.kind || !q.users) return
+    const form = toWorkload({ ...q, users: Number(q.users) })
+    if (q.start) form.start = q.start
     run({ form, start: form.start, periods: form.periods })
   }
   const again = (e: FormEvent) => {
     e.preventDefault()
     if (!draft) return
-    // The contract has no field for answers to follow-up questions yet. Sent as `answers` until agreed.
-    run({ form: draft, start: draft.start, periods: draft.periods, ...(answers.some(a => a.trim()) ? { answers } : {}) })
+    run({ form: draft, start: draft.start, periods: draft.periods })
   }
   const edit = (k: keyof Workload, v: string) =>
     setDraft(d => d && { ...d, [k]: k === 'budget_per_month' ? (v === '' ? null : Number(v)) : typeof d[k] === 'number' ? Number(v) : v })
@@ -75,7 +94,7 @@ export function Match() {
   return (
     <div className="hig">
       <h1>{M.title}</h1>
-      <fieldset className="switch">
+      <fieldset className="switch" disabled={busy}>
         <legend>{M.fleet}</legend>
         {([['ours', M.ours, M.oursHint], ['lightning_list', M.list, M.listHint]] as [Fleet, string, string][]).map(([f, label, hint]) => (
           <label key={f} className="check">
@@ -103,23 +122,26 @@ export function Match() {
           <form className="card" onSubmit={fromFive} ref={fiveRef}>
             <b>{M.orFive}</b>
             <label>{M.q1}
-              <select value={q.kind} onChange={e => setQ({ ...q, kind: e.target.value })}>
+              <select required value={q.kind} onChange={e => setQ({ ...q, kind: e.target.value })}>
+                <option value="" disabled>{M.chooseTask}</option>
                 {Object.entries(W.kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></label>
             <label>{M.q2}
               <input required value={q.model_id} onChange={e => setQ({ ...q, model_id: e.target.value })} aria-describedby="q2h" />
               <span id="q2h" className="muted">{M.q2Hint}</span></label>
             <label>{M.q3}
-              <input type="number" min={1} required value={q.users} onChange={e => setQ({ ...q, users: Number(e.target.value) })} /></label>
+              <input type="number" min={1} required value={q.users} onChange={e => setQ({ ...q, users: e.target.value })} /></label>
             <label>{M.q4}
               <select value={q.feel} onChange={e => setQ({ ...q, feel: e.target.value })}>
                 {Object.entries(W.feel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></label>
             <fieldset>
               <legend>{M.q5}</legend>
-              <label>{M.budget}<input type="number" min={0} value={q.budget} onChange={e => setQ({ ...q, budget: e.target.value })} /></label>
+              <label>{M.budget}<input type="number" min={0} step="any" value={q.budget} onChange={e => setQ({ ...q, budget: e.target.value })} /></label>
               <label>{M.howLong} {periodName(pm)}
                 <input type="number" min={1} max={520} required value={q.periods} onChange={e => setQ({ ...q, periods: Number(e.target.value) })} /></label>
+              <label>{M.startDay}
+                <input type="date" value={q.start} onChange={e => setQ({ ...q, start: e.target.value })} /></label>
             </fieldset>
             <button className="primary" disabled={busy}>{M.go}</button>
           </form>
@@ -146,14 +168,12 @@ export function Match() {
                       {[16, 8, 4].map(b => <option key={b} value={b}>{b}-bit</option>)}
                     </select>
                   ) : (
-                    <input type={k === 'model_id' ? 'text' : 'number'} value={draft[k] ?? ''} onChange={e => edit(k, e.target.value)} />
+                    <input type={k === 'model_id' ? 'text' : 'number'} step="any" value={draft[k] ?? ''} onChange={e => edit(k, e.target.value)} />
                   )}
                 </label>
               ))}
               {result.questions.map((question, i) => (
-                <label key={question} className="ask">{question}
-                  <input value={answers[i] ?? ''} onChange={e => setAnswers(a => a.map((v, j) => (j === i ? e.target.value : v)))} />
-                </label>
+                <p key={i} className="ask">{question}</p>
               ))}
             </div>
             <h3>{M.assumed}</h3>
@@ -204,15 +224,15 @@ export function Match() {
         </>
       )}
 
-      {picked && draft && <Register token={token} option={picked} periods={draft.periods} pm={pm} onClose={() => setPicked(null)} />}
+      {picked && result && <Register token={token} option={picked} start={result.form.start} periods={result.form.periods} pm={pm} onClose={() => setPicked(null)} />}
     </div>
   )
 }
 
 function Tag({ t }: { t: string }) { return <span className="tag">{t}</span> }
 
-function Register({ token, option, periods: initial, pm, onClose }:
-  { token: string; option: Option; periods: number; pm: number; onClose: () => void }) {
+function Register({ token, option, start, periods: initial, pm, onClose }:
+  { token: string; option: Option; start: string; periods: number; pm: number; onClose: () => void }) {
   const [customer, setCustomer] = useState('')
   const [periods, setPeriods] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -225,7 +245,7 @@ function Register({ token, option, periods: initial, pm, onClose }:
     try {
       setDone(await registerDeal(token, {
         end_customer: customer, chip: g.chip_id ?? g.chip, count: g.count, shape: g.shape ?? 1,
-        model_id: option.model_id, start: null, periods, seller_name: null,
+        model_id: option.model_id, start, periods, seller_name: null,
       }))
     } catch (err) {
       setRefusal(err instanceof ApiError ? err.message : W.errors.generic)
@@ -244,6 +264,7 @@ function Register({ token, option, periods: initial, pm, onClose }:
         </>
       ) : (
         <form onSubmit={submit}>
+          <p>{M.requestedStart} <time dateTime={start}>{start.length === 10 ? start + ' 00:00 UTC' : new Date(start).toLocaleString()}</time></p>
           <label>{R.customer}<input required value={customer} onChange={e => setCustomer(e.target.value)} autoFocus /></label>
           <label>{M.howLong} {periodName(pm)}
             <input type="number" min={1} required value={periods} onChange={e => setPeriods(Number(e.target.value))} /></label>

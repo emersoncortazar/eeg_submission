@@ -23,6 +23,7 @@ def max_throughput(chip, model, bucket: TrafficSlice, target: Workload) -> float
     if limit is not None and context > limit:
         return 0.0
 
+    # Check the existing batch sizes in order. Cache use and step time never shrink.
     best = 0.0
 
     for batch in (1, 2, 4, 8, 16, 32, 64, 128):
@@ -49,11 +50,9 @@ def max_throughput(chip, model, bucket: TrafficSlice, target: Workload) -> float
             context_tokens=context
         )
 
-        if result is None:
-            break
-
-        if result["first_token_s"] > target.first_token_s:
-            break
+        # A larger batch cannot speed up an individual prompt.
+        if result is None or result["first_token_s"] > target.first_token_s:
+            return 0.0
 
         if result["ms_per_token"] > target.ms_per_token:
             break

@@ -1,11 +1,28 @@
 # For Emerson
 
+## December 12, evening. GPU sizing and traffic
+
+The old first-token check made each request wait for every prompt in the batch. The new estimate
+times one prompt and caps total throughput by compute, memory reads and the batches that fit.
+For normal chat with Llama 3.3 70B at 8 bits, the estimate went from 22 to 5 H200s for 200 people
+and from 43 to 10 for 400. Llama 3.1 8B at 16 bits for 20 people still needs one A100 in this estimate.
+
+Both fleets now return `traffic` on a successful `POST /match`. For 200 people sending one request
+every 30 seconds, `requests_per_hour` is 31,200. That already includes 30% spare capacity.
+See section 8.1 of `docs/api.md` for the fields to display. B200 stays in the price list only
+because it is sold in groups of eight.
+
+Checked with offline API tests. No live H200 benchmark or deployed site check.
+
 ## December 12, night: a big-screen page at /screen (from Sacha, NS5)
 
 - **New file `web/src/pages/Screen.tsx`**: full screen, no navigation. A QR code to the site's own address and the live machine count from `GET /status`, read every 5 seconds. If the server can't be reached it says so.
 - **Small edits in your files:** one route line in `main.tsx` (outside `Layout`), a `screen` block in `words.ts`, and `.big-*` styles at the end of `styles.css`. Move or restyle anything you like.
 - Checked in headless Chrome against a local server: the count showed 1 machine and there were no console errors.
 
+## December 12, partner request parser
+
+The Match page expects the Netlify function to return the 14 fields in `api/matcher/parse.py` directly. The browser sends only that object and the booking defaults to `/match` with the selected fleet. When the server returns `need_form`, the page keeps the valid fields and asks the partner to finish the five questions. Follow-up questions are prompts to edit the form. The separate Lightning reader accepts team size as peak users. The partner prompt asks for simultaneous users instead. Please confirm which rule to use before connecting the partner paste box.
 
 The local Register dialog now sends the selected option's model_id with its machine id. Please review it before deployment.
 

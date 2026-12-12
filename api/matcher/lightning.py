@@ -40,6 +40,7 @@ def list_match(body):
     w, spec = read_form(body)
     chips = {c["id"]: c for c in CATALOG["chips"]
              if not c["needs_source"] and c["source_url"] and c["date_read"]
+             and c.get("sold_in", 1) == 1      # B200 is listed only in machines of 8: priced, but never sized one at a time
              and all((c[k] or 0) > 0 for k in ("memory_gb", "mem_bandwidth_gbps",
                                                 "compute_tflops", "price_per_hour"))}
     rates = {k: c["price_per_hour"] for k, c in chips.items()}
