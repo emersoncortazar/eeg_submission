@@ -162,3 +162,14 @@ def test_train_is_refused_while_serving_and_cannot_run_forever(rig):
     a.handle({"id": 9, "kind": "train", "seconds": "rm -rf"})        # anything but a number is refused
     assert s.posts("/agents/jobs/9/status")[0]["status"] == "failed"
     assert agent_mod.TRAIN_MAX_SECONDS <= 300
+
+
+def test_answer_job_uses_a_listed_model_and_gives_the_memory_back(rig):
+    s, a = rig
+    a.handle({"id": 11, "kind": "answer", "model_id": MODEL, "prompt": "What is a GPU?"})
+    first, last = s.posts("/agents/jobs/11/status")
+    assert first == {"status": "running"}
+    assert last == {"status": "stopped", "reply": "an answer", "tokens_per_s": 50.0}
+    assert MODEL not in s.loaded and a.state["status"] == "idle"
+    a.handle({"id": 12, "kind": "answer", "model_id": "not-on-the-list:1b", "prompt": "x"})
+    assert s.posts("/agents/jobs/12/status")[0]["status"] == "failed"

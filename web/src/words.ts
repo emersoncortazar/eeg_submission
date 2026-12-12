@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Board', plan: 'Plan', about: 'About' },
+  nav: { match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Board', jobs: 'Send a job', plan: 'Plan', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -84,7 +84,7 @@ export const W = {
   board: {
     title: 'What is free',
     hint: 'Each machine, period by period. Select a cell for the detail.',
-    free: 'Free', held: 'On hold', taken: 'Taken', off: 'Off', training: 'Training', trainOnly: 'Free to train',
+    free: 'Free', held: 'On hold', taken: 'Taken', off: 'Off', training: 'Working', trainOnly: 'Free to train',
     updated: 'Updated',
     parts: { owned: 'GPUs', sold: 'Taken by approved deals', held: 'On hold', task: 'Running a task', down: 'Off', buffer: 'Kept in reserve', free: 'Free', fragmented: 'Free but hard to use' } as Record<string, string>,
   },
@@ -106,7 +106,7 @@ export const W = {
     add: 'Add and make a link', copy: 'Copy link', copied: 'Copied',
     noMachinesToSell: 'Connect a machine first, so there is something they may sell.',
     task: 'Task', train: 'Train for', seconds: 'seconds', stop: 'Stop', stopping: 'Stopping',
-    trainingNow: 'Training', servingNow: 'Serving', lastTask: 'Last task:', stepsPerS: 'steps a second',
+    trainingNow: 'Training', answeringNow: 'Answering a question', servingNow: 'Serving', lastTask: 'Last task:', stepsPerS: 'steps a second',
     inBrowser: 'in a browser tab', inPython: 'in the agent',
     up: 'Connected', down: 'Not connected', notTested: 'Not yet tested', unknown: 'unknown',
     passcode: 'Passcode', enter: 'Open', passcodeHint: 'This side is for the team that owns the machines.',
@@ -159,6 +159,18 @@ export const W = {
       'The one-line version only calls out to our server, opens no ports, and can only load, question and unload a small model from a short list written in the file.',
     ],
     about: 'Where every number comes from', team: 'Team sign-in',
+  },
+  send: {
+    title: 'Send a job',
+    what: 'Send work to the data center. It chooses the machine: the slowest free one that is fast enough, so faster ones stay free. When every machine is busy, jobs wait in line.',
+    kind: 'What to run', answer: 'A question for a model', answerHint: 'A real model on one of the machines answers it.',
+    train: 'A training run', trainHint: 'A small training task, for a set time.',
+    question: 'The question', howFast: 'How fast must it be?',
+    any: 'Any speed', relaxed: 'Relaxed: up to 100 ms for each piece of a word', normal: 'Normal: up to 40 ms', fast: 'Fast: up to 20 ms',
+    howLong: 'For how long', copies: 'How many', go: 'Send it', goMany: 'Send',
+    empty: 'No jobs sent yet. Send one and watch where it goes.',
+    waiting: 'Waiting in line', sent: 'Sent to the machine', running: 'Running', done: 'Done', failed: 'Failed',
+    colJob: 'Job', colState: 'State', colMachine: 'Machine, and why it was chosen', colResult: 'Result', limit: 'Limit:',
   },
   errors: { generic: 'Something went wrong. Try again.' },
 }

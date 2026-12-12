@@ -7,6 +7,10 @@ Kinds the agent knows (tools/agent.py):
   try    {"id", "kind": "try", "model_id", "prompt"}     ask the loaded model one question
   stop   {"id": <the job's id>, "kind": "stop"}          unload or stop; the agent reports "stopped" on that job
   train  {"id", "kind": "train", "seconds"}              run the training task built into the agent or the join page
+  answer {"id", "kind": "answer", "model_id", "prompt"}  answer one question with a model the machine already has
+
+answer and train jobs can also be sent to the dispatcher (dispatch.py), which chooses the machine. Until a machine
+is chosen such a job has status 'waiting' and no machine.
 
 A train job has no deal. It is started from the desk on one machine, and it takes that machine
 (a placement of kind 'task') until it reports back.
@@ -96,7 +100,7 @@ def sweep(con) -> None:
                         (iso(now()), j[0]))
             free_task(con, j[0])
     late = con.execute("SELECT j.id FROM jobs j JOIN placements p ON p.kind = 'task' AND p.ref_id = j.id"
-                       " WHERE j.kind = 'train' AND j.status NOT IN ('stopped', 'failed') AND p.end < ?",
+                       " WHERE j.kind IN ('train', 'answer') AND j.status NOT IN ('stopped', 'failed') AND p.end < ?",
                        (iso(now() - timedelta(seconds=settings.TRAIN_GRACE_S)),)).fetchall()
     for r in late:      # a task that never reported back
         con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'no result in time' WHERE id = ?", (iso(now()), r["id"]))
@@ -114,7 +118,7 @@ def next_for(con, machine_id: int) -> dict | None:
     if j:
         con.execute("UPDATE jobs SET stop_state = 2 WHERE id = ?", (j["id"],))
         return {"id": j["id"], "kind": "stop"}
-    for kind in ("try", "serve", "train"):
+    for kind in ("try", "answer", "serve", "train"):
         j = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = ? AND status = 'queued' ORDER BY id LIMIT 1",
                         (machine_id, kind)).fetchone()
         if j:
@@ -122,7 +126,7 @@ def next_for(con, machine_id: int) -> dict | None:
             if kind == "train":
                 return {"id": j["id"], "kind": "train", "seconds": j["seconds"]}
             out = {"id": j["id"], "kind": kind, "model_id": j["model_id"]}
-            if kind == "try":
+            if kind in ("try", "answer"):
                 out["prompt"] = j["prompt"]
             return out
     return None
@@ -133,7 +137,7 @@ def report(con, machine_id: int, job_id: int, body: dict) -> bool:
     if not j:
         return False
     status, tps, sps = body.get("status"), body.get("tokens_per_s"), body.get("steps_per_s")
-    if j["kind"] == "train":
+    if j["kind"] in ("train", "answer"):
         if isinstance(sps, (int, float)):
             con.execute("UPDATE jobs SET steps_per_s = ? WHERE id = ?", (float(sps), job_id))
         if status in DONE:

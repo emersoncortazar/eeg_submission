@@ -40,6 +40,7 @@ USABLE_SHARE = 0.70      # assumption: share of a laptop's memory a model can us
 RUNS = 3                 # each speed is the median of this many requests
 TRY_MAX_CHARS = 500      # "Try it" is one line, not a conversation
 TRY_MAX_TOKENS = 200
+ASK_MAX_CHARS = 2000     # a question sent through the dispatcher
 TRAIN_MAX_SECONDS = 300  # the longest the training task will run, whatever the server asks
 
 _TEXT = ("A warehouse receives goods from suppliers, stores them on shelves, and sends them out when "
@@ -365,10 +366,34 @@ class Agent:
                 self.report(job_id, "failed", note=f"The model did not answer ({e}).")
         elif kind == "train":
             self.train(job_id, job.get("seconds"))
+        elif kind == "answer":
+            self.answer(job_id, job.get("model_id"), job.get("prompt"))
         elif kind == "stop":
             self.stop_serving()
         else:
             self.report(job_id, "failed", note="That is not a kind of job this agent runs.")
+
+    def answer(self, job_id, model, prompt):
+        """One question sent through the dispatcher, answered with a model this machine already has."""
+        if model not in MODELS:
+            return self.report(job_id, "failed", note="That model is not on this agent's list.")
+        if model not in self.ollama.downloaded():
+            return self.report(job_id, "failed", note="That model is not downloaded on this machine.")
+        was = dict(self.state)
+        self.set(status="running", job_id=job_id)
+        self.report(job_id, "running")
+        try:
+            reply = self.ollama.generate(model, str(prompt or "")[:ASK_MAX_CHARS], TRY_MAX_TOKENS)
+            s = speed(reply)
+            tps = round(s["tokens_per_s"], 1) if s else None
+            self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
+            self.say(f"Answered job {job_id} with {model}" + (f" at {tps} tokens a second." if tps else "."))
+            if not self.serving:
+                self.ollama.unload(model)       # nothing else needs it, so give the memory back
+        except (OSError, ValueError) as e:
+            self.report(job_id, "failed", note=f"The model did not answer ({e}).")
+        finally:
+            self.set(status=was["status"], job_id=was["job_id"])
 
     def train(self, job_id, seconds):
         """Runs the training task written in this file. The server only says for how long."""

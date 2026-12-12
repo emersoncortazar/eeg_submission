@@ -133,6 +133,18 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .qr { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
 .qr img { width: 200px; height: 200px; background: #fff; padding: 8px; border-radius: 8px; }
 .qr > div { flex: 1; min-width: 240px; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.pill.waiting { background: var(--low-bg); color: var(--low-ink); }
+.pill.sent, .pill.running { background: var(--accent); color: var(--accent-ink); }
+.pill.done { background: var(--plenty-bg); color: var(--plenty-ink); }
+.pill.failed { background: var(--none-bg); color: var(--warn); }
+.jobs td { min-width: 90px; }
+.jobs td:nth-child(2), .jobs td:nth-child(5) { min-width: 180px; }
+.grid .wide { grid-column: span 2; }
+.switch.plain { background: none; border: 0; padding: 0; margin: 0 0 6px; }
+label.inline { display: flex; grid-template-columns: none; gap: 8px; align-items: center; margin: 0; }
+label.inline select { width: auto; }
+.legend b { font-variant-numeric: tabular-nums; }
 .empty { text-align: center; padding: 36px 16px; color: var(--muted); margin: 14px 0; }
 .empty button { margin-top: 10px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 4px 0 16px; }

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
 from ..common import Fail, desk, iso, now
-from . import jobs
+from . import dispatch, jobs
 from .registry import is_up, view
 
 router = APIRouter()
@@ -66,6 +66,8 @@ def heartbeat(body: dict, m: dict = Depends(agent)):
 @router.get("/agents/jobs/next")
 def next_job(m: dict = Depends(agent)):
     with db.transaction() as con:      # the write lock makes sure a job is handed out once
+        jobs.sweep(con)
+        dispatch.place(con)            # a machine asking for work is the moment to hand out what is waiting
         return {"job": jobs.next_for(con, m["id"])}
 
 
@@ -76,6 +78,9 @@ def job_status(job_id: int, body: dict, m: dict = Depends(agent)):
     with db.transaction() as con:
         if not jobs.report(con, m["id"], job_id, body):
             raise Fail(404, "There is no such job.", "no_job")
+        if body.get("status") == "failed":
+            dispatch.retry(con, job_id)    # a sent job that one machine could not run is tried on another
+        dispatch.place(con)            # a machine that just finished can take the next job in line
     return {"ok": True}
 
 
@@ -94,7 +99,7 @@ def machines():
     for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():
         v = view(dict(m), counts.get(m["chip_id"], 0))
         v["jobs"] = [jobs.view(dict(j)) for j in con.execute(
-            "SELECT * FROM jobs WHERE machine_id = ? AND kind IN ('serve', 'train') AND status NOT IN ('stopped', 'failed')"
+            "SELECT * FROM jobs WHERE machine_id = ? AND kind IN ('serve', 'train', 'answer') AND status NOT IN ('stopped', 'failed')"
             " ORDER BY id", (m["id"],))]
         last = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = 'train' AND status IN ('stopped', 'failed')"
                            " ORDER BY id DESC LIMIT 1", (m["id"],)).fetchone()
@@ -137,3 +142,23 @@ def stop(machine_id: int):
     if not n:
         raise Fail(409, "That machine has no training task to stop.", "nothing_running")
     return {"ok": True}
+
+
+@router.post("/jobs", dependencies=[Depends(desk)])
+def send_jobs(body: dict):
+    """Sends one or more jobs to the data center. The dispatcher chooses the machine for each."""
+    from ..capacity.routes import expire
+    with db.transaction() as con:
+        expire(con)
+        jobs.sweep(con)
+        ids = dispatch.send(con, body)
+    return {"job_ids": ids}
+
+
+@router.get("/jobs", dependencies=[Depends(desk)])
+def list_jobs():
+    with db.transaction() as con:
+        jobs.sweep(con)
+        dispatch.place(con)
+        out = dispatch.recent(con)
+    return {"last_updated": iso(now()), "jobs": out}
