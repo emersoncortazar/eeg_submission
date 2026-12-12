@@ -9,6 +9,10 @@ Written December 12, 2026. Update it when any of this changes.
 | Server | Emerson's laptop, reached through a public tunnel | The address and the join code are in the team chat, not in this repo. If that laptop sleeps, every machine drops off. |
 | Database | One file beside the server | Not committed. |
 
+## Access
+
+Netlify's team-login protection was on for this project when it was created, so every visitor got a Netlify login page. It was turned off for this one project on December 12 so the site is public. The Desk, Board and Plan are still behind the desk passcode, and joining still needs the join code.
+
 ## Deploying the web app again
 
 The web app must be built with the server's public address, then deployed without Netlify building it again
