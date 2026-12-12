@@ -31,10 +31,11 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
 | setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
 | calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
+| calculated | GPU serving capacity | We estimate continuous batching. Each request waits for its own prompt. Of the batches that fit in memory and meet both time limits, we take the best rate allowed by both token compute and memory reads. This is an estimate from specs and assumed efficiencies, without a hardware benchmark. |
 
 ## What is not built
 
-- A measured serving speed for the data center GPUs. The GPU counts are estimates from published specs and two labelled assumptions (`EFF_MEM`, `EFF_COMPUTE`), and they currently come out high: see `docs/updates/for-tin.md`, December 12, evening.
+- Measured serving speeds for the data center GPUs. The estimates use the assumptions `EFF_MEM` and `EFF_COMPUTE` and omit queueing delays.
 - Reading pasted requests on the partner Match page with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
 - Price to win.
 

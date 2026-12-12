@@ -79,6 +79,7 @@ Invalid or incomplete extractions and text alone return HTTP 400 with `code: "ne
             "input_tokens": 1000, "output_tokens": 250, "context_tokens": 4000,
             "ms_per_token": 100, "first_token_s": 2, "budget_per_month": null,
             "start": "<time>", "periods": 6 },
+  "traffic": { "people": 20, "seconds_between_requests": 30, "spare_percent": 30, "requests_per_hour": 3120 },
   "assumptions": [ "Each active user sends one request every 30 seconds.",
                    "Added 30% headroom for the busiest time." ],
   "questions": [],
@@ -100,6 +101,9 @@ Invalid or incomplete extractions and text alone return HTTP 400 with `code: "ne
   "working": [ "model at 16-bit: 8 x 2 x 1.2 = 19.2 GB", "..." ]
 }
 ```
+
+Both fleets return `traffic` on success. The estimated peak rate already includes spare capacity. It equals `people × 3600 / seconds_between_requests × (1 + spare_percent / 100)` requests per hour.
+
 The numbers above show the shape of a response only. They are not data and must not be copied into the product. Real values come from the code, the machines and the published tables.
 
 **GET /chips** returns the chip table, each value with its source link and date.
