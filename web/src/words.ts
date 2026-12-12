@@ -129,7 +129,7 @@ export const W = {
   },
   home: {
     title: 'Vitals',
-    lead: 'A live board of real machines. A partner says what their customer needs, the tool picks the smallest machine that is fast enough, holds it, and runs the job on it. Right now the machines are laptops in this room.',
+    lead: 'A live board of real machines. A partner registers a deal, the machine is held for them, and when the desk approves, the job runs on it for real. Right now the machines are laptops in this room.',
     oneOn: 'machine on the board right now', manyOn: 'machines on the board right now',
     joinTitle: 'Add your laptop',
     joinWhat: 'It takes a few seconds and installs nothing. Your browser reports the laptop, and it stays on the board while the tab is open.',
