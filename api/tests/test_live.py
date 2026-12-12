@@ -21,6 +21,12 @@ def test_specs_and_live_readings_reach_the_desk(client):
     assert m["live"] == {"processor_pct": 41.5, "steps_per_s": 300, "seconds_done": 4, "seconds_total": 30}
 
 
+def test_a_browsers_memory_estimate_never_becomes_the_memory(client):
+    mid, _ = join(client, via="browser", memory_gb=None, specs={"memory_about_gb": 8, "cores": float("1e9")})
+    m = machine(client, mid)
+    assert m["specs"] == {"memory_about_gb": 8} and m["memory_gb"] is None
+
+
 def test_impossible_readings_are_dropped_and_old_agents_still_work(client):
     mid, agent = join(client)
     client.post("/agents/heartbeat", headers=agent, json={"status": "idle", "live": {

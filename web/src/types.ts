@@ -84,10 +84,15 @@ export type MachineJob = {
 }
 export type Live = {
   processor_pct?: number; memory_pct?: number; gpu_pct?: number; gpu_memory_pct?: number; gpu_temp_c?: number
-  steps_per_s?: number; seconds_done?: number; seconds_total?: number; error?: number; model?: string
+  steps_per_s?: number; seconds_done?: number; seconds_total?: number; error?: number; model?: string; runs_on?: 'gpu' | 'processor'
+}
+export type Recommended = {
+  id: number; name: string; verdict: 'best' | 'could' | 'busy' | 'no'; reason: string; model_id: string | null; tokens_per_s: number | null
+  needs_gb: number | null; free_gb: number | null; memory_gb: number | null; chip: string | null; via: string
+  specs: NonNullable<Machine['specs']>; live: Live
 }
 export type Machine = {
-  specs?: { processor?: string; cores?: number; graphics?: string }; live?: Live; tested?: Record<string, number>
+  specs?: { processor?: string; cores?: number; graphics?: string; memory_about_gb?: number }; live?: Live; tested?: Record<string, number>
   jobs?: MachineJob[]; last_training?: MachineJob | null
   via?: 'agent' | 'browser' | 'import'
   id: number; chip_id: string; name: string; chip: string | null; os: string | null; memory_gb: number | null

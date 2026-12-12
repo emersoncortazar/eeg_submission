@@ -301,6 +301,16 @@ class Ollama:
     def load(self, model):       # an empty prompt loads the model into memory
         return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": "24h"}, timeout=600)
 
+    def runs_on(self, model):
+        """"gpu" when at least half of the loaded model is in GPU memory, else "processor". None if it is not loaded."""
+        try:
+            for m in http("GET", self.address + "/api/ps", timeout=3).get("models", []):
+                if m.get("name") == model and m.get("size"):
+                    return "gpu" if (m.get("size_vram") or 0) * 2 >= m["size"] else "processor"
+        except (OSError, ValueError):
+            pass
+        return None
+
     def unload(self, model):     # an empty prompt with keep_alive 0 unloads it
         return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": 0}, timeout=60)
 
@@ -327,6 +337,7 @@ class Agent:
         self.stopping = threading.Event()
         self.gauge = Gauge(machine.get("has_nvidia", False))
         self.task = {}               # what the current task reports about itself: its speed, time and error
+        self.where = None            # "gpu" or "processor": where Ollama last ran a model here
         self.model = None            # the model behind the latest tokens_per_s
 
     # -- the server --
@@ -351,7 +362,7 @@ class Agent:
             with self.lock:
                 body = dict(self.state)
                 task = dict(self.task)
-            body["live"] = {**self.gauge.read(), **task, **({"model": self.model} if body["tokens_per_s"] else {})}
+            body["live"] = {**self.gauge.read(), **({"runs_on": self.where} if self.where else {}), **task, **({"model": self.model} if body["tokens_per_s"] else {})}
             self.call("POST", "/agents/heartbeat", body)
             return True
         except urllib.error.HTTPError as e:
@@ -418,6 +429,7 @@ class Agent:
                             "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by Ollama"})
                         sent += 1
                         self.say(f"{model}, {label}: {mid['tokens_per_s']:.1f} tokens a second.")
+                    self.where = self.ollama.runs_on(model) or self.where
                     self.ollama.unload(model)
                 except (OSError, ValueError, KeyError) as e:
                     self.say(f"{model}: did not load or did not answer ({e}).")
@@ -442,6 +454,7 @@ class Agent:
                 self.set(status="loading", job_id=job_id, tokens_per_s=None)
                 self.report(job_id, "loading")
                 self.ollama.load(model)
+                self.where = self.ollama.runs_on(model) or self.where
                 self.serving = {"job_id": job_id, "model": model}
                 self.set(status="running")
                 self.report(job_id, "running")
@@ -485,6 +498,7 @@ class Agent:
             s = speed(reply)
             tps = round(s["tokens_per_s"], 1) if s else None
             self.model = model
+            self.where = self.ollama.runs_on(model) or self.where
             self.set(tokens_per_s=tps)
             self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
             self.say(f"Answered job {job_id} with {model}" + (f" at {tps} tokens a second." if tps else "."))
@@ -523,7 +537,7 @@ class Agent:
         listener = threading.Thread(target=listen, daemon=True)
         listener.start()
         try:
-            got = train_task(seconds, lambda: told.is_set() or self.stopping.is_set(), progress=lambda p: setattr(self, "task", p))
+            got = train_task(seconds, lambda: told.is_set() or self.stopping.is_set(), progress=lambda p: setattr(self, "task", {**p, "runs_on": "processor"}))
             note = f"plain Python on the processor, {got['steps']} steps, error {got['loss_start']} to {got['loss_end']}"
             self.report(job_id, "stopped", steps_per_s=got["steps_per_s"], note=note)
             self.say(f"Trained {got['steps']} steps in {got['seconds']} s: {got['steps_per_s']} steps a second.")

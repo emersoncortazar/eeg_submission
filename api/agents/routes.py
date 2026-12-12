@@ -177,6 +177,16 @@ def send_jobs(body: dict):
     return {"job_ids": ids}
 
 
+@router.get("/recommend", dependencies=[Depends(desk)])
+def recommend(feel: str = "any"):
+    """Which machine a question would go to now, and why not the others. Sends nothing."""
+    con = db.connect()
+    try:
+        return {"last_updated": iso(now()), "machines": dispatch.recommend(con, feel)}
+    finally:
+        con.close()
+
+
 @router.get("/jobs", dependencies=[Depends(desk)])
 def list_jobs():
     with db.transaction() as con:

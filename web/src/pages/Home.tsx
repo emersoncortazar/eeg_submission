@@ -16,7 +16,7 @@ export function Home() {
   const n = st?.machines_connected ?? null
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    go(`/join?code=${encodeURIComponent(code.trim())}&name=${encodeURIComponent(name.trim())}`)
+    go(`/join?code=${encodeURIComponent(code.trim())}&name=${encodeURIComponent(name.trim())}`, { state: { accepted: true } })
   }
   return (
     <div className="home">
