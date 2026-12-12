@@ -1,5 +1,7 @@
 # For Sacha
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, about 12:45pm: what to do next, in order
 
 Your PR is merged and it works on a real model. Thank you. Your own must-have list is done, so by the team rule

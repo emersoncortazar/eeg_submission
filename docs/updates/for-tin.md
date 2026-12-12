@@ -1,5 +1,7 @@
 # For Tin
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything
 
 Read `docs/STATUS.md` first. The rest of the path works on real machines: join, speed test, register, hold, approve,

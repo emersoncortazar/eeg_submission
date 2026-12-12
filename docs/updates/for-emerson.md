@@ -1,5 +1,7 @@
 # For Emerson
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, late afternoon: Sacha's server part is merged into this branch's structure (PR from `sacha/capacity-api`)
 
 Nothing of yours was replaced. Your routes, shapes and tests stay; the additions sit inside them. All 26 of your tests still pass, plus 11 new ones.

@@ -43,6 +43,9 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 ## Where to read more
 
+Start with `docs/CATCH_UP.md`: how the project changed and what is true now.
+
+
 | File | What it is |
 |---|---|
 | `docs/api.md` | Every request. The top lists each difference from the plan. |
