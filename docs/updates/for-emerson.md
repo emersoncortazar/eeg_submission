@@ -1,5 +1,12 @@
 # For Emerson
 
+## December 12, night: a big-screen page at /screen (from Sacha, NS5)
+
+- **New file `web/src/pages/Screen.tsx`**: full screen, no navigation. A QR code to the site's own address and the live machine count from `GET /status`, read every 5 seconds. If the server can't be reached it says so.
+- **Small edits in your files:** one route line in `main.tsx` (outside `Layout`), a `screen` block in `words.ts`, and `.big-*` styles at the end of `styles.css`. Move or restyle anything you like.
+- Checked in headless Chrome against a local server: the count showed 1 machine and there were no console errors.
+
+
 The local Register dialog now sends the selected option's model_id with its machine id. Please review it before deployment.
 
 Tin's Match update uses null for unknown Lightning stock. Please review the card guard and the calculated price tag.
