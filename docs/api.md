@@ -29,8 +29,8 @@ Read these first. Each is something the plan did not settle, or a route that is 
 - **GET /deals** rows carry `chip_name` (the machine's name) next to `chip`. Only the desk gets `brought_by`, `partner`, `seller_name`, `chance` and `conflicts_with`.
 - **GET /plan** rows also carry `up`, `idle` and `open_deals`. Numbers keep one decimal place, because half of one machine matters.
 - **POST /measurements** from a machine (agent token) always records that machine as the chip and `measured` as the source, whatever the body says. From the desk it needs `source: "published"` and a `source_note`.
-- **POST /match** takes a form for either fleet; `ours` needs a partner token. Each option includes `model_id`. For `lightning_list`, `available` is null because stock is unknown. Quotes cannot be registered. A 409 means no match or over budget. An unverified solve returns 503. `GET /price-to-win` and `POST /events` still return 501.
-- **POST /deals takes an optional `model_id`**. Match sends the selected option's `model_id` with the machine id. When the deal lands on a machine that joined through the agent, it must be one of that machine's `models_available`, otherwise `400 no_model`. **Approving** such a deal queues one `serve` job for that model. A deal with no `model_id` is approved without a job. **Approving** such a deal queues one `serve` job for that model. A deal with no `model_id` is approved without a job.
+- **POST /match** accepts `form` or `parsed` for either fleet. `ours` needs a partner token. Each option includes `model_id`. For `lightning_list`, `available` is null because stock is unknown. Quotes cannot be registered. A 409 means no match or over budget. An unverified solve returns 503. `GET /price-to-win` still returns 501.
+- **POST /deals takes an optional `model_id`**. Match sends the selected option's `model_id` with the machine id. When the deal lands on a machine that joined through the agent, it must be one of that machine's `models_available`, otherwise `400 no_model`. **Approving** such a deal queues one `serve` job for that model. A deal with no `model_id` is approved without a job.
 - **POST /deals/{id}/release** (desk, Added) gives the GPUs of an approved or signed deal back; its status becomes `released`. Decline, release, and the end of the deal's time stop the model: the agent gets `{ "id": <serve job id>, "kind": "stop" }` once, or, if the agent never picked the job up, the job just stops.
 - **Jobs are handed out once each**, stops first, then questions, then models to load. A job on a machine with no heartbeat for 20 seconds becomes `failed` with note `machine went offline`.
 - **GET /deals** rows carry `model_id` and `job` (`{ id, status, tokens_per_s, note, stopping }` or null). **GET /machines** rows carry `jobs`, the serve jobs still open on that machine.
@@ -51,7 +51,7 @@ Read these first. Each is something the plan did not settle, or a route that is 
 - **PUT /machines/{id}/price** (desk, Added) `{ "price_per_hour": 3.5 | null }`: the operator's own price for a machine.
 - **POST /deals** spreads a deal over the machines of one site (fullest machines first), in groups of `shape` on one machine. `count` must be a multiple of `shape`. `/allocable` counts what one site can place. A joined machine is its own site.
 - **POST /check** `alternative` is another machine type that is free for the same time, within the partner's allocation, or null. It adds `name` for display.
-- **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. `POST /match` has no field for answers to follow-up questions; the web app sends them as `answers`. For the Lightning price list the web app sends the term as `periods` like everything else.
+- **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. The partner can answer follow-up questions by editing the returned form and running it again. For the Lightning price list the web app sends the term as `periods` like everything else.
 
 ---
 
@@ -62,13 +62,15 @@ Every number that came from a calculation, a measurement or a publication is wra
 ### 8.1 Matcher (Tin)
 
 **POST /match**
+
+Send a manual `form` or a `parsed` object with the 14 fields from `api/matcher/parse.py`. On the partner Match page, only the Netlify parser receives the pasted text. The public Lightning page uses the separate four-field `/read` route. The matcher uses the same calculations for both paths. A date in the extraction starts at midnight UTC. The outer `start` and `periods` fill gaps in the extraction. The response includes the assumptions and up to two follow-up questions.
+
+Invalid or incomplete extractions and text alone return HTTP 400 with `code: "need_form"` and `prefill`. The latter contains only the valid questionnaire fields among `kind`, `model_id`, `users_at_peak`, `feel`, `budget_per_month`, `start` and `periods`. Sending both a form and an extraction returns HTTP 400 with `bad_form`. The partner Netlify parser is still disconnected.
+
 ```json
-// request: one of text, form, or profile
-{ "fleet": "ours",                      // or "lightning_list"
-  "text": "<what the person typed>",
-  "form": null,
-  "profile_id": null,
-  "parsed": { /* the JSON the Netlify function returned, if text was used */ },
+// request for the partner's machines, or use "lightning_list" for public pricing
+{ "fleet": "ours",
+  "parsed": { /* the JSON the Netlify function returned */ },
   "start": "<time>", "periods": 6 }
 
 // response

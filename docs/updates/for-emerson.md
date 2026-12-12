@@ -6,6 +6,9 @@
 - **Small edits in your files:** one route line in `main.tsx` (outside `Layout`), a `screen` block in `words.ts`, and `.big-*` styles at the end of `styles.css`. Move or restyle anything you like.
 - Checked in headless Chrome against a local server: the count showed 1 machine and there were no console errors.
 
+## December 12, partner request parser
+
+The Match page expects the Netlify function to return the 14 fields in `api/matcher/parse.py` directly. The browser sends only that object and the booking defaults to `/match` with the selected fleet. When the server returns `need_form`, the page keeps the valid fields and asks the partner to finish the five questions. Follow-up questions are prompts to edit the form. The separate Lightning reader accepts team size as peak users. The partner prompt asks for simultaneous users instead. Please confirm which rule to use before connecting the partner paste box.
 
 The local Register dialog now sends the selected option's model_id with its machine id. Please review it before deployment.
 

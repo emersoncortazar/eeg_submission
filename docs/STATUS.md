@@ -48,10 +48,10 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 | Missing | Who | Blocks |
 |---|---|---|
-| Text input for `POST /match` | Tin | The local form supports both fleets. Lightning estimates cover price and sizing only. |
+| Verify pasted requests with a live provider | Tin and Emerson | Both fleets accept validated extractions. Local tests use sample JSON. The partner page returns to the five questions when information is missing. |
 | Confirm the Match registration on the live site | Tin and Emerson | Local registration sends the selected model. The API tests use test agents. |
 | "Try it" button on My deals | Emerson | Showing a real answer in the demo |
-| Reading pasted text with a language model | Team decision on a provider, then Emerson | The paste box |
+| Connect the partner paste box | Emerson | The public Lightning page has its own four-field reader. The partner form needs 14 fields. |
 | Deploy on push to Netlify | Emerson | The site updating by itself |
 | Board layout on a narrow screen | Emerson | Phones |
 
