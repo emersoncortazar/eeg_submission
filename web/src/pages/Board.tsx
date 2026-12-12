@@ -72,12 +72,13 @@ export function Board({ whose = 'all' }: { whose?: 'all' | 'joined' | 'operator'
   const sel = units.find(u => u.id === picked)
   const error = cap.error ?? fleet.error
 
+  if (whose === 'operator' && units.length === 0) return null       // no inventory is loaded, so there is nothing to show
   if (!cap.data || !fleet.data) return <><h2>{B.title}</h2>{error ? <p className="error" role="alert">{error}</p> : <p className="muted">{W.loading}</p>}</>
   return (
     <div className="fleet">
       <div className="row">{whose === 'all' ? <h1>{B.title}</h1> : <h2 className="big">{B.titles[whose]}</h2>}{cap.at && <span className="muted right" role="status">{B.updated} {ago(now - cap.at)}</span>}</div>
       {error && <p className="error" role="alert">{error}</p>}
-      {units.length === 0 ? <p className="card empty">{whose === 'operator' ? B.noOperator : left ? B.allLeft : W.empty.machines}</p> : (
+      {units.length === 0 ? <p className="card empty">{left ? B.allLeft : W.empty.machines}</p> : (
         <>
           <div className="stats">
             <div className="card lead-stat"><span className="muted">{B.inUse}</span><b>{pct(all.use, on)}%</b>

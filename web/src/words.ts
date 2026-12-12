@@ -83,7 +83,7 @@ export const W = {
   },
   board: {
     title: 'Fleet', titles: { joined: 'The machines right now', operator: 'Lightning\'s fleet' },
-    noOperator: 'No Lightning inventory is loaded. We do not have their numbers, so this stays empty until they load a spreadsheet.', allLeft: 'No laptop is connected right now. Add yours below.', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
+    allLeft: 'No laptop is connected right now. Add yours below.', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
     states: { use: 'In use', held: 'On hold', free: 'Free', off: 'Offline' } as Record<string, string>,
     byType: 'By GPU type', type: 'GPU type', map: 'Every machine', show: 'State', allTypes: 'All GPU types', anyState: 'Any state',
     machine: 'machine', machines: 'machines', noneMatch: 'No machine matches.',
@@ -186,7 +186,7 @@ export const W = {
     ],
   },
   lightning: {
-    title: 'Lightning AI viewer', lead: 'For the people who sell GPUs: what each one costs, what it can do, and how much of the fleet is free.',
+    title: 'Lightning AI viewer', lead: 'For the people who sell GPUs: what each one costs and what it can do.',
     load: 'Load a fleet from a spreadsheet', note: 'A hackathon project by Emerson, Tin and Sacha. Not made or endorsed by Lightning AI.',
   },
   home: {
