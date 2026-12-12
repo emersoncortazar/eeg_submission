@@ -130,8 +130,13 @@ def init() -> None:
     chips = json.loads((Path(__file__).resolve().parent.parent / "data" / "chips.json").read_text(encoding="utf-8"))["chips"]
     for c in chips:
         con.execute(
-            "INSERT OR IGNORE INTO chips (id, name, memory_gb, mem_bandwidth_gbps, compute_tflops, price_per_hour,"
-            " source_url, date_read, needs_source) VALUES (?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO chips (id, name, memory_gb, mem_bandwidth_gbps, compute_tflops, price_per_hour,"
+            " source_url, date_read, needs_source) VALUES (?,?,?,?,?,?,?,?,?)"
+            " ON CONFLICT(id) DO UPDATE SET memory_gb=excluded.memory_gb,"
+            " mem_bandwidth_gbps=excluded.mem_bandwidth_gbps, compute_tflops=excluded.compute_tflops,"
+            " price_per_hour=excluded.price_per_hour, source_url=excluded.source_url,"
+            " date_read=excluded.date_read, needs_source=excluded.needs_source"
+            " WHERE chips.added_by_user=0 AND (chips.date_read IS NULL OR chips.date_read < excluded.date_read)",
             (c["id"], c["name"], c["memory_gb"], c["mem_bandwidth_gbps"], c["compute_tflops"],
              c["price_per_hour"], c["source_url"], c["date_read"], int(c["needs_source"])))
     con.close()

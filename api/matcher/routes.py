@@ -1,4 +1,4 @@
-"""Matcher routes (Tin). /chips, /profiles and /measurements are real. /match and /price-to-win are not built."""
+"""Partner matching, chip prices, profiles and measurements."""
 from fastapi import APIRouter, Depends, Header
 
 from .. import db
@@ -11,7 +11,11 @@ router = APIRouter()
 def match(body: dict, who: dict = Depends(partner)):
     if body.get("fleet", "ours") not in ("ours", "lightning_list"):
         raise Fail(400, "Choose our machines or Lightning's price list.", "bad_fleet")
-    not_built("Working out the options")
+    if body.get("fleet") == "lightning_list":
+        from .lightning import list_match
+        return list_match(body)
+    from .live import live_match
+    return live_match(body, who)
 
 
 @router.get("/chips")

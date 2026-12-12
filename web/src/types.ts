@@ -16,7 +16,7 @@ export type Workload = {
 }
 export type Gpu = { chip: string; chip_id?: string; count: number; shape?: number; site?: string | null; fill_pct?: number }
 export type Option = {
-  label: string; available: boolean; gpus: Gpu[]
+  label: string; available: boolean | null; gpus: Gpu[]; model_id: string
   per_hour: number | null; per_month: number | null; for_term: number | null
   ms_per_token: Tagged | null; rests_on: string; reason: string
   free_from: string | null; working?: string[]
