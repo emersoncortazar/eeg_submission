@@ -25,13 +25,15 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
 | published | Memory speed and FP16 compute in `data/chips.json` | Filled only where blank, by `tools/fill_chips.py` from what the server read from Wikipedia, each with its own link and time under `sources`. Every filled field stays under `needs_eye_check` until a person compares it with NVIDIA's data sheet (`docs/spec-eye-check.md`). |
 | entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
+| calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
+| setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
 | calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
 
 ## What is not built
 
 - Text input for `POST /match`. The local form supports llama3.2:1b and qwen2.5:0.5b.
 - Reading pasted text with a language model. The five questions are the only input that reaches the server.
-- Price to win, the update feed.
+- Price to win.
 
 ## Things to say plainly
 

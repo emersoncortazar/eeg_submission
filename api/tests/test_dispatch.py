@@ -120,6 +120,16 @@ def test_a_job_that_fails_everywhere_is_given_up(client):
     assert jobs(client)[a]["status"] == "waiting"
 
 
+def test_a_spreadsheet_machine_is_never_sent_a_job(client):
+    from .test_import import book, send
+    send(client, book(Inventory=[["Test site", "H100", 1, 8]]))
+    j = client.post("/jobs", json={"kind": "train", "seconds": 10}, headers=DESK).json()["job_ids"][0]
+    assert jobs(client)[j]["machine"] is None          # waits: the only machine has no agent
+    agent = join(client, "Laptop")
+    client.post("/agents/heartbeat", json={"status": "idle"}, headers=agent)
+    assert take(client, agent)["kind"] == "train"
+
+
 def says(client, agent, **live):
     client.post("/agents/heartbeat", json={"status": "idle", "live": live}, headers=agent)
 
