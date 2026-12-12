@@ -1,6 +1,6 @@
 # Where everything stands
 
-Written December 12, 2026, about 12:45pm New York time. Update the date when you change this.
+Updated December 12, 2026. The matcher changes below are local until deployed.
 Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 ## Addresses
@@ -46,8 +46,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 | Missing | Who | Blocks |
 |---|---|---|
-| **Working out the options** (`POST /match` answers "not built") | Tin | The whole partner path. No options, so no Register button, so no deal from the screen. |
-| The match form sending which model to run | Emerson, after the matcher | Approve-to-run from the screen |
+| Text input for `POST /match` | Tin | The local form supports both fleets. Lightning estimates cover price and sizing only. |
+| Confirm the Match registration on the live site | Tin and Emerson | Local registration sends the selected model. The API tests use test agents. |
 | "Try it" button on My deals | Emerson | Showing a real answer in the demo |
 | Reading pasted text with a language model | Team decision on a provider, then Emerson | The paste box |
 | A hosted server | Sacha (see his list) | Not depending on one laptop |
