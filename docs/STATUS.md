@@ -31,6 +31,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - Send a job shows every connected machine, its specs, and why it is or is not recommended. A browser laptop trains on its graphics chip.
 
+- If a laptop leaves in the middle of a sent job, the job moves to another laptop. The browser asks before a joined tab is closed.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |

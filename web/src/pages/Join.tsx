@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ApiError, jobNext, jobReport, joinBeat, joinMachine, postMeasurement, serverAddress } from '../api'
+import { ApiError, jobNext, jobReport, joinBeat, joinLeave, joinMachine, postMeasurement, serverAddress } from '../api'
 import type { AgentJob } from '../api'
 import { screenOn, steady } from '../awake'
 import { chipName } from '../format'
@@ -166,7 +166,14 @@ export function Join() {
     }
     beat()
     const stops = [steady(beat, 5000), steady(() => void work(), 2000), screenOn()]
-    return () => stops.forEach(stop => stop())
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()             // the browser asks "Leave site?" before it closes the tab
+    const leave = () => { if (token.current) joinLeave(token.current) }
+    window.addEventListener('beforeunload', warn)
+    window.addEventListener('pagehide', leave)
+    return () => {
+      stops.forEach(stop => stop())
+      window.removeEventListener('beforeunload', warn); window.removeEventListener('pagehide', leave)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [joined])
 

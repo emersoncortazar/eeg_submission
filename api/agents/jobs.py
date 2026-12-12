@@ -99,8 +99,9 @@ def restarted(con, machine_id: int) -> int:
     for j in open_jobs:
         con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'machine restarted' WHERE id = ?",
                     (iso(now()), j["id"]))
-        if j["kind"] == "train":
+        if j["kind"] in ("train", "answer"):
             free_task(con, j["id"])
+            hand_over(con, j)
         elif j["kind"] == "serve" and j["stop_state"] == 0 and j["deal_id"] is not None:
             d = con.execute("SELECT d.status FROM deals d JOIN placements p ON p.ref_id = d.id AND p.kind = 'hold'"
                             " WHERE d.id = ? AND p.end > ?", (j["deal_id"], iso(now()))).fetchone()
@@ -112,15 +113,23 @@ def restarted(con, machine_id: int) -> int:
     return len(open_jobs)
 
 
+def hand_over(con, j) -> None:
+    """A job the dispatcher placed, on a machine that went away, goes back in line for another machine."""
+    if j["reason"]:             # only the dispatcher writes a reason; a task started on one chosen machine stays there
+        from . import dispatch
+        dispatch.retry(con, j["id"], left=True)
+
+
 def sweep(con) -> None:
     """Jobs on a machine that went quiet fail; deals whose time is over stop serving."""
-    for j in con.execute("SELECT j.id, m.* FROM jobs j JOIN machines m ON m.id = j.machine_id"
+    for j in con.execute("SELECT j.id, j.reason job_reason, m.* FROM jobs j JOIN machines m ON m.id = j.machine_id"
                          " WHERE j.status NOT IN ('stopped', 'failed')").fetchall():
         m = dict(j)
         if not is_up(m):
             con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'machine went offline' WHERE id = ?",
                         (iso(now()), j[0]))
             free_task(con, j[0])
+            hand_over(con, {"id": j[0], "reason": m["job_reason"]})
     late = con.execute("SELECT j.id FROM jobs j JOIN placements p ON p.kind = 'task' AND p.ref_id = j.id"
                        " WHERE j.kind IN ('train', 'answer') AND j.status NOT IN ('stopped', 'failed', 'waiting') AND p.end < ?",
                        (iso(now()),)).fetchall()     # the placement's end already includes the time allowed to report back
