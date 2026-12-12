@@ -13,6 +13,10 @@ services:
     envVars:
       - key: DESK_PASSCODE
         sync: false          # typed into Render's dashboard, never committed
+      - key: JOIN_CODE
+        sync: false          # without it, anyone who finds the address can add a machine
+      - key: STRING_API_KEY
+        sync: false          # GPU specs through String; without it the free daily allowance runs out (429)
       - key: ALLOWED_ORIGINS
         sync: false          # the Netlify site's address, and http://localhost:5173
       - key: PERIOD_MINUTES
