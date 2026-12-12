@@ -27,7 +27,7 @@ Azure's official public price feed and Wikipedia's data center GPU table, read t
 A machine never runs anything the server sends. A job can only load, question or unload a model from a fixed list, or run the built-in training task for a set number of seconds, so there's no way to send it code or a command.
 
 **9. Does it scale to a real fleet?**
-A 36,000-GPU spreadsheet loads in under a tenth of a second, and every route answers in under a second at that size. We have not loaded Lightning's real fleet and don't claim to.
+A 36,000-GPU spreadsheet loads in under a tenth of a second, a deal registers in under a tenth, and the heaviest screens (capacity, plan) answer in 1 to 1.5 seconds at that size. We have not loaded Lightning's real fleet and don't claim to.
 
 **10. What isn't finished?**
 The server runs on a teammate's laptop, so if that sleeps everything stops, and hosting is the next step. Partner links and the desk passcode are prototype-level security, and the GPU specs still need a person to check them against NVIDIA's data sheets.
