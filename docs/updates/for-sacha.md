@@ -1,5 +1,9 @@
 # For Sacha
 
+## December 12, 5:45pm: your tasks are now in `docs/TASKS.md`
+
+One file for all three of us: what is left, who does it, in what order, and the shapes we agreed so nobody waits. Your section is "Sacha:". Start with the first pass under "The order". Older lists below are history.
+
 ## December 12, about 2:30pm: your pull requests 2 and 4 are merged, and jobs can now be sent to the data center
 
 - **Merged, all 72 tests pass.** Three small conflicts, resolved: the late-task sweep in `jobs.py` (it now covers `answer` jobs too), the new columns in `db.py` (yours and the dispatcher's), and the type list in `web/src/api.ts`.

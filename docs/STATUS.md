@@ -57,9 +57,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 ## Who is doing what next
 
-- **Tin:** the matcher. See `docs/updates/for-tin.md`. Tin's laptop is on the board from a browser only; it needs Ollama and the one-line command to run jobs.
-- **Sacha:** `docs/updates/for-sacha.md`, the list at the top.
-- **Emerson:** "Try it" and the model on a deal, then Monica's recording at 3:00pm.
+Everything left, with owners and order, is in `docs/TASKS.md`. The reasons behind the recommender tasks are in `docs/recommender-plan.md`.
 
 ## Where to read more
 

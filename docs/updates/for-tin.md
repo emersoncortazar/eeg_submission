@@ -1,5 +1,9 @@
 # For Tin
 
+## December 12, 5:45pm: your tasks are now in `docs/TASKS.md`
+
+One file for all three of us: what is left, who does it, in what order, and the shapes we agreed so nobody waits. Your section is "Tin:". Start with the first pass under "The order". Older lists below are history.
+
 ## December 12, late evening: read `docs/recommender-plan.md` first. It replaces the targets in the note below
 
 We went back to the research in the handoff and to NVIDIA's published load tests. Two things change:
