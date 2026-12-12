@@ -1,13 +1,94 @@
 {
-  "note": "Published chips only. Memory sizes and prices are from Lightning's public price list as recorded in the team plan, read 2026-12-11. Each row still needs its source link (needs_source). Memory speed and calculating speed are not filled in until looked up from a data sheet. A null price shows as 'price on request'.",
+  "note": "Single GPU, USD/hour. Dense FP16 or BF16. T4 bandwidth floor 320 GB/s. L4 dense peak 242/2. RTX variant unconfirmed. No single-GPU B200 price.",
   "chips": [
-    { "id": "T4", "name": "T4", "memory_gb": 16, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 0.55, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "L4", "name": "L4", "memory_gb": 24, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 0.79, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "L40S", "name": "L40S", "memory_gb": 48, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 3.54, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "RTXPRO6000", "name": "RTX PRO 6000", "memory_gb": 96, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 4.64, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "A100", "name": "A100", "memory_gb": 40, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 2.19, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "H100", "name": "H100", "memory_gb": 80, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 5.45, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "H200", "name": "H200", "memory_gb": 141, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": 4.50, "source_url": null, "date_read": "2026-12-11", "needs_source": true },
-    { "id": "B200", "name": "B200", "memory_gb": null, "mem_bandwidth_gbps": null, "compute_tflops": null, "price_per_hour": null, "source_url": null, "date_read": null, "needs_source": true }
-  ]
+    {
+      "id": "T4",
+      "name": "T4",
+      "memory_gb": 16,
+      "mem_bandwidth_gbps": 320,
+      "compute_tflops": 65,
+      "price_per_hour": 0.55,
+      "source_url": "https://www.nvidia.com/en-us/data-center/tesla-t4/",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "L4",
+      "name": "L4",
+      "memory_gb": 24,
+      "mem_bandwidth_gbps": 300,
+      "compute_tflops": 121,
+      "price_per_hour": 0.79,
+      "source_url": "https://www.nvidia.com/en-us/data-center/l4/",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "L40S",
+      "name": "L40S",
+      "memory_gb": 48,
+      "mem_bandwidth_gbps": 864,
+      "compute_tflops": 362.05,
+      "price_per_hour": 3.54,
+      "source_url": "https://www.nvidia.com/en-us/data-center/l40s/",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "RTXPRO6000",
+      "name": "RTX PRO 6000",
+      "memory_gb": 96,
+      "mem_bandwidth_gbps": null,
+      "compute_tflops": null,
+      "price_per_hour": 4.64,
+      "source_url": "https://lightning.ai/pricing",
+      "date_read": "2026-12-12",
+      "needs_source": true
+    },
+    {
+      "id": "A100",
+      "name": "A100",
+      "memory_gb": 40,
+      "mem_bandwidth_gbps": 1555,
+      "compute_tflops": 312,
+      "price_per_hour": 2.19,
+      "source_url": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "H100",
+      "name": "H100",
+      "memory_gb": 80,
+      "mem_bandwidth_gbps": 3350,
+      "compute_tflops": 989,
+      "price_per_hour": 5.45,
+      "source_url": "https://lightning.ai/docs/platform/train/gpu-roofline-and-sizing",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "H200",
+      "name": "H200",
+      "memory_gb": 141,
+      "mem_bandwidth_gbps": 4800,
+      "compute_tflops": 989,
+      "price_per_hour": 4.5,
+      "source_url": "https://lightning.ai/docs/platform/train/gpu-roofline-and-sizing",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    },
+    {
+      "id": "B200",
+      "name": "B200",
+      "memory_gb": 180,
+      "mem_bandwidth_gbps": 8000,
+      "compute_tflops": 2250,
+      "price_per_hour": null,
+      "source_url": "https://lightning.ai/docs/platform/train/gpu-roofline-and-sizing",
+      "date_read": "2026-12-12",
+      "needs_source": false
+    }
+  ],
+  "price_source_url": "https://lightning.ai/pricing"
 }

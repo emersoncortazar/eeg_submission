@@ -1,5 +1,9 @@
 # For Emerson
 
+The local Register dialog now sends the selected option's model_id with its machine id. Please review it before deployment.
+
+Tin's Match update uses null for unknown Lightning stock. Please review the card guard and the calculated price tag.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, evening: hardening (PR from `sacha/hardening`)

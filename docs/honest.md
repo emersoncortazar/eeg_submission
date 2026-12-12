@@ -17,9 +17,9 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | measured | Speeds from a browser tab | The model is Qwen2.5 0.5B at 4-bit, served by WebLLM on the laptop's graphics chip (WebGPU). The agent serves models through Ollama at 8-bit. Same test, different software and different bits, so compare browser with browser and agent with agent. Run for real in one browser so far (see `docs/measurements.md`). |
 | measured | The answer and speed shown for a sent job | A real model on the machine named in that row answered it; the speed is what that machine reported for that answer. The reason shown for choosing the machine is the dispatcher's own rule, applied to that machine's measured speed. |
 | measured | Whether a machine is connected | A heartbeat every 5 seconds. No heartbeat for 20 seconds and it is off the board. |
-| measured | Speeds | Each machine's own speed test: it serves each small model it has with Ollama and reports the median of three requests at two sizes. Run for real on one laptop so far (see `docs/measurements.md`). No speed is on screen until the matcher uses them. |
-| published | GPU memory sizes and list prices in `data/chips.json` | From Lightning's public price list as recorded in the team plan, read December 11, 2026. **The source link for each row is still missing** (`needs_source`). Memory speed and calculating speed are left empty until looked up. B200 has no public price and shows "price on request". |
-| calculated | Memory a model and its users need | `api/matcher/memory.py`. Six tests from the plan pass. Not yet shown in the product, because the matcher is not built. |
+| measured | Speed | The local matcher uses the latest speed test per machine and model. It estimates prompt time by scaling with input length. |
+| published | GPU specs and prices | [Single GPU rates](https://lightning.ai/pricing) checked Dec 12, 2026. Specs linked in `data/chips.json`. B200 has no single GPU rate. RTX variant unconfirmed. |
+| calculated | Memory a model and its users need | The matcher adds model weights and conversation memory. Unknown machine memory is flagged. |
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
@@ -29,10 +29,11 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | setting | Buffer for failures | 0 on joined machines. `BUFFER_PERCENT` + `BUFFER_EXTRA` on spreadsheet machines, 0 by default. Meta's RAS keeps about 2%; the number is Lightning's to set. |
 | calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
 | setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
+| calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
 
 ## What is not built
 
-- Working out the options (`POST /match`), for our machines and for Lightning's price list.
+- Text input for `POST /match`. The local form supports llama3.2:1b and qwen2.5:0.5b.
 - Reading pasted text with a language model. The five questions are the only input that reaches the server.
 - Price to win.
 

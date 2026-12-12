@@ -142,3 +142,5 @@ To get the first-hour skeleton running, first versions of your routes were writt
 ## December 12: renting a computer sits on your placements
 
 `api/agents/rent.py` holds a machine with a placement of kind `rental`, counted as sold in `placed()`. Jobs carry `rental_id`, and `dispatch.retry()` leaves those alone because the rental moves itself. Please look it over.
+
+Tin's catalog change refreshes older built-in chips at startup and preserves Desk entries.
