@@ -1,7 +1,9 @@
 // Send a job to the data center. The dispatcher chooses the machine, the job runs there, and the result comes back.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { listJobs, sendJobs } from '../api'
+import { useAtDesk } from '../components/Layout'
 import { WhichMachine } from '../components/WhichMachine'
 import { clock } from '../format'
 import type { SentJob } from '../types'
@@ -20,6 +22,7 @@ function state(j: SentJob): [string, string] {
 }
 
 export function Jobs() {
+  const atDesk = useAtDesk()
   const [tick, setTick] = useState(0)
   const { data, error } = useLoad(listJobs, [tick], 1500)
   const [kind, setKind] = useState<'answer' | 'train'>('answer')
@@ -45,7 +48,8 @@ export function Jobs() {
     <>
       <h1>{S.title}</h1>
       <p className="muted">{S.what}</p>
-      <form className="card" onSubmit={submit}>
+      {!atDesk && <p className="card">{S.lookOnly} <Link to="/desk">{W.home.team}</Link></p>}
+      {atDesk && <form className="card" onSubmit={submit}>
         <fieldset className="switch plain">
           <legend>{S.kind}</legend>
           {(['answer', 'train'] as const).map(k => (
@@ -80,7 +84,7 @@ export function Jobs() {
           <button className="primary right" disabled={busy}>{copies === 1 ? S.go : `${S.goMany} ${copies}`}</button>
         </p>
         {problem && <p className="error" role="alert">{problem}</p>}
-      </form>
+      </form>}
       {kind === 'answer' && <WhichMachine feel={feel} />}
 
       {error && <p className="error" role="alert">{error}</p>}

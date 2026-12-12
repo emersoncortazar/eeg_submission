@@ -1,4 +1,6 @@
 """What a machine says about itself: its specs once, and how hard it is working with each heartbeat."""
+import pytest
+
 from api.tests.conftest import DESK
 from api.tests.test_agent import agent_mod
 
@@ -80,3 +82,66 @@ def test_a_slow_server_does_not_slow_the_training(monkeypatch):
     agent.train(1, 3)
     status, more = reports[-1]
     assert status == "stopped" and more["steps_per_s"] > alone / 2
+
+
+def test_a_wrong_join_code_ends_the_agent_so_the_script_can_ask_again(monkeypatch):
+    import io
+    import urllib.error
+
+    def refuse(method, url, body=None, headers=None, timeout=10):
+        if url.endswith("/agents/register"):
+            raise urllib.error.HTTPError(url, 403, "no", {}, io.BytesIO())
+        raise OSError("nothing here")
+    monkeypatch.setattr(agent_mod, "http", refuse)
+    monkeypatch.setattr("sys.argv", ["agent.py", "--server", "http://unused", "--name", "X", "--code", "wrong"])
+    monkeypatch.setattr(agent_mod.signal, "signal", lambda *_: None)
+    assert agent_mod.main() == 3
+
+
+def test_an_open_site_can_be_looked_at_but_not_acted_on(client, monkeypatch):
+    from api import settings
+    from api.tests.conftest import DESK as desk
+    looks = ["/machines", "/jobs", "/recommend", "/capacity", "/plan"]
+    assert all(client.get(p).status_code == 401 for p in looks)
+    monkeypatch.setattr(settings, "OPEN_VIEW", True)
+    assert all(client.get(p).status_code == 200 for p in looks)
+    assert client.post("/jobs", json={"kind": "answer", "prompt": "hi"}).status_code == 401
+    for path in ("/partners", "/deals", "/join-info"):
+        assert client.get(path).status_code == 401
+    mid, _ = join(client)
+    assert client.post(f"/machines/{mid}/train", json={"seconds": 30}).status_code == 401
+    client.post("/partners", json={"name": "Secret Partner", "kind": "integrator", "allocations": [{"chip": f"m{mid}", "max_gpus": 1}]}, headers=desk)
+    client.post("/deals", json={"end_customer": "Secret Customer", "chip": f"m{mid}", "count": 1, "shape": 1, "periods": 1,
+                                "seller_name": "Secret Seller"}, headers=desk)
+    assert "Secret" in client.get("/plan", headers=desk).text
+    assert not any("Secret" in client.get(p).text for p in looks)
+
+
+def test_llama_answers_in_the_same_shape_as_ollama(monkeypatch, tmp_path):
+    """Timings in the shape llama.cpp's server documents. Test inputs only."""
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"x")
+    llama = agent_mod.Llama(str(model), str(model), "qwen2.5:0.5b")
+    assert llama.downloaded() == {"qwen2.5:0.5b": 1}
+    assert agent_mod.Llama(str(model), str(model), "not-on-the-list").downloaded() == {}
+    monkeypatch.setattr(llama, "load", lambda m: None)
+    monkeypatch.setattr(agent_mod, "http", lambda *a, **k: {"choices": [{"message": {"content": "hi"}}], "timings": {
+        "prompt_n": 10, "prompt_ms": 100.0, "predicted_n": 20, "predicted_ms": 400.0}})
+    reply = llama.generate("qwen2.5:0.5b", "q", 20)
+    s = agent_mod.speed(reply)
+    assert reply["response"] == "hi" and s["tokens_per_s"] == pytest.approx(50) and s["first_token_s"] == pytest.approx(0.1)
+
+
+@pytest.mark.parametrize("gpu, right, ends_on", [(True, {"gpu", "processor"}, "gpu"), (True, {"processor"}, "processor"),
+                                                 (False, {"processor"}, "processor"), (True, set(), None)])
+def test_a_graphics_chip_that_answers_wrong_is_not_used(monkeypatch, gpu, right, ends_on):
+    llama, now = agent_mod.Llama("p", "f", "qwen2.5:0.5b"), []
+    monkeypatch.setattr(llama, "has_gpu", lambda: gpu)
+    monkeypatch.setattr(llama, "start", now.append)
+    monkeypatch.setattr(llama, "ask", lambda *_: {"response": "Paris." if now[-1] in right else "sw.sw gem"})
+    if ends_on is None:
+        with pytest.raises(OSError):
+            llama.load("qwen2.5:0.5b")
+    else:
+        llama.load("qwen2.5:0.5b")
+    assert llama.runs_on("qwen2.5:0.5b") == ends_on

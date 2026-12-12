@@ -26,6 +26,9 @@ import math
 import os
 import platform
 import random
+import re
+import secrets
+import signal
 import statistics
 import subprocess
 import sys
@@ -281,6 +284,8 @@ def http(method, url, body=None, headers=None, timeout=10):
 
 class Ollama:
     """The serving software on this same machine. Requests and field names follow its API docs."""
+    NAME = "Ollama"
+
     def __init__(self, address="http://localhost:11434"):
         self.address = address.rstrip("/")
 
@@ -315,6 +320,89 @@ class Ollama:
         return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": 0}, timeout=60)
 
 
+class Llama:
+    """llama.cpp's own small server, for a laptop that joined with the pasted line. It serves one model file, on this
+    machine only, and answers in the same shape as Ollama above so the rest of the agent does not need to know which it is."""
+    NAME = "llama.cpp"
+
+    def __init__(self, program, model_file, model, port=11435):
+        self.program, self.file, self.model, self.port = program, model_file, model, port
+        self.address, self.log, self.process = f"http://127.0.0.1:{port}", model_file + ".log", None
+        self.key = secrets.token_urlsafe(24)     # without it, any web page open on this laptop could use the model
+        self.where = None                        # "gpu" or "processor", once one of them has answered correctly
+
+    def downloaded(self):
+        ready = self.model in MODELS and os.path.isfile(self.program) and os.path.isfile(self.file)
+        return {self.model: os.path.getsize(self.file)} if ready else {}
+
+    def has_gpu(self):
+        """True when the program lists a graphics chip it can use."""
+        try:
+            out = subprocess.run([self.program, "--list-devices"], capture_output=True, text=True, timeout=60, errors="replace")
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return bool(re.search(r"^\s*(Vulkan|MTL|Metal|CUDA|ROCm|SYCL)\w*:", out.stdout + out.stderr, re.M))
+
+    def load(self, model):
+        """Starts the model on the graphics chip, and keeps it there only if it answers a known question correctly.
+        Some graphics drivers run a model fast and wrong. Then it starts again on the processor."""
+        if self.process and self.process.poll() is None:
+            return
+        tries = [self.where] if self.where else (["gpu"] if self.has_gpu() else []) + ["processor"]
+        for where in tries:
+            try:
+                self.start(where)
+                if "paris" in self.ask("What is the capital of France? Answer in one word.", 12)["response"].lower():
+                    self.where = where
+                    return
+            except (OSError, ValueError, KeyError):
+                pass
+            self.close()
+        raise OSError("the model did not answer correctly on this laptop; see " + self.log)
+
+    def start(self, where):
+        with open(self.log, "wb") as log:
+            self.process = subprocess.Popen([self.program, "-m", self.file, "--host", "127.0.0.1", "--port", str(self.port),
+                                             "-c", "4096", "--api-key", self.key] + (["-ngl", "99"] if where == "gpu" else ["--device", "none"]),
+                                            stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        for _ in range(240):
+            if self.process.poll() is not None:
+                raise OSError("the model program stopped; see " + self.log)
+            try:
+                http("GET", self.address + "/health", timeout=2)
+                return
+            except (OSError, ValueError):       # 503 while the model is still loading
+                time.sleep(0.5)
+        raise OSError("the model took too long to load")
+
+    def ask(self, prompt, max_tokens):
+        got = http("POST", self.address + "/v1/chat/completions", timeout=600, headers={"Authorization": "Bearer " + self.key}, body={
+            "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "cache_prompt": False})
+        t = got.get("timings") or {}
+        read_ms, write_ms = t.get("prompt_ms") or 0, t.get("predicted_ms") or 0
+        return {"response": got["choices"][0]["message"].get("content") or "",
+                "prompt_eval_count": t.get("prompt_n") or 0, "prompt_eval_duration": read_ms * 1e6,
+                "eval_count": t.get("predicted_n") or 0, "eval_duration": write_ms * 1e6, "total_duration": (read_ms + write_ms) * 1e6}
+
+    def generate(self, model, prompt, max_tokens):
+        self.load(model)
+        return self.ask(prompt, max_tokens)
+
+    def runs_on(self, model):
+        return self.where
+
+    def unload(self, model):
+        pass                     # small, and slow to start again, so it stays loaded until the agent leaves
+
+    def close(self):
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+
+
 def speed(reply):
     """Timings from one generate reply. Durations arrive in nanoseconds."""
     n, ns = reply.get("eval_count") or 0, reply.get("eval_duration") or 0
@@ -330,6 +418,7 @@ class Agent:
     def __init__(self, server, machine, ollama, say=print):
         self.server, self.machine, self.ollama, self.say = server.rstrip("/"), machine, ollama, say
         self.token = None
+        self.refused = False         # True once the server turns the join code down
         self.lock = threading.Lock()
         self.state = {"status": "idle", "job_id": None, "tokens_per_s": None}
         self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
@@ -369,7 +458,8 @@ class Agent:
             if e.code == 401:
                 self.token = None        # the server forgot this machine; register again next time
             elif e.code == 403:
-                self.say("The server did not accept the join code. Check --code and start again.")
+                self.refused = True
+                self.say("The server did not accept the join code.")
             else:
                 self.say(f"The server answered {e.code}. Trying again.")
         except (OSError, ValueError) as e:
@@ -426,7 +516,7 @@ class Agent:
                             "ms_per_token": round(mid["ms_per_token"], 2), "first_token_s": round(mid["first_token_s"], 3),
                             "requests_per_s": round(mid["requests_per_s"], 4) if "requests_per_s" in mid else None,
                             "source": "measured",
-                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by Ollama"})
+                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by {self.ollama.NAME}"})
                         sent += 1
                         self.say(f"{model}, {label}: {mid['tokens_per_s']:.1f} tokens a second.")
                     self.where = self.ollama.runs_on(model) or self.where
@@ -574,6 +664,7 @@ class Agent:
     def leave(self):
         self.stopping.set()
         self.stop_serving()
+        getattr(self.ollama, "close", lambda: None)()
         if self.token:
             try:
                 self.call("POST", "/agents/heartbeat", {"status": "leaving", "job_id": None, "tokens_per_s": None})
@@ -588,19 +679,29 @@ def main():
     ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's laptop\"")
     ap.add_argument("--code", default="", help="the join code the team gave you")
     ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
+    ap.add_argument("--llama", nargs=3, metavar=("PROGRAM", "FILE", "MODEL"),
+                    help="serve this one model file with llama.cpp's llama-server instead of Ollama")
     ap.add_argument("--skip-test", action="store_true", help="do not run the speed test at the start")
     ap.add_argument("--once", action="store_true", help="register, send one heartbeat, and leave (for checking)")
     args = ap.parse_args()
 
-    ollama = Ollama(args.ollama)
+    ollama = Llama(*args.llama) if args.llama else Ollama(args.ollama)
     machine = {"name": args.name, "join_code": args.code, **detect(), "models_available": list(ollama.downloaded())}
     mem = "unknown" if machine["memory_gb"] is None else f"{machine['memory_gb']} GB"
     print(f"This machine: {machine['chip']}, {mem} memory, {machine['os']}")
     print("Models ready to serve:", ", ".join(machine["models_available"]) or "none found")
 
     agent = Agent(args.server, machine, ollama)
+
+    def closed(*_):              # closing the window leaves as cleanly as Ctrl-C
+        raise KeyboardInterrupt
+    for name in ("SIGHUP", "SIGTERM", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), closed)
     try:
         while not agent.beat():
+            if agent.refused:
+                return 3             # trying the same code again cannot help; the join scripts ask for another
             if args.once:
                 return 1
             time.sleep(BEAT_SECONDS)

@@ -41,7 +41,8 @@ def status():
     con.close()
     return {"machines_connected": sum(is_up(m) for m in machines), "published_chips": chips["n"],
             "price_list_read": chips["d"], "period_minutes": settings.PERIOD_MINUTES,
-            "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE)}
+            "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE),
+            "open_view": settings.OPEN_VIEW, "join_code_needed": bool(settings.JOIN_CODE)}
 
 
 # When the web app has been built (cd web && npm run build), serve it from this same address,
