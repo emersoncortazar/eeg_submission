@@ -114,8 +114,46 @@ def test_failed_read_keeps_last_good_number_and_date(clean, monkeypatch):
     assert second["last_read"]["wikipedia"]["last_good"] is None
 
 
-def test_string_reader_says_what_is_missing(monkeypatch):
-    monkeypatch.delenv("STRING_API_KEY", raising=False)
+class Posted:
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), []
+
+    def __call__(self, url, json=None, headers=None, timeout=None):
+        self.calls.append((url, json, headers))
+        return self.replies.pop(0)
+
+
+WIKI = "https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units"
+
+
+def test_string_reads_an_allowed_page_with_an_optional_key(monkeypatch):
     from api.prices import string_reader
-    with pytest.raises(feeds.ReadFailed, match="STRING_API_KEY"):
-        string_reader.read_specs("https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units")
+    monkeypatch.delenv("STRING_API_KEY", raising=False)
+    post = Posted([Resp({"markdown": "# Nvidia GPUs"})])
+    assert string_reader.read_page(WIKI, post=post) == "# Nvidia GPUs"
+    url, body, headers = post.calls[0]
+    assert url == "https://request.usestring.ai/v1/fetch" and body == {"url": WIKI, "format": "markdown"}
+    assert headers == {}
+    monkeypatch.setenv("STRING_API_KEY", "test-only")
+    post = Posted([Resp({"markdown": "x"})])
+    string_reader.read_page(WIKI, post=post)
+    assert post.calls[0][2] == {"Authorization": "Bearer test-only"}
+
+
+def test_string_refuses_pages_not_on_the_list_and_reports_its_reason():
+    from api.prices import string_reader
+    with pytest.raises(feeds.ReadFailed, match="not on the list"):
+        string_reader.read_page("https://lightning.ai/pricing", post=Posted([]))
+    with pytest.raises(feeds.ReadFailed, match="403"):
+        string_reader.read_page(WIKI, post=Posted([Resp({"error": "restricted"}, 403)]))
+
+
+def test_string_specs_are_checked_against_the_plain_page_text():
+    from api.prices import string_reader
+    page = "| H100 | 80 GB | 3352 GB/s | FP16 989.4 |"
+    post = Posted([Resp({"markdown": page}),
+                   Resp({"json": {"gpus": [{"gpu": "H100", "memory_gb": 80, "mem_bandwidth_gbps": 3352,
+                                            "compute_tflops": 1979}]}})])
+    rows = feeds.wikipedia_specs("2026-12-12T20:00:00Z", read_page=lambda u: string_reader.read_specs(u, post=post))
+    assert {(r["field"], r["value"]) for r in rows} == {("memory_gb", 80), ("mem_bandwidth_gbps", 3352)}
+    assert "jsonSchema" in post.calls[1][1]

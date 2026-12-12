@@ -186,8 +186,9 @@ The heartbeat may also carry `live`, every field optional: `processor_pct`, `mem
 
 `POST /prices/refresh` (desk) reads every source again and returns the same shape plus `refresh: { azure: { ok, rows, error }, ... }`.
 A source that fails keeps its last good numbers and their `read_at`. Only pages under `read` in `data/string_sources.json`
-are read, and a number that is not written in the text read is dropped. Specs through String are not built yet
-(`last_read.wikipedia.error` says so).
+are read, and a number that is not written in the text read is dropped. Specs come from Wikipedia through String
+(`api/prices/string_reader.py`: a plain Markdown fetch for the text, and a fetch with `jsonSchema` for the rows;
+`STRING_API_KEY` is optional). FP16 compute only; blank where the table gives none.
 
 ### 8.3 Plan (Emerson)
 
