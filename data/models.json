@@ -1,4 +1,9 @@
 {"models": [
-  {"id":"llama3.2:1b","name":"Llama 3.2 1B","params_billion":1.23,"layers":16,"kv_heads":8,"head_dim":64,"max_context":131072,"source_url":"https://huggingface.co/unsloth/Llama-3.2-1B-Instruct/blob/main/config.json"},
-  {"id":"qwen2.5:0.5b","name":"Qwen2.5 0.5B","params_billion":0.49,"layers":24,"kv_heads":2,"head_dim":64,"max_context":32768,"source_url":"https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json"}
+  {"id": "llama3.2:1b", "name": "Llama 3.2 1B", "params_billion": 1.23, "layers": 16, "kv_heads": 8, "head_dim": 64, "max_context": 131072, "source_url": "https://huggingface.co/unsloth/Llama-3.2-1B-Instruct/blob/main/config.json"},
+  {"id": "qwen2.5:0.5b", "name": "Qwen2.5 0.5B", "params_billion": 0.49, "layers": 24, "kv_heads": 2, "head_dim": 64, "max_context": 32768, "source_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json"},
+  {"id": "llama-3.1-8b", "name": "Llama 3.1 8B", "params_billion": 8.03, "layers": 32, "kv_heads": 8, "head_dim": 128, "max_context": 131072, "source_url": "https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/blob/main/config.json"},
+  {"id": "mistral-7b", "name": "Mistral 7B", "params_billion": 7.25, "layers": 32, "kv_heads": 8, "head_dim": 128, "max_context": 32768, "source_url": "https://huggingface.co/unsloth/mistral-7b-instruct-v0.3/blob/main/config.json"},
+  {"id": "qwen2.5-32b", "name": "Qwen 2.5 32B", "params_billion": 32.76, "layers": 64, "kv_heads": 8, "head_dim": 128, "max_context": 32768, "source_url": "https://huggingface.co/Qwen/Qwen2.5-32B-Instruct/blob/main/config.json"},
+  {"id": "llama-3.3-70b", "name": "Llama 3.3 70B", "params_billion": 70.55, "layers": 80, "kv_heads": 8, "head_dim": 128, "max_context": 131072, "source_url": "https://huggingface.co/unsloth/Llama-3.3-70B-Instruct/blob/main/config.json"},
+  {"id": "qwen2.5-72b", "name": "Qwen 2.5 72B", "params_billion": 72.71, "layers": 80, "kv_heads": 8, "head_dim": 128, "max_context": 32768, "source_url": "https://huggingface.co/Qwen/Qwen2.5-72B-Instruct/blob/main/config.json"}
 ]}
