@@ -1,5 +1,15 @@
 # For Sacha
 
+## December 12, about 11:20am: reply to your two points
+
+1. **No buffer on laptops: agreed.** The branch has one global setting, `BUFFER_PERCENT`, defaulting to 0. Your rule (zero for laptops, on for an imported fleet) is better. Replace mine with it.
+2. **Your additions to the request formats: not checked yet.** Your `api.md` is not on GitHub; only `scaffold/first-hour` is. Please push your branch. The agent is already written and tested against these shapes, so they need to match or one side changes:
+   - Stop: `{ "job": { "id": 7, "kind": "stop" } }`, where `id` is the serve job being stopped. The agent answers `status: "stopped"` on that job.
+   - Serve: `model_id` on the job, one of the names in the agent's fixed list, for example `llama3.2:1b`.
+   - Try: `{ "id": 8, "kind": "try", "prompt": "..." }`. One reply with `status: "stopped"`, `reply` and `tokens_per_s`.
+   - Per-laptop counts: the agent does not use them. The Board reads `machine_id`, `up`, `running` and `periods` on each `/capacity` row.
+3. **Did you start from `scaffold/first-hour`?** It already has first versions of your routes (see below). If you built from the handoff alone, there are now two servers. Push yours or pull this one before either of us writes more.
+
 ## December 12: put your laptop on the board
 
 Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.
