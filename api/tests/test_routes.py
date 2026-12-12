@@ -1,29 +1,131 @@
-"""Every route in docs/api.md answers. These are stubs for now; this guards the wiring."""
-import pytest
-from fastapi.testclient import TestClient
+"""The server on an empty database, then the path of one deal on one machine."""
+from datetime import timedelta
 
-from api.main import app
+from api import db
+from api.common import iso, now
 
-client = TestClient(app)
-
-GETS = ["/health", "/chips", "/profiles", "/price-to-win", "/measurements", "/capacity?from=2026-12-07&weeks=12",
-        "/allocable?start=2027-01-11&weeks=26", "/partner/sample-token-c/capacity", "/partners", "/deals",
-        "/plan?weeks=12", "/calibration"]
-POSTS = ["/match", "/chips", "/profiles", "/measurements", "/check", "/partners", "/deals",
-         "/deals/41/approve", "/deals/41/decline", "/events"]
+from .conftest import DESK
 
 
-@pytest.mark.parametrize("path", GETS)
-def test_get(path):
-    assert client.get(path).status_code == 200
+def test_empty_database_answers_everywhere(client):
+    assert client.get("/status").json()["machines_connected"] == 0
+    assert client.get("/machines", headers=DESK).json()["machines"] == []
+    assert client.get("/capacity", headers=DESK).json()["rows"] == []
+    assert client.get("/partners", headers=DESK).json()["partners"] == []
+    assert client.get("/deals", headers=DESK).json()["deals"] == []
+    assert client.get("/allocable", headers=DESK).json()["chips"] == []
+    plan = client.get("/plan", headers=DESK).json()
+    assert plan["chips"] == [] and plan["push"] == [] and plan["by_partner"] == []
+    assert client.get("/measurements").json() == {"measurements": [], "per_chip": []}
+    assert client.get("/calibration").json() == {"chips": []}
 
 
-@pytest.mark.parametrize("path", POSTS)
-def test_post(path):
-    assert client.post(path, json={}).status_code == 200
+def test_only_published_chips_are_loaded(client):
+    chips = client.get("/chips").json()["chips"]
+    assert {c["id"] for c in chips} == {"T4", "L4", "L40S", "RTXPRO6000", "A100", "H100", "H200", "B200"}
+    assert next(c for c in chips if c["id"] == "B200")["price_per_hour"] is None     # price on request, never made up
 
 
-def test_match_tells_the_demo_story():
-    r = client.post("/match", json={"text": "x", "start": "2027-01-11", "weeks": 26}).json()
-    assert r["memory"]["total_gb"] == 29.7
-    assert r["options"][0]["gpus"][0]["chip"] == "L40S"
+def test_desk_needs_the_passcode_and_partner_needs_a_link(client):
+    assert client.get("/partners").status_code == 401
+    assert client.get("/deals", headers={"X-Partner-Token": "nope"}).json()["code"] == "bad_link"
+    assert client.post("/match", json={}, headers={"X-Partner-Token": "nope"}).status_code == 401
+
+
+def test_unbuilt_routes_say_so(client):
+    assert client.post("/import", headers=DESK).status_code == 501
+    assert client.get("/price-to-win", headers=DESK).json()["code"] == "not_built"
+
+
+def join(client, name="Test machine"):
+    r = client.post("/agents/register", json={"name": name, "os": "TestOS", "chip": "Test chip", "memory_gb": 16.0,
+                                              "has_nvidia": False, "models_available": []}).json()
+    return r["machine_id"], {"X-Agent-Token": r["agent_token"]}
+
+
+def test_machine_joins_beats_and_drops_off(client):
+    mid, agent = join(client)
+    assert client.post("/agents/heartbeat", json={"status": "idle"}, headers=agent).json() == {"ok": True}
+    m = client.get("/machines", headers=DESK).json()["machines"][0]
+    assert (m["name"], m["chip"], m["memory_gb"], m["up"]) == ("Test machine", "Test chip", 16.0, True)
+    assert client.get("/agents/jobs/next", headers=agent).json() == {"job": None}
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["free"] == 1
+
+    con = db.connect()       # no heartbeat for more than 20 seconds
+    con.execute("UPDATE machines SET last_seen = ?", (iso(now() - timedelta(seconds=30)),))
+    con.close()
+    assert client.get("/machines", headers=DESK).json()["machines"][0]["up"] is False
+    assert client.get("/status").json()["machines_connected"] == 0
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["free"] == 0
+
+    again, _ = join(client)                                   # the same machine coming back keeps its row
+    assert again == mid and len(client.get("/machines", headers=DESK).json()["machines"]) == 1
+    assert client.post("/agents/heartbeat", json={"status": "idle"}, headers={"X-Agent-Token": "old"}).status_code == 401
+
+
+def test_one_deal_from_register_to_decline(client):
+    mid, _ = join(client)
+    chip = f"m{mid}"
+    a = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    b = client.post("/partners", json={"name": "B", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    c = client.post("/partners", json={"name": "C", "allocations": []}, headers=DESK).json()
+    ha, hb, hc = ({"X-Partner-Token": p["token"]} for p in (a, b, c))
+    deal = {"end_customer": "Acme Inc.", "chip": chip, "count": 1, "shape": 1, "periods": 2}
+
+    assert client.get("/allocable?periods=2", headers=ha).json()["chips"][0]["can_offer"] == 1
+    assert client.post("/deals", json=deal, headers=hc).json()["code"] == "allocation"      # not theirs to sell
+    made = client.post("/deals", json=deal, headers=ha).json()
+    assert made["status"] == "requested" and made["hold"]["site"] == "Test machine"
+
+    refused = client.post("/deals", json={**deal, "end_customer": "Other"}, headers=hb)     # the machine is held
+    assert refused.status_code == 409 and refused.json()["code"] == "not_enough" and refused.json()["earliest"]
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["held"] == 1
+
+    # A partner sees only their own deals, and never who else is involved.
+    assert [d["id"] for d in client.get("/deals", headers=ha).json()["deals"]] == [made["deal_id"]]
+    assert client.get("/deals", headers=hb).json()["deals"] == []
+    assert "partner" not in client.get("/deals", headers=ha).json()["deals"][0]
+
+    plan = client.get("/plan", headers=DESK).json()            # held in full, half a chance of falling through
+    assert plan["chips"][0]["periods"][0]["expected_free"] == 0.5 and plan["by_partner"][0]["partner"] == "A"
+
+    assert client.post(f"/deals/{made['deal_id']}/approve", headers=DESK).json()["status"] == "approved"
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["sold"] == 1
+    assert client.post(f"/deals/{made['deal_id']}/decline", headers=DESK).json()["status"] == "declined"
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["free"] == 1
+    assert client.post("/deals", json={**deal, "end_customer": "Other"}, headers=hb).status_code == 200
+
+
+def test_a_hold_expires(client):
+    mid, _ = join(client)
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": f"m{mid}", "max_gpus": 1}]}, headers=DESK).json()
+    h = {"X-Partner-Token": p["token"]}
+    client.post("/deals", json={"end_customer": "Acme", "chip": f"m{mid}", "count": 1, "periods": 1}, headers=h)
+    con = db.connect()
+    con.execute("UPDATE holds SET expires_at = ?", (iso(now() - timedelta(minutes=1)),))
+    con.close()
+    assert client.get("/deals", headers=h).json()["deals"][0]["status"] == "expired"
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["free"] == 1
+
+
+def test_same_customer_from_two_parties_is_a_conflict(client):
+    m1, _ = join(client, "One")
+    m2, _ = join(client, "Two")
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": f"m{m1}", "max_gpus": 1}]}, headers=DESK).json()
+    client.post("/deals", json={"end_customer": "Acme, Inc.", "chip": f"m{m1}", "count": 1, "periods": 1},
+                headers={"X-Partner-Token": p["token"]})
+    r = client.post("/deals", json={"end_customer": "ACME", "chip": f"m{m2}", "count": 1, "periods": 1,
+                                    "seller_name": "A seller"}, headers=DESK).json()
+    assert "already registered" in r["message"]
+    desk = client.get("/deals", headers=DESK).json()["deals"]
+    assert all(d["conflict"] and d["conflicts_with"] for d in desk)
+
+
+def test_a_machine_reports_only_its_own_measurements(client):
+    mid, agent = join(client)
+    body = {"chip_id": "H200", "model_id": "some-model", "input_tokens": 50, "output_tokens": 100, "batch": 1,
+            "ms_per_token": 30.0, "source": "published"}
+    assert client.post("/measurements", json=body, headers=agent).json() == {"ok": True}
+    row = client.get("/measurements").json()["measurements"][0]
+    assert (row["chip_id"], row["source"]) == (f"m{mid}", "measured")
+    assert client.post("/measurements", json=body, headers=DESK).json()["code"] == "no_source"

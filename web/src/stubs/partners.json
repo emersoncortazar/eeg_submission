@@ -1,0 +1,18 @@
+{
+ "partners": [
+  {
+   "id": 1,
+   "name": "Stub partner",
+   "kind": "integrator",
+   "token": "stub-token",
+   "link": "/p/stub-token",
+   "allocations": [
+    {
+     "chip": "m1",
+     "max_gpus": 1,
+     "used": 1
+    }
+   ]
+  }
+ ]
+}

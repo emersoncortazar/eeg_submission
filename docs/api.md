@@ -2,27 +2,46 @@
 
 Three people build against this file. If a request or response changes, change this file in the same commit and say so in the team chat.
 
+## Differences from the plan, as built so far
+
+Read these first. Each is something the plan did not settle, or a route that is not built yet.
+
+- **GET /status** (open) is new. It feeds the "what is connected" line: `{ "machines_connected": 1, "published_chips": 7, "price_list_read": "2026-12-11", "period_minutes": 10, "hold_minutes": 5, "desk_locked": true }`.
+- **A machine that joins through the agent is its own type.** Its chip id is `m<machine id>`, for example `m3`. That id is what goes in `chip` on `POST /deals`, in allocations, and in `chip_id` on measurements. Responses also carry the machine's name for display.
+- **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` and `fragmented` are always 0 for now.
+- **GET /deals** rows carry `chip_name` (the machine's name) next to `chip`. Only the desk gets `brought_by`, `partner`, `seller_name`, `chance` and `conflicts_with`.
+- **GET /plan** rows also carry `up`, `idle` and `open_deals`. Numbers keep one decimal place, because half of one machine matters.
+- **POST /measurements** from a machine (agent token) always records that machine as the chip and `measured` as the source, whatever the body says. From the desk it needs `source: "published"` and a `source_note`.
+- **POST /match** answers `501 not_built`. So do `GET /price-to-win`, `POST /import` and `POST /events`.
+- **GET /agents/jobs/next** always answers `{ "job": null }`. The job queue, `POST /agents/jobs/{id}/status` and `POST /deals/{id}/try` are not built.
+- **Approving a deal does not create a job yet.**
+- **POST /check** never offers an alternative yet.
+- **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. `POST /match` has no field for answers to follow-up questions; the web app sends them as `answers`. For the Lightning price list the web app sends the term as `periods` like everything else.
+
+---
+
 Base address from `VITE_API_URL`. All bodies are JSON. Partner-side requests carry `X-Partner-Token`. Desk-side requests carry `X-Desk-Passcode`. Errors return `{ "error": "<plain words>", "code": "<short_code>" }` with a 4xx status.
 
-Every number that came from a calculation, a measurement or a publication is wrapped as `{ "value": 62, "unit": "%", "tag": "calculated" }` where `tag` is one of `calculated`, `measured`, `published`, `sample`. For brevity the examples below show bare numbers in places; the real responses wrap them.
+Every number that came from a calculation, a measurement or a publication is wrapped as `{ "value": 62, "unit": "%", "tag": "calculated" }` where `tag` is one of `measured`, `published`, `calculated`, `entered`. For brevity the examples below show bare numbers in places; the real responses wrap them.
 
 ### 8.1 Matcher (Tin)
 
 **POST /match**
 ```json
 // request: one of text, form, or profile
-{ "text": "Hi, our client is a 5,000 person insurance company ...",
+{ "fleet": "ours",                      // or "lightning_list"
+  "text": "<what the person typed>",
   "form": null,
   "profile_id": null,
   "parsed": { /* the JSON the Netlify function returned, if text was used */ },
-  "start": "2027-01-11", "weeks": 26 }
+  "start": "<time>", "periods": 6 }
 
 // response
 {
   "form": { "kind": "chat", "model_id": "open-8b", "bits": 16, "users_at_peak": 20,
             "input_tokens": 1000, "output_tokens": 250, "context_tokens": 4000,
             "ms_per_token": 100, "first_token_s": 2, "budget_per_month": null,
-            "start": "2027-01-11", "weeks": 26 },
+            "start": "<time>", "periods": 6 },
   "assumptions": [ "Each active user sends one request every 30 seconds.",
                    "Added 30% headroom for the busiest time." ],
   "questions": [],
@@ -44,7 +63,7 @@ Every number that came from a calculation, a measurement or a publication is wra
   "working": [ "model at 16-bit: 8 x 2 x 1.2 = 19.2 GB", "..." ]
 }
 ```
-The numbers above show the shape only. Real values come from the code.
+The numbers above show the shape of a response only. They are not data and must not be copied into the product. Real values come from the code, the machines and the published tables.
 
 **GET /chips** returns the chip table, each value with its source link and date.
 **POST /chips** (desk) adds a chip: `{ id, name, memory_gb, mem_bandwidth_gbps, compute_tflops, price_per_hour, source_url }`.
@@ -65,15 +84,15 @@ The numbers above show the shape only. Real values come from the code.
 
 **POST /import** (desk) multipart file, or `{ "sheet_url": "..." }`. Returns `{ "loaded": {"inventory": 12, ...} }` or `{ "errors": [ {"sheet": "Commitments", "row": 14, "reason": "..."} ] }`.
 
-**GET /capacity?from=2027-01-04&weeks=12** (desk)
+**GET /capacity?from=<time>&periods=12** (desk)
 ```json
-{ "last_updated": "2026-12-12T15:04:00Z", "is_sample": true,
+{ "last_updated": "2026-12-12T15:04:00Z",
   "rows": [ { "site": "Site 2", "chip": "L40S",
-              "weeks": [ { "week": "2027-01-04", "owned": 800, "sold": 640, "held": 16,
+              "periods": [ { "period": "<start time>", "owned": 800, "sold": 640, "held": 16,
                            "down": 8, "buffer": 16, "free": 120, "fragmented": 6 } ] } ] }
 ```
 
-**GET /allocable?start=2027-01-11&weeks=26&shape=1** (partner token, or desk for all)
+**GET /allocable?start=<time>&periods=6&shape=1** (partner token, or desk for all)
 ```json
 { "last_updated": "...", "chips": [ { "chip": "L40S", "can_offer": 96, "best_site": "Site 2" },
                                     { "chip": "H200", "can_offer": 0, "free_from": "2027-01-19" } ] }
@@ -81,7 +100,7 @@ The numbers above show the shape only. Real values come from the code.
 
 **GET /partner/{token}/capacity** same as allocable for the default window, counts only.
 
-**POST /check** `{ chip, count, shape, start, weeks }` returns `{ "ok": false, "site": null, "earliest": "2027-01-19", "alternative": { "chip": "H100", "count": 2, "site": "Site 4" } }`.
+**POST /check** `{ chip, count, shape, start, periods }` returns `{ "ok": false, "site": null, "earliest": "2027-01-19", "alternative": { "chip": "H100", "count": 2, "site": "Site 4" } }`.
 
 **POST /partners** (desk) `{ name, kind, allocations: [ {chip, max_gpus} ] }` returns `{ id, token, link }`.
 **GET /partners** (desk) list with allocations and how much of each is used.
@@ -91,10 +110,10 @@ The numbers above show the shape only. Real values come from the code.
 ```json
 // request
 { "end_customer": "Example Insurance", "chip": "L40S", "count": 1, "shape": 1,
-  "start": "2027-01-11", "weeks": 26, "seller_name": null }
+  "start": "<time>", "periods": 6, "seller_name": null }
 // success
 { "deal_id": 41, "status": "requested", "hold": { "expires_at": "2026-12-14T15:04:00Z", "site": "Site 2" },
-  "message": "Held for 48 hours. Lightning's team will confirm." }
+  "message": "Held for 5 minutes. The desk will confirm." }
 // refusal
 { "error": "Only 0 L40S are free that week inside your allocation. 8 are free from January 19.",
   "code": "not_enough", "earliest": "2027-01-19" }
@@ -105,17 +124,38 @@ The numbers above show the shape only. Real values come from the code.
 
 **POST /events** (desk) `{ kind, payload }` returns `{ "ok": true, "last_updated": "..." }`.
 
+### 8.2b Real machines (Sacha serves, Emerson's agent calls)
+
+**POST /agents/register**
+```json
+// request
+{ "name": "Tin's laptop", "os": "<detected>", "chip": "<detected>", "memory_gb": 0.0,
+  "has_nvidia": false, "models_available": ["<names on the agent's fixed list that are downloaded>"] }
+// response
+{ "machine_id": 3, "agent_token": "<random>" }
+```
+
+**POST /agents/heartbeat** (header `X-Agent-Token`) `{ "status": "idle" | "testing" | "loading" | "running" | "leaving", "job_id": null, "tokens_per_s": null }` returns `{ "ok": true }`. A machine with no heartbeat for 20 seconds is marked down.
+
+**GET /agents/jobs/next** (agent token) returns `{ "job": null }` or `{ "job": { "id": 7, "kind": "serve" | "try", "model_id": "<from the fixed list>", "prompt": "<only for try>" } }`.
+
+**POST /agents/jobs/{id}/status** (agent token) `{ "status": "loading" | "running" | "stopped" | "failed", "tokens_per_s": 0.0, "reply": "<only for try>", "note": "" }`.
+
+**GET /machines** (desk) every connected machine: name, chip, memory, up or down, last seen, what it is running, live speed, measurements count, operator price if typed.
+
+**POST /deals/{id}/try** (partner) `{ "prompt": "<one line>" }` returns `{ "reply": "...", "tokens_per_s": { "value": 0.0, "tag": "measured" } }` once the agent has answered.
+
 ### 8.3 Plan (Emerson)
 
-**GET /plan?weeks=12** (desk)
+**GET /plan?periods=12** (desk)
 ```json
-{ "last_updated": "...", "is_sample": true,
+{ "last_updated": "...",
   "chips": [ { "chip": "H200",
-               "weeks": [ { "week": "2027-01-04", "expected_free": 212, "low": 150, "high": 260, "arrivals": 0 } ],
-               "sell_out_week": "2027-02-08" } ],
+               "periods": [ { "period": "<start time>", "expected_free": 212, "low": 150, "high": 260, "arrivals": 0 } ],
+               "sell_out_week": "<start time of the first period with nothing free>" } ],
   "push": [ { "chip": "A100", "why": "About 900 expected idle through March." } ],
   "stop_promising": [ { "chip": "H200", "why": "Expected to sell out the week of February 8." } ],
-  "by_partner": [ { "partner": "Partner A (sample)", "open_gpus": 128, "expected_gpus": 77 } ] }
+  "by_partner": [ { "partner": "<name entered on the desk>", "open_gpus": 128, "expected_gpus": 77 } ] }
 ```
 
 **GET /calibration** `{ "chips": [ { "chip": "T4", "factor": 0.82, "measurements": 9 } ] }`

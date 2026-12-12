@@ -1,0 +1,107 @@
+{
+ "form": {
+  "kind": "chat",
+  "model_id": "stub-model",
+  "bits": 16,
+  "users_at_peak": 2,
+  "input_tokens": 1000,
+  "output_tokens": 250,
+  "context_tokens": 4000,
+  "ms_per_token": 100,
+  "first_token_s": 2,
+  "budget_per_month": null,
+  "start": "2026-12-12T16:00:00Z",
+  "periods": 2
+ },
+ "assumptions": [
+  "Stub assumption one.",
+  "Stub assumption two."
+ ],
+ "questions": [],
+ "memory": {
+  "model_gb": 1,
+  "users_gb": 0.5,
+  "total_gb": 1.5,
+  "tag": "calculated"
+ },
+ "options": [
+  {
+   "label": "Recommended",
+   "available": true,
+   "gpus": [
+    {
+     "chip": "Stub machine A",
+     "chip_id": "m1",
+     "count": 1,
+     "site": "Stub machine A",
+     "fill_pct": 13
+    }
+   ],
+   "per_hour": null,
+   "per_month": null,
+   "for_term": null,
+   "ms_per_token": {
+    "value": 40,
+    "tag": "measured"
+   },
+   "rests_on": "based on 6 measurements",
+   "reason": "The smallest machine that is fast enough. The larger one stays free.",
+   "free_from": null,
+   "working": [
+    "stub working line"
+   ]
+  },
+  {
+   "label": "Faster",
+   "available": true,
+   "gpus": [
+    {
+     "chip": "Stub machine B",
+     "chip_id": "m2",
+     "count": 1,
+     "site": "Stub machine B",
+     "fill_pct": 6
+    }
+   ],
+   "per_hour": null,
+   "per_month": null,
+   "for_term": null,
+   "ms_per_token": {
+    "value": 15,
+    "tag": "measured"
+   },
+   "rests_on": "based on 6 measurements",
+   "reason": "The fastest free machine.",
+   "free_from": null,
+   "working": []
+  },
+  {
+   "label": "Best fit, not free",
+   "available": false,
+   "gpus": [
+    {
+     "chip": "Stub machine C",
+     "chip_id": "m3",
+     "count": 1,
+     "site": null,
+     "fill_pct": 9
+    }
+   ],
+   "per_hour": null,
+   "per_month": null,
+   "for_term": null,
+   "ms_per_token": {
+    "value": 25,
+    "tag": "measured"
+   },
+   "rests_on": "based on 6 measurements",
+   "reason": "A better fit, but it is busy.",
+   "free_from": "2026-12-12T17:00:00Z",
+   "working": []
+  }
+ ],
+ "by_habit": null,
+ "working": [
+  "stub working line for the whole request"
+ ]
+}

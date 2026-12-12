@@ -4,7 +4,7 @@ Vitals lets a Lightning partner work out which GPUs their customer needs, see on
 free and theirs to sell, and register the deal with a hold, while Lightning's partner team
 approves it and sees what will be free in the weeks ahead.
 
-Built at EEG/HACK, December 11 to 13, 2026. All inventory, partners and deals are sample data.
+Built at EEG/HACK, December 11 to 13, 2026. Nothing in it is invented: the fleet is real machines running the agent, and the database starts empty.
 
 ## Run it
 
@@ -18,8 +18,17 @@ cp .env.example .env
 
 Server: http://localhost:8000 (try `/health`). Web app: http://localhost:5173.
 
-`web/.env.local` decides where the web app gets its data. `VITE_USE_FAKE=true` uses the
-files in `web/src/fake/`. Set it to `false` to call the server at `VITE_API_URL`.
+## Add a machine
+
+```
+python tools/agent.py --server http://localhost:8000 --name "My laptop"
+```
+
+It finds the machine's chip and memory, registers, and sends a heartbeat every 5 seconds. It appears on the Board and under Desk, Machines. Ctrl-C takes it off.
+
+## Stubs
+
+`web/src/stubs/` holds stub responses for building a screen before its route exists. They are off by default. Set `VITE_USE_STUBS=true` in `web/.env.local` to use them under `npm run dev`. A production build fails if that is set.
 
 ## Tests
 
@@ -30,5 +39,5 @@ files in `web/src/fake/`. Set it to `false` to call the server at `VITE_API_URL`
 ## Where things are
 
 - `docs/api.md` is the contract between the web app and the server. Change it in the same commit as any change to a request.
-- `docs/demo.md` is the one story every screen uses.
-- `docs/honest.md` lists what is real, calculated, measured and sample.
+- `docs/demo.md` is how the demo runs with nothing invented.
+- `docs/honest.md` lists where every number comes from, and what is not built.

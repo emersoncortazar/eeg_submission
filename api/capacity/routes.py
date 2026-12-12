@@ -1,67 +1,317 @@
-"""Capacity, partners and deals routes (Sacha). All stubs returning fixed responses."""
-from fastapi import APIRouter
+"""Capacity, partners and deals (Sacha's area). Minimal real versions that start from an empty database.
 
-from ..stubs import fake
+Not built here: spreadsheet import, the events feed, the buffer, shapes above one machine,
+the nearest alternative on a refusal, and creating a job when a deal is approved.
+"""
+import re
+import secrets
+from datetime import datetime, timedelta
+
+from fastapi import APIRouter, Depends
+
+from .. import db, settings
+from ..agents.registry import is_up
+from ..common import PERIOD, Fail, caller, desk, iso, not_built, now, parse, partner, period_start
 
 router = APIRouter()
+OPEN = ("requested", "approved")
 
 
-@router.post("/import")
-def import_sheet():
-    return fake("import")
+# ---------- counting ----------
+
+def expire(con) -> None:
+    """Holds past their time on deals still waiting are released."""
+    late = con.execute("SELECT h.deal_id FROM holds h JOIN deals d ON d.id = h.deal_id"
+                       " WHERE h.released = 0 AND d.status = 'requested' AND h.expires_at < ?", (iso(now()),)).fetchall()
+    for r in late:
+        release(con, r["deal_id"], "expired")
 
 
-@router.get("/capacity")
-def capacity():
-    return fake("capacity")
+def release(con, deal_id: int, status: str) -> None:
+    con.execute("UPDATE deals SET status = ? WHERE id = ?", (status, deal_id))
+    con.execute("UPDATE holds SET released = 1 WHERE deal_id = ?", (deal_id,))
+    con.execute("DELETE FROM placements WHERE kind = 'hold' AND ref_id = ?", (deal_id,))
+
+
+def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
+    """What sits on a machine at any point in the window, with each deal's status."""
+    return [dict(r) for r in con.execute(
+        "SELECT p.gpus, p.end, d.status FROM placements p JOIN deals d ON d.id = p.ref_id"
+        " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, start))]
+
+
+def free(con, m: dict, start: str, end: str) -> int:
+    if not is_up(m):
+        return 0
+    return max(0, m["gpus"] - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
+
+
+def machines(con, chip: str | None = None) -> list[dict]:
+    q = "SELECT * FROM machines" + (" WHERE chip_id = ?" if chip else "") + " ORDER BY id"
+    return [dict(r) for r in con.execute(q, (chip,) if chip else ())]
+
+
+def label(m: dict) -> str:
+    return m["reported_name"] or m["chip_id"]
+
+
+def allocation_left(con, partner_id: int, chip: str) -> int:
+    a = con.execute("SELECT max_gpus FROM allocations WHERE partner_id = ? AND chip_id = ?", (partner_id, chip)).fetchone()
+    if not a:
+        return 0
+    used = con.execute(f"SELECT COALESCE(SUM(count), 0) n FROM deals WHERE partner_id = ? AND chip_id = ?"
+                       f" AND status IN {OPEN}", (partner_id, chip)).fetchone()["n"]
+    return max(0, a["max_gpus"] - used)
+
+
+def window(start: str | None, periods) -> tuple[str, str]:
+    if not isinstance(periods, int) or not 1 <= periods <= 520:
+        raise Fail(400, "Say how long the deal runs, as a whole number of periods.", "bad_periods")
+    s = period_start(parse(start) or now())
+    return iso(s), iso(s + periods * PERIOD)
+
+
+def offer(con, chip: str, start: str, end: str, partner_id: int | None) -> dict:
+    ms = machines(con, chip)
+    best = max(ms, key=lambda m: free(con, m, start, end), default=None)
+    n = free(con, best, start, end) if best else 0
+    if partner_id is not None:
+        n = min(n, allocation_left(con, partner_id, chip))
+    out = {"chip": chip, "name": label(best) if best else chip, "can_offer": n}
+    if n:
+        out["best_site"] = label(best)
+    else:
+        ends = [p["end"] for m in ms for p in placed(con, m["id"], start, end)]
+        if ends and any(is_up(m) for m in ms):
+            out["free_from"] = min(ends)
+    return out
+
+
+# ---------- capacity ----------
+
+@router.get("/capacity", dependencies=[Depends(desk)])
+def capacity(periods: int = 12):
+    con = db.connect()
+    expire(con)
+    first, rows = period_start(now()), []
+    for m in machines(con):
+        up, cells = is_up(m), []
+        for i in range(max(1, min(periods, 52))):
+            s, e = iso(first + i * PERIOD), iso(first + (i + 1) * PERIOD)
+            on = placed(con, m["id"], s, e)
+            held = sum(p["gpus"] for p in on if p["status"] == "requested")
+            sold = sum(p["gpus"] for p in on if p["status"] != "requested")
+            cells.append({"period": s, "owned": m["gpus"], "sold": sold, "held": held, "down": 0 if up else m["gpus"],
+                          "buffer": 0, "free": max(0, m["gpus"] - held - sold) if up else 0, "fragmented": 0})
+        rows.append({"machine_id": m["id"], "site": label(m), "chip": m["reported_chip"] or m["chip_id"],
+                     "up": up, "running": m["agent_status"] if up else None, "periods": cells})
+    con.close()
+    return {"last_updated": iso(now()), "period_minutes": settings.PERIOD_MINUTES, "rows": rows}
 
 
 @router.get("/allocable")
-def allocable():
-    return fake("allocable")
+def allocable(start: str | None = None, periods: int = 6, who: dict | None = Depends(caller)):
+    s, e = window(start, periods)
+    con = db.connect()
+    expire(con)
+    if who:
+        chips = [r["chip_id"] for r in con.execute("SELECT chip_id FROM allocations WHERE partner_id = ?", (who["id"],))]
+    else:
+        chips = sorted({m["chip_id"] for m in machines(con)})
+    out = [offer(con, c, s, e, who["id"] if who else None) for c in chips]
+    con.close()
+    return {"last_updated": iso(now()), "chips": out}
 
 
 @router.get("/partner/{token}/capacity")
 def partner_capacity(token: str):
-    return fake("allocable")
+    return allocable(None, 6, partner(token))
 
 
 @router.post("/check")
-def check(body: dict):
-    return fake("check")
+def check(body: dict, who: dict | None = Depends(caller)):
+    s, e = window(body.get("start"), body.get("periods"))
+    con = db.connect()
+    expire(con)
+    o = offer(con, str(body.get("chip")), s, e, who["id"] if who else None)
+    con.close()
+    ok = o["can_offer"] >= int(body.get("count") or 1)
+    return {"ok": ok, "site": o.get("best_site") if ok else None, "earliest": None if ok else o.get("free_from"),
+            "alternative": None}
 
 
-@router.get("/partners")
+@router.post("/import", dependencies=[Depends(desk)])
+def import_sheet():
+    not_built("Loading a spreadsheet")
+
+
+@router.post("/events", dependencies=[Depends(desk)])
+def events(body: dict):
+    not_built("The update feed")
+
+
+# ---------- partners ----------
+
+def partner_view(con, p: dict) -> dict:
+    allocs = [{"chip": a["chip_id"], "max_gpus": a["max_gpus"],
+               "used": a["max_gpus"] - allocation_left(con, p["id"], a["chip_id"])}
+              for a in con.execute("SELECT * FROM allocations WHERE partner_id = ?", (p["id"],))]
+    return {"id": p["id"], "name": p["name"], "kind": p["kind"], "token": p["token"],
+            "link": f"/p/{p['token']}", "allocations": allocs}
+
+
+def set_allocs(con, partner_id: int, allocations) -> None:
+    con.execute("DELETE FROM allocations WHERE partner_id = ?", (partner_id,))
+    for a in allocations or []:
+        if not a.get("chip") or not isinstance(a.get("max_gpus"), int) or a["max_gpus"] < 0:
+            raise Fail(400, "Each thing a partner may sell needs a machine or chip and a whole number.", "bad_allocation")
+        con.execute("INSERT OR REPLACE INTO allocations VALUES (?, ?, ?)", (partner_id, a["chip"], a["max_gpus"]))
+
+
+@router.get("/partners", dependencies=[Depends(desk)])
 def partners():
-    return fake("partners")
+    con = db.connect()
+    out = [partner_view(con, dict(p)) for p in con.execute("SELECT * FROM partners ORDER BY id")]
+    con.close()
+    return {"partners": out}
 
 
-@router.post("/partners")
+@router.post("/partners", dependencies=[Depends(desk)])
 def add_partner(body: dict):
-    return {"id": 6, "token": "sample-token-new", "link": "/p/sample-token-new"}
+    name = str(body.get("name") or "").strip()
+    if not name:
+        raise Fail(400, "The partner needs a name.", "no_name")
+    with db.transaction() as con:
+        pid = con.execute("INSERT INTO partners (name, kind, token) VALUES (?, ?, ?)",
+                          (name, body.get("kind") or "integrator", secrets.token_urlsafe(24))).lastrowid
+        set_allocs(con, pid, body.get("allocations"))
+        p = partner_view(con, dict(con.execute("SELECT * FROM partners WHERE id = ?", (pid,)).fetchone()))
+    return {"id": pid, "token": p["token"], "link": p["link"]}
 
 
-@router.put("/partners/{partner_id}/allocations")
+@router.put("/partners/{partner_id}/allocations", dependencies=[Depends(desk)])
 def set_allocations(partner_id: int, body: dict):
+    with db.transaction() as con:
+        if not con.execute("SELECT 1 FROM partners WHERE id = ?", (partner_id,)).fetchone():
+            raise Fail(404, "There is no such partner.", "no_partner")
+        set_allocs(con, partner_id, body.get("allocations"))
     return {"ok": True}
 
 
-@router.get("/deals")
-def deals():
-    return fake("deals")
+# ---------- deals ----------
+
+def customer_key(name: str) -> str:
+    words = re.sub(r"[^a-z0-9 ]", "", name.lower()).split()
+    while words and words[-1] in {"inc", "llc", "ltd", "corp", "co", "company", "group"}:
+        words.pop()
+    return " ".join(words)
+
+
+def clock(t: str) -> str:
+    return datetime.fromisoformat(t.replace("Z", "+00:00")).strftime("%H:%M UTC on %B %d").replace(" 0", " ")
 
 
 @router.post("/deals")
-def register_deal(body: dict):
-    return fake("deal-created")
+def register(body: dict, who: dict | None = Depends(caller)):
+    customer = str(body.get("end_customer") or "").strip()
+    chip, count = str(body.get("chip") or ""), body.get("count")
+    if not customer:
+        raise Fail(400, "Add the name of the customer this is for.", "no_customer")
+    if not isinstance(count, int) or count < 1:
+        raise Fail(400, "The number of GPUs must be a whole number, at least 1.", "bad_count")
+    if not who and not str(body.get("seller_name") or "").strip():
+        raise Fail(400, "Add the name of the seller registering this.", "no_seller")
+    s, e = window(body.get("start"), body.get("periods"))
+    with db.transaction() as con:       # BEGIN IMMEDIATE: two registrations cannot both pass the check
+        expire(con)
+        ms = machines(con, chip)
+        if not ms:
+            raise Fail(404, "That machine is not known here.", "no_chip")
+        name = label(ms[0])
+        if who:
+            left = allocation_left(con, who["id"], chip)
+            if left < count:
+                raise Fail(409, f"You can register up to {left} more on {name}." if left
+                           else f"{name} is not in what you may sell, or you already hold all of it.", "allocation")
+        m = max(ms, key=lambda x: free(con, x, s, e))
+        if free(con, m, s, e) < count:
+            if not any(is_up(x) for x in ms):
+                raise Fail(409, f"{name} is not connected right now.", "down")
+            ends = [p["end"] for x in ms for p in placed(con, x["id"], s, e)]
+            earliest = min(ends) if ends else None
+            raise Fail(409, f"{name} is not free then." + (f" It is free from {clock(earliest)}." if earliest else ""),
+                       "not_enough", earliest=earliest)
+        key, expires = customer_key(customer), iso(now() + timedelta(minutes=settings.HOLD_MINUTES))
+        deal = con.execute(
+            "INSERT INTO deals (brought_by, partner_id, seller_name, end_customer, end_customer_key, chip_id, count,"
+            " shape, start, periods, chance, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'requested',?)",
+            ("partner" if who else "seller", who["id"] if who else None, None if who else body["seller_name"].strip(),
+             customer, key, chip, count, body.get("shape") or 1, s, body["periods"], settings.CHANCE_REQUESTED,
+             iso(now()))).lastrowid
+        con.execute("INSERT INTO holds (deal_id, chip_id, count, shape, start, periods, expires_at) VALUES (?,?,?,?,?,?,?)",
+                    (deal, chip, count, body.get("shape") or 1, s, body["periods"], expires))
+        con.execute("INSERT INTO placements (machine_id, gpus, kind, ref_id, start, end) VALUES (?, ?, 'hold', ?, ?, ?)",
+                    (m["id"], count, deal, s, e))
+        since = iso(now() - timedelta(days=settings.CONFLICT_WINDOW_DAYS))
+        others = [r["id"] for r in con.execute(
+            "SELECT id FROM deals WHERE end_customer_key = ? AND id != ? AND created_at > ?"
+            " AND (COALESCE(partner_id, -1) != ? OR COALESCE(seller_name, '') != ?)",
+            (key, deal, since, who["id"] if who else -1, "" if who else body["seller_name"].strip()))]
+        if others:
+            con.execute(f"UPDATE deals SET conflict = 1 WHERE id IN ({','.join('?' * (len(others) + 1))})", (deal, *others))
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES (?, 'register', ?, ?)",
+                    (who["name"] if who else "desk", f"deal {deal}", iso(now())))
+    message = f"Held for {settings.HOLD_MINUTES} minutes. The desk will confirm."
+    if others:
+        message += " This customer is already registered. The desk will contact you."
+    return {"deal_id": deal, "status": "requested", "hold": {"expires_at": expires, "site": label(m)}, "message": message}
 
 
-@router.post("/deals/{deal_id}/{action}")
+@router.get("/deals")
+def deals(who: dict | None = Depends(caller)):
+    con = db.connect()
+    expire(con)
+    rows = con.execute(
+        "SELECT d.*, h.expires_at, p.name partner, m.reported_name machine FROM deals d"
+        " LEFT JOIN holds h ON h.deal_id = d.id LEFT JOIN partners p ON p.id = d.partner_id"
+        " LEFT JOIN placements pl ON pl.ref_id = d.id AND pl.kind = 'hold' LEFT JOIN machines m ON m.id = pl.machine_id"
+        + (" WHERE d.partner_id = ?" if who else "") + " ORDER BY d.id DESC", (who["id"],) if who else ()).fetchall()
+    names = {m["chip_id"]: label(m) for m in machines(con)}
+    out = []
+    for r in rows:
+        d = {"id": r["id"], "end_customer": r["end_customer"], "chip": r["chip_id"],
+             "chip_name": names.get(r["chip_id"], r["chip_id"]), "count": r["count"], "shape": r["shape"],
+             "site": r["machine"], "start": r["start"], "periods": r["periods"], "status": r["status"],
+             "created_at": r["created_at"], "hold_expires_at": r["expires_at"] if r["status"] == "requested" else None,
+             "conflict": bool(r["conflict"])}
+        if not who:      # only the desk sees who brought a deal and what it collides with
+            d.update(brought_by=r["brought_by"], partner=r["partner"], seller_name=r["seller_name"], chance=r["chance"],
+                     conflicts_with=[x["id"] for x in con.execute(
+                         "SELECT id FROM deals WHERE end_customer_key = ? AND id != ? AND conflict = 1",
+                         (r["end_customer_key"], r["id"]))] if r["conflict"] else [])
+        out.append(d)
+    con.close()
+    return {"deals": out}
+
+
+@router.post("/deals/{deal_id}/{action}", dependencies=[Depends(desk)])
 def deal_action(deal_id: int, action: str):
-    status = {"approve": "approved", "decline": "declined", "extend": "requested", "sign": "signed"}
-    return {"deal_id": deal_id, "status": status.get(action, "requested")}
-
-
-@router.post("/events")
-def events(body: dict):
-    return fake("events")
+    with db.transaction() as con:
+        expire(con)
+        d = con.execute("SELECT * FROM deals WHERE id = ?", (deal_id,)).fetchone()
+        if not d:
+            raise Fail(404, "There is no such deal.", "no_deal")
+        if action == "approve" and d["status"] == "requested":
+            con.execute("UPDATE deals SET status = 'approved', chance = ? WHERE id = ?", (settings.CHANCE_APPROVED, deal_id))
+        elif action == "decline" and d["status"] in OPEN:
+            release(con, deal_id, "declined")
+        elif action == "extend" and d["status"] == "requested":
+            con.execute("UPDATE holds SET expires_at = ? WHERE deal_id = ?",
+                        (iso(now() + timedelta(minutes=settings.HOLD_MINUTES)), deal_id))
+        elif action == "sign" and d["status"] == "approved":
+            con.execute("UPDATE deals SET status = 'signed', chance = 1 WHERE id = ?", (deal_id,))
+        else:
+            raise Fail(409, f"This deal is {d['status']}, so that cannot be done.", "wrong_status")
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', ?, ?, ?)", (action, f"deal {deal_id}", iso(now())))
+        status = con.execute("SELECT status FROM deals WHERE id = ?", (deal_id,)).fetchone()["status"]
+    return {"deal_id": deal_id, "status": status}

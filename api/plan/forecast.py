@@ -27,6 +27,12 @@ class OpenDeal:
         return self.first_week <= week <= self.last_week
 
 
+def _tidy(x: float):
+    """One decimal place, so half a machine is not rounded away; whole numbers stay whole."""
+    r = round(x, 1)
+    return int(r) if r == int(r) else r
+
+
 def expected_free(free: list[float], arrivals: list[float], ending: list[float],
                   deals: list[OpenDeal]) -> list[dict]:
     """One row per week: expected_free, low, high (the middle 80%), arrivals."""
@@ -40,8 +46,8 @@ def expected_free(free: list[float], arrivals: list[float], ending: list[float],
             expected += (1 - d.chance) * d.count if d.held else -d.chance * d.count
             variance += d.chance * (1 - d.chance) * d.count ** 2
         spread = settings.RANGE_Z * math.sqrt(variance)
-        rows.append({"expected_free": round(expected), "low": round(expected - spread),
-                     "high": round(expected + spread), "arrivals": round(arrivals[week])})
+        rows.append({"expected_free": _tidy(expected), "low": _tidy(expected - spread),
+                     "high": _tidy(expected + spread), "arrivals": _tidy(arrivals[week])})
         ended += ending[week]                     # contracts that end before the next week
     return rows
 

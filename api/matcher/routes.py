@@ -1,46 +1,100 @@
-"""Matcher routes (Tin). Every route below is a stub returning a fixed response."""
-from fastapi import APIRouter
+"""Matcher routes (Tin). /chips, /profiles and /measurements are real. /match and /price-to-win are not built."""
+from fastapi import APIRouter, Depends, Header
 
-from ..stubs import fake
+from .. import db
+from ..common import Fail, desk, iso, not_built, now, partner
 
 router = APIRouter()
 
 
 @router.post("/match")
-def match(body: dict):
-    return fake("match")
+def match(body: dict, who: dict = Depends(partner)):
+    if body.get("fleet", "ours") not in ("ours", "lightning_list"):
+        raise Fail(400, "Choose our machines or Lightning's price list.", "bad_fleet")
+    not_built("Working out the options")
 
 
 @router.get("/chips")
 def chips():
-    return fake("chips")
+    con = db.connect()
+    out = [dict(r) for r in con.execute("SELECT * FROM chips ORDER BY price_per_hour IS NULL, price_per_hour")]
+    con.close()
+    return {"chips": out}
 
 
-@router.post("/chips")
+@router.post("/chips", dependencies=[Depends(desk)])
 def add_chip(body: dict):
-    return {"ok": True, "id": body.get("id")}
+    if not body.get("id") or not body.get("source_url"):
+        raise Fail(400, "A chip needs an id and a link to where its numbers were published.", "no_source")
+    con = db.connect()
+    try:
+        con.execute("INSERT INTO chips (id, name, memory_gb, mem_bandwidth_gbps, compute_tflops, price_per_hour,"
+                    " source_url, date_read, added_by_user) VALUES (?,?,?,?,?,?,?,?,1)",
+                    (body["id"], body.get("name") or body["id"], body.get("memory_gb"), body.get("mem_bandwidth_gbps"),
+                     body.get("compute_tflops"), body.get("price_per_hour"), body["source_url"], iso(now())[:10]))
+    except db.sqlite3.IntegrityError:
+        raise Fail(409, "A chip with that id is already in the table.", "exists")
+    finally:
+        con.close()
+    return {"ok": True, "id": body["id"]}
+
+
+PROFILE = ["name", "model_id", "bits", "input_tokens", "output_tokens", "context_tokens", "ms_per_token", "first_token_s"]
 
 
 @router.get("/profiles")
-def profiles():
-    return fake("profiles")
+def profiles(who: dict = Depends(partner)):
+    con = db.connect()
+    out = [dict(r) for r in con.execute(f"SELECT id, {', '.join(PROFILE)} FROM profiles WHERE partner_id = ?", (who["id"],))]
+    con.close()
+    return {"profiles": out}
 
 
 @router.post("/profiles")
-def add_profile(body: dict):
-    return {"id": 1}
+def add_profile(body: dict, who: dict = Depends(partner)):
+    if not body.get("name") or not body.get("model_id"):
+        raise Fail(400, "A product needs a name and a model.", "bad_profile")
+    con = db.connect()
+    pid = con.execute(f"INSERT INTO profiles (partner_id, {', '.join(PROFILE)}) VALUES (?{',?' * len(PROFILE)})",
+                      (who["id"], *[body.get(k) for k in PROFILE])).lastrowid
+    con.close()
+    return {"id": pid}
 
 
-@router.get("/price-to-win")
+@router.get("/price-to-win", dependencies=[Depends(desk)])
 def price_to_win():
-    return fake("price-to-win")
+    not_built("Price to win")
+
+
+MEASURE = ["chip_id", "model_id", "input_tokens", "output_tokens", "batch", "ms_per_token", "first_token_s",
+           "requests_per_s", "source", "source_note"]
 
 
 @router.get("/measurements")
 def measurements():
-    return fake("measurements")
+    con = db.connect()
+    rows = [dict(r) for r in con.execute("SELECT * FROM measurements ORDER BY id")]
+    per = [dict(r) for r in con.execute("SELECT chip_id, COUNT(*) count FROM measurements GROUP BY chip_id")]
+    con.close()
+    return {"measurements": rows, "per_chip": per}
 
 
 @router.post("/measurements")
-def add_measurement(body: dict):
+def add_measurement(body: dict, x_agent_token: str | None = Header(None), x_desk_passcode: str | None = Header(None)):
+    """From a machine's own self-test (agent token), or a published result typed in on the desk."""
+    con = db.connect()
+    try:
+        m = con.execute("SELECT chip_id FROM machines WHERE agent_token = ?", (x_agent_token or "",)).fetchone()
+        if m:
+            body = {**body, "chip_id": m["chip_id"], "source": "measured"}     # a machine can only report itself
+        else:
+            desk(x_desk_passcode)
+            if body.get("source") != "published" or not body.get("source_note"):
+                raise Fail(400, "A result that did not come from a machine needs its published source.", "no_source")
+        if not body.get("chip_id") or not body.get("model_id") or not isinstance(body.get("ms_per_token"), (int, float)):
+            raise Fail(400, "A measurement needs a chip, a model and a time per token.", "bad_measurement")
+        con.execute(f"INSERT INTO measurements ({', '.join(MEASURE)}, date) VALUES (?{',?' * len(MEASURE)})",
+                    (*[body.get(k) for k in MEASURE], iso(now())))
+    finally:
+        con.close()
     return {"ok": True}

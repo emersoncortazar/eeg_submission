@@ -1,0 +1,44 @@
+{
+ "deals": [
+  {
+   "id": 2,
+   "end_customer": "Stub customer",
+   "chip": "m1",
+   "chip_name": "Stub machine A",
+   "count": 1,
+   "shape": 1,
+   "site": "Stub machine A",
+   "start": "2026-12-12T16:00:00Z",
+   "periods": 2,
+   "status": "requested",
+   "created_at": "2026-12-12T16:00:00Z",
+   "hold_expires_at": "2026-12-12T15:48:44.734Z",
+   "conflict": false,
+   "brought_by": "partner",
+   "partner": "Stub partner",
+   "seller_name": null,
+   "chance": 0.5,
+   "conflicts_with": []
+  },
+  {
+   "id": 1,
+   "end_customer": "Stub customer two",
+   "chip": "m2",
+   "chip_name": "Stub machine B",
+   "count": 1,
+   "shape": 1,
+   "site": "Stub machine B",
+   "start": "2026-12-12T16:00:00Z",
+   "periods": 6,
+   "status": "approved",
+   "created_at": "2026-12-12T15:50:00Z",
+   "hold_expires_at": null,
+   "conflict": false,
+   "brought_by": "seller",
+   "partner": null,
+   "seller_name": "Stub seller",
+   "chance": 0.7,
+   "conflicts_with": []
+  }
+ ]
+}

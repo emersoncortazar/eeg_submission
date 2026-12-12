@@ -1,7 +1,0 @@
-{ "last_updated": "2026-12-12T15:04:00Z", "is_sample": true, "chips": [
-  { "chip": "L4", "can_offer": 64, "best_site": "Site 1" },
-  { "chip": "L40S", "can_offer": 8, "best_site": "Site 2" },
-  { "chip": "A100", "can_offer": 0, "free_from": "2027-01-19" },
-  { "chip": "H100", "can_offer": 32, "best_site": "Site 4" },
-  { "chip": "H200", "can_offer": 16, "best_site": "Site 4" }
-] }

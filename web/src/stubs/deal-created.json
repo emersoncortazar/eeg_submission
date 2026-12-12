@@ -1,0 +1,9 @@
+{
+ "deal_id": 3,
+ "status": "requested",
+ "hold": {
+  "expires_at": "2026-12-12T15:49:44.734Z",
+  "site": "Stub machine A"
+ },
+ "message": "Held for 5 minutes. The desk will confirm."
+}

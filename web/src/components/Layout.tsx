@@ -1,16 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
-import { USE_FAKE, getPasscode, setPasscode } from '../api'
+import { NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
+import { USE_STUBS, getPasscode, setPasscode, status } from '../api'
+import { longDate } from '../format'
+import type { Status } from '../types'
+import { useLoad } from '../useLoad'
 import { W } from '../words'
+
+/** What is connected, shared with every screen. Null until the server has answered. */
+export const useStatus = () => useOutletContext<Status | null>()
 
 export function Layout() {
   const { token } = useParams()
   const { pathname } = useLocation()
+  const { data, error } = useLoad(status, [], 5000)
   const partnerSide = pathname.startsWith('/p/')
   const links = partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
     : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/plan', W.nav.plan], ['/about', W.nav.about]]
+  const n = data?.machines_connected ?? 0
+  // A partner is never shown the size of the fleet, only whether anything is connected.
+  const machinesLine = n === 0 ? W.connected.none
+    : partnerSide ? W.connected.some : `${n} ${n === 1 ? 'machine' : 'machines'} connected`
   return (
     <>
       <header className="top">
@@ -19,19 +30,30 @@ export function Layout() {
           {links.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
         </nav>
       </header>
-      {pathname !== '/about' && <p className="banner">{W.sample}</p>}
-      {USE_FAKE && <p className="banner quiet">{W.fake}</p>}
-      <main><Outlet /></main>
+      {USE_STUBS && <p className="banner loud">{W.stubs}</p>}
+      <p className="banner quiet" role="status">
+        {!data ? (error ? W.connected.unreachable : ' ') : (
+          <>{machinesLine}{data.price_list_read && ` · ${W.connected.priceList} ${longDate(data.price_list_read)}`}</>
+        )}
+      </p>
+      <main><Outlet context={data} /></main>
     </>
   )
 }
 
-/** The Lightning side asks for the passcode once per browser tab. Skipped on fake data. */
+/** The operator's side asks for the passcode once per browser tab, when the server has one set. */
 export function DeskGate({ children }: { children: ReactNode }) {
-  const [ok, setOk] = useState(USE_FAKE || getPasscode() !== '')
+  const st = useStatus()
+  const [have, setHave] = useState(getPasscode() !== '')
   const [value, setValue] = useState('')
-  if (ok) return <>{children}</>
-  const submit = (e: FormEvent) => { e.preventDefault(); if (value) { setPasscode(value); setOk(true) } }
+  useEffect(() => {
+    const lock = () => setHave(false)
+    window.addEventListener('vitals-locked', lock)
+    return () => window.removeEventListener('vitals-locked', lock)
+  }, [])
+  if (USE_STUBS || have || (st && !st.desk_locked)) return <>{children}</>
+  if (!st) return null
+  const submit = (e: FormEvent) => { e.preventDefault(); if (value) { setPasscode(value); setHave(true) } }
   return (
     <form className="card narrow" onSubmit={submit}>
       <p>{W.desk.passcodeHint}</p>

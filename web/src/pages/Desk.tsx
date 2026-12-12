@@ -1,44 +1,123 @@
-// Sacha owns this screen (tasks C19, C20). This is a read-only placeholder so the routes work.
+// A first working desk so the path of a deal can be tried end to end. Sacha owns this screen (C19, C20).
 import { useState } from 'react'
-import { allDeals, partners } from '../api'
-import { longDate } from '../format'
+import type { FormEvent } from 'react'
+import { addPartner, allDeals, dealAction, machines, partners } from '../api'
+import { useStatus } from '../components/Layout'
+import { ago, length, whenLong } from '../format'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
 
+const D = W.desk
+type Tab = 'requests' | 'partners' | 'machines'
+
 export function Desk() {
-  const deals = useLoad(allDeals, [], 10000)
-  const people = useLoad(partners, [])
+  const pm = useStatus()?.period_minutes ?? 10
+  const [tab, setTab] = useState<Tab>('requests')
+  const [tick, setTick] = useState(0)
+  const again = () => setTick(t => t + 1)
+  const deals = useLoad(allDeals, [tick], 3000)
+  const people = useLoad(partners, [tick], 10000)
+  const fleet = useLoad(machines, [tick], 3000)
+  const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
-  const copy = (id: number, token: string) =>
-    navigator.clipboard.writeText(`${location.origin}/p/${token}`).then(() => setCopied(id))
+  const [name, setName] = useState('')
+  const [kind, setKind] = useState('integrator')
+  const [sell, setSell] = useState<string[]>([])
+  const nameOf = (chip: string) => fleet.data?.machines.find(m => m.chip_id === chip)?.name ?? chip
+  const problem = error ?? deals.error ?? people.error ?? fleet.error
+
+  const act = (id: number, a: 'approve' | 'decline') =>
+    dealAction(id, a).then(again, e => setError(e instanceof Error ? e.message : W.errors.generic))
+  const copy = (id: number, link: string) =>
+    navigator.clipboard.writeText(location.origin + link).then(() => setCopied(id), () => setError(location.origin + link))
+  async function add(e: FormEvent) {
+    e.preventDefault(); setError(null)
+    try {
+      await addPartner({ name, kind, allocations: sell.map(chip => ({ chip, max_gpus: 1 })) })
+      setName(''); setSell([]); again()
+    } catch (err) { setError(err instanceof Error ? err.message : W.errors.generic) }
+  }
+
   return (
     <>
-      <h1>{W.desk.title}</h1>
-      <p className="muted">{W.desk.pending}</p>
-      <h2>{W.desk.requests}</h2>
-      {deals.error && <p className="error" role="alert">{deals.error}</p>}
-      <div className="scroll"><table>
-        <thead><tr><th>From</th><th>Customer</th><th>GPUs</th><th>Starts</th><th>Weeks</th><th>Status</th></tr></thead>
-        <tbody>{deals.data?.deals.map(d => (
-          <tr key={d.id}>
-            <td>{d.partner ?? d.brought_by}</td><td>{d.end_customer}</td><td>{d.count} x {d.chip}</td>
-            <td>{longDate(d.start)}</td><td className="n">{d.weeks}</td>
-            <td><span className={'status ' + d.status}>{W.deals.status[d.status]}</span>{d.conflict && ' Conflict'}</td>
-          </tr>
-        ))}</tbody>
-      </table></div>
-      <h2>{W.desk.partners}</h2>
-      {people.error && <p className="error" role="alert">{people.error}</p>}
-      <div className="scroll"><table>
-        <thead><tr><th>Partner</th><th>Kind</th><th>May sell (used of most)</th><th></th></tr></thead>
-        <tbody>{people.data?.partners.map(p => (
-          <tr key={p.id}>
-            <td>{p.name}</td><td>{p.kind}</td>
-            <td>{p.allocations.map(a => `${a.chip}: ${a.used} of ${a.max_gpus}`).join(', ')}</td>
-            <td><button onClick={() => copy(p.id, p.token)}>{copied === p.id ? W.desk.copied : W.desk.copy}</button></td>
-          </tr>
-        ))}</tbody>
-      </table></div>
+      <h1>{D.title}</h1>
+      <div className="tabs" role="tablist">
+        {(['requests', 'partners', 'machines'] as Tab[]).map(t => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{D[t]}</button>
+        ))}
+      </div>
+      {problem && <p className="error" role="alert">{problem}</p>}
+
+      {tab === 'requests' && (deals.data?.deals.length === 0 ? <p className="card empty">{W.empty.requests}</p> : (
+        <div className="scroll"><table>
+          <thead><tr><th>From</th><th>Customer</th><th>On</th><th>Starts</th><th>Length</th><th>Status</th><th></th></tr></thead>
+          <tbody>{deals.data?.deals.map(d => (
+            <tr key={d.id}>
+              <td>{d.partner ?? d.seller_name}</td>
+              <td>{d.end_customer}{d.conflict && <><br /><span className="flag">{D.conflict} {d.conflicts_with?.join(', ')}</span></>}</td>
+              <td>{d.count} x {d.chip_name}</td><td>{whenLong(d.start, pm)}</td><td>{length(d.periods, pm)}</td>
+              <td><span className={'status ' + d.status}>{W.deals.status[d.status]}</span></td>
+              <td><span className="row">
+                {d.status === 'requested' && <button className="primary" onClick={() => act(d.id, 'approve')}>{D.approve}</button>}
+                {(d.status === 'requested' || d.status === 'approved') && <button onClick={() => act(d.id, 'decline')}>{D.decline}</button>}
+              </span></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      ))}
+
+      {tab === 'partners' && (
+        <>
+          <form className="card" onSubmit={add}>
+            <h2>{D.addPartner}</h2>
+            <div className="grid">
+              <label>{D.name}<input required value={name} onChange={e => setName(e.target.value)} /></label>
+              <label>{D.kind}
+                <select value={kind} onChange={e => setKind(e.target.value)}>
+                  {Object.entries(D.kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select></label>
+            </div>
+            <fieldset>
+              <legend>{D.maySell}</legend>
+              {fleet.data?.machines.length ? fleet.data.machines.map(m => (
+                <label key={m.id} className="check">
+                  <input type="checkbox" checked={sell.includes(m.chip_id)}
+                    onChange={e => setSell(s => e.target.checked ? [...s, m.chip_id] : s.filter(x => x !== m.chip_id))} />
+                  {m.name}
+                </label>
+              )) : <p className="muted">{D.noMachinesToSell}</p>}
+            </fieldset>
+            <button className="primary">{D.add}</button>
+          </form>
+          {people.data?.partners.length === 0 ? <p className="card empty">{W.empty.partners}</p> : (
+            <div className="scroll"><table>
+              <thead><tr><th>Partner</th><th>Kind</th><th>{D.maySell}</th><th></th></tr></thead>
+              <tbody>{people.data?.partners.map(p => (
+                <tr key={p.id}>
+                  <td>{p.name}</td><td>{D.kinds[p.kind] ?? p.kind}</td>
+                  <td>{p.allocations.map(a => `${nameOf(a.chip)} (${a.used} of ${a.max_gpus} used)`).join(', ') || 'Nothing yet'}</td>
+                  <td><button onClick={() => copy(p.id, p.link)}>{copied === p.id ? D.copied : D.copy}</button></td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </>
+      )}
+
+      {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
+        <div className="scroll"><table>
+          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th></tr></thead>
+          <tbody>{fleet.data?.machines.map(m => (
+            <tr key={m.id}>
+              <td>{m.name}</td><td>{m.chip ?? D.unknown}</td>
+              <td className="n">{m.memory_gb === null ? D.unknown : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
+              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
+                {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
+              <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      ))}
     </>
   )
 }

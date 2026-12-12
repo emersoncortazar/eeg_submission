@@ -1,0 +1,210 @@
+{
+ "last_updated": "2026-12-12T16:00:00Z",
+ "chips": [
+  {
+   "chip": "Stub machine A",
+   "up": true,
+   "idle": 10,
+   "open_deals": 1,
+   "periods": [
+    {
+     "period": "2026-12-12T16:00:00Z",
+     "expected_free": 0.5,
+     "low": 0,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:10:00Z",
+     "expected_free": 0.5,
+     "low": 0,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:20:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:30:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:40:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:50:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:00:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:10:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:20:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:30:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:40:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:50:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    }
+   ],
+   "sell_out_week": null
+  },
+  {
+   "chip": "Stub machine B",
+   "up": true,
+   "idle": 6,
+   "open_deals": 1,
+   "periods": [
+    {
+     "period": "2026-12-12T16:00:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:10:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:20:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:30:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:40:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T16:50:00Z",
+     "expected_free": 0.3,
+     "low": 0,
+     "high": 0.89,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:00:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:10:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:20:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:30:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:40:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    },
+    {
+     "period": "2026-12-12T17:50:00Z",
+     "expected_free": 1,
+     "low": 1,
+     "high": 1,
+     "arrivals": 0
+    }
+   ],
+   "sell_out_week": null
+  }
+ ],
+ "push": [
+  {
+   "chip": "Stub machine A",
+   "why": "Expected free for about 10 of the next 12 periods."
+  }
+ ],
+ "stop_promising": [],
+ "by_partner": [
+  {
+   "partner": "Stub partner",
+   "open_gpus": 1,
+   "expected_gpus": 0.5
+  },
+  {
+   "partner": "Stub seller",
+   "open_gpus": 1,
+   "expected_gpus": 0.7
+  }
+ ]
+}

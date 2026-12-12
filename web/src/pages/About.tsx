@@ -1,18 +1,21 @@
 export function About() {
-  const rows: [string, string][] = [
-    ['GPU memory sizes and list prices', "Published. Lightning's public price list, read December 11, 2026."],
-    ['Memory needed for a model and its users', 'Calculated. The working is under "Show the math".'],
-    ['Speeds', 'Calculated estimates. Not yet measured on a real GPU.'],
-    ['Inventory, partners, deals, free counts', 'Sample. Generated for the demo. None of it is Lightning data.'],
+  const rows: [string, string, string][] = [
+    ['measured', 'Each machine, its chip and its memory', 'Found on the machine by the agent running on it.'],
+    ['measured', 'Whether a machine is connected', 'A heartbeat every 5 seconds. Twenty seconds of silence and it is off the board.'],
+    ['published', 'GPU memory sizes and list prices', "Lightning's public price list, read December 11, 2026."],
+    ['calculated', 'Memory a model and its users need', 'A formula, shown under "Show the math".'],
+    ['calculated', 'What will be free in the coming periods', "From the registered deals and each one's chance of closing."],
+    ['entered', 'Partners, what they may sell, and deals', 'Typed in by the people using the tool.'],
   ]
   return (
     <>
-      <h1>What is real and what is sample</h1>
+      <h1>Where every number comes from</h1>
+      <p className="muted">Nothing here is made up. Every value is one of these four kinds.</p>
       <div className="scroll"><table>
-        <thead><tr><th>What you see</th><th>Where it comes from</th></tr></thead>
-        <tbody>{rows.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody>
+        <thead><tr><th>Kind</th><th>What you see</th><th>Where it comes from</th></tr></thead>
+        <tbody>{rows.map(([t, a, b]) => <tr key={a}><td><span className="tag">{t}</span></td><td>{a}</td><td>{b}</td></tr>)}</tbody>
       </table></div>
-      <p className="muted">Measurements on a real GPU and the list of sources will be added here.</p>
+      <p className="muted">Speeds are not shown yet: no machine has run its speed test. Laptops are not data center GPUs, and nothing measured on them is claimed for one.</p>
     </>
   )
 }

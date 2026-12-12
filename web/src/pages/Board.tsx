@@ -1,52 +1,61 @@
 import { useEffect, useState } from 'react'
 import { capacity } from '../api'
-import { ago, shortDate, thisMonday } from '../format'
-import type { CapacityWeek } from '../types'
+import { ago, when } from '../format'
+import type { CapacityCell } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
 
-const level = (free: number) => (free <= 0 ? 'none' : free < 32 ? 'low' : 'plenty')
+const B = W.board
+/** One word for a one-GPU machine; the number free for anything larger. Colour is never the only signal. */
+function cell(c: CapacityCell): [string, string] {
+  if (c.down >= c.owned) return ['off', B.off]
+  if (c.owned > 1) return [c.free > 0 ? 'free' : 'taken', String(c.free)]
+  if (c.free > 0) return ['free', B.free]
+  return c.held > 0 ? ['held', B.held] : ['taken', B.taken]
+}
 
 export function Board() {
-  const { data, error, at } = useLoad(() => capacity(thisMonday(), 12), [], 5000)
+  const { data, error, at } = useLoad(() => capacity(12), [], 3000)
   const [now, setNow] = useState(Date.now())
-  const [picked, setPicked] = useState<{ site: string; chip: string; w: CapacityWeek } | null>(null)
+  const [picked, setPicked] = useState<{ site: string; chip: string; c: CapacityCell } | null>(null)
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
-  const weeks = data?.rows[0]?.weeks.map(w => w.week) ?? []
+  const pm = data?.period_minutes ?? 10
+  const periods = data?.rows[0]?.periods.map(p => p.period) ?? []
   return (
     <>
-      <h1>{W.board.title}</h1>
-      <p className="muted">{W.board.hint}</p>
+      <h1>{B.title}</h1>
       <p className="legend">
-        <span className="cell none">0</span> {W.board.none}
-        <span className="cell low">8</span> {W.board.low}
-        <span className="cell plenty">64</span> {W.board.plenty}
-        {at && <span className="muted right" role="status">{W.board.updated} {ago(now - at)}</span>}
+        <span className="muted">{B.hint}</span>
+        {at && <span className="muted right" role="status">{B.updated} {ago(now - at)}</span>}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {!data && !error && <p className="muted">{W.loading}</p>}
-      {data && (
+      {data && data.rows.length === 0 && <p className="card empty">{W.empty.machines}</p>}
+      {data && data.rows.length > 0 && (
         <div className="scroll"><table className="board">
-          <thead><tr><th>Site</th><th>GPU</th>{weeks.map(w => <th key={w} className="n">{shortDate(w)}</th>)}</tr></thead>
+          <thead><tr><th>Machine</th><th>Chip</th>{periods.map(p => <th key={p} className="n">{when(p, pm)}</th>)}</tr></thead>
           <tbody>{data.rows.map(r => (
-            <tr key={r.site + r.chip}>
-              <td>{r.site}</td><td>{r.chip}</td>
-              {r.weeks.map(w => (
-                <td key={w.week} className="n">
-                  <button className={'cell ' + level(w.free)}
-                    aria-label={`${r.site}, ${r.chip}, week of ${shortDate(w.week)}: ${w.free} free`}
-                    onClick={() => setPicked({ site: r.site, chip: r.chip, w })}>{w.free}</button>
-                </td>
-              ))}
+            <tr key={r.machine_id ?? r.site + r.chip}>
+              <td>{r.site}</td><td className="muted">{r.chip}</td>
+              {r.periods.map(c => {
+                const [kind, text] = cell(c)
+                return (
+                  <td key={c.period}>
+                    <button className={'cell ' + kind} aria-label={`${r.site}, ${when(c.period, pm)}: ${text}`}
+                      onClick={() => setPicked({ site: r.site, chip: r.chip, c })}>{text}</button>
+                  </td>
+                )
+              })}
             </tr>
           ))}</tbody>
         </table></div>
       )}
       {picked && (
         <aside className="card detail" aria-live="polite">
-          <h2>{picked.chip} at {picked.site}, week of {shortDate(picked.w.week)}</h2>
-          <dl>{Object.entries(W.board.parts).map(([k, label]) => (
-            <div key={k}><dt>{label}</dt><dd>{picked.w[k as keyof CapacityWeek]} GPUs</dd></div>
+          <h2>{picked.site}, from {when(picked.c.period, pm)}</h2>
+          <p className="muted">{picked.chip}</p>
+          <dl>{Object.entries(B.parts).map(([k, label]) => (
+            <div key={k}><dt>{label}</dt><dd>{picked.c[k as keyof CapacityCell]}</dd></div>
           ))}</dl>
           <button onClick={() => setPicked(null)}>{W.registerDialog.close}</button>
         </aside>

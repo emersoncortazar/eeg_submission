@@ -1,0 +1,37 @@
+{
+ "last_updated": "2026-12-12T16:00:00Z",
+ "machines": [
+  {
+   "id": 1,
+   "chip_id": "m1",
+   "name": "Stub machine A",
+   "chip": "stub chip",
+   "os": "stub os",
+   "memory_gb": 16,
+   "has_nvidia": false,
+   "models_available": [],
+   "up": true,
+   "last_seen": "2026-12-12T16:00:00Z",
+   "running": "idle",
+   "tokens_per_s": null,
+   "measurements": 0,
+   "operator_price_per_hour": null
+  },
+  {
+   "id": 3,
+   "chip_id": "m3",
+   "name": "Stub machine C",
+   "chip": "stub chip",
+   "os": "stub os",
+   "memory_gb": null,
+   "has_nvidia": false,
+   "models_available": [],
+   "up": false,
+   "last_seen": "2026-12-12T15:30:00Z",
+   "running": null,
+   "tokens_per_s": null,
+   "measurements": 0,
+   "operator_price_per_hour": null
+  }
+ ]
+}

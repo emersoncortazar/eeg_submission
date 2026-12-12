@@ -3,15 +3,21 @@ import os
 
 FILL_LIMIT = 0.90            # a chip counts as full at 90% of its memory
 SERVING_OVERHEAD = 1.2       # extra memory the serving software needs
-BUFFER_PERCENT = 2.0         # kept back from free to sell
-HOLD_HOURS = 48
-CONFLICT_WINDOW_DAYS = 90
+LAPTOP_USABLE_MEMORY = 0.70  # assumption: share of a laptop's memory a model can use
 SECONDS_BETWEEN_REQUESTS = 30   # one request per active user every 30 seconds
 PEAK_HEADROOM = 1.3
-EFF_MEM = 0.6                # assumption, corrected by the T4 test
-EFF_COMPUTE = 0.4            # assumption, corrected by the T4 test
+EFF_MEM = 0.6                # assumption, corrected by measurements
+EFF_COMPUTE = 0.4            # assumption, corrected by measurements
 HOURS_PER_MONTH = 720
 RANGE_Z = 1.28               # the middle 80%
+
+PERIOD_MINUTES = int(os.environ.get("PERIOD_MINUTES", "10"))     # 10080 (a week) for a cloud
+HOLD_MINUTES = int(os.environ.get("HOLD_MINUTES", "5"))          # 2880 (48 hours) for a cloud
+BUFFER_PERCENT = float(os.environ.get("BUFFER_PERCENT", "0"))    # 2 for a cloud; 0 when a machine is one GPU
+HEARTBEAT_TIMEOUT_S = 20     # a machine with no heartbeat for this long is down
+CONFLICT_WINDOW_DAYS = 90
+CHANCE_REQUESTED = 0.5
+CHANCE_APPROVED = 0.7
 
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "vitals.db")
 DESK_PASSCODE = os.environ.get("DESK_PASSCODE", "")

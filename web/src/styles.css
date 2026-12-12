@@ -37,6 +37,7 @@ a { color: var(--accent); }
 .top nav a.active { background: var(--wash); font-weight: 600; }
 .banner { margin: 0; padding: 6px 20px; background: var(--banner); color: var(--banner-ink); font-size: .88rem; }
 .banner.quiet { background: var(--wash); color: var(--muted); }
+.banner.loud { background: var(--warn); color: var(--card); font-weight: 700; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
 .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
@@ -81,10 +82,11 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .status.declined, .status.expired { color: var(--warn); }
 
 .legend { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .88rem; }
-.cell { display: inline-block; min-width: 46px; padding: 4px 6px; border: 0; border-radius: 5px; text-align: right; font-variant-numeric: tabular-nums; font-size: .88rem; }
-.cell.none { background: var(--none-bg); color: var(--none-ink); }
-.cell.low { background: var(--low-bg); color: var(--low-ink); }
-.cell.plenty { background: var(--plenty-bg); color: var(--plenty-ink); }
+.cell { display: block; width: 100%; min-width: 58px; padding: 5px 6px; border: 0; border-radius: 5px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .88rem; }
+.cell.off { background: transparent; color: var(--none-ink); outline: 1px dashed var(--line); outline-offset: -1px; }
+.cell.taken { background: var(--none-bg); color: var(--none-ink); }
+.cell.held { background: var(--low-bg); color: var(--low-ink); }
+.cell.free { background: var(--plenty-bg); color: var(--plenty-ink); }
 .board td { padding: 3px 4px 3px 0; border-bottom: 0; }
 .board td:nth-child(-n+2) { white-space: nowrap; padding-right: 12px; }
 .detail { position: sticky; bottom: 12px; margin-top: 16px; box-shadow: 0 6px 24px rgb(0 0 0 / .15); }
@@ -107,3 +109,13 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .chart .cross { stroke: var(--muted); stroke-width: 1; }
 .chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
 .tip { font-size: .82rem; color: var(--muted); min-height: 2.6em; margin: 4px 0 0; }
+
+.empty { text-align: center; padding: 36px 16px; color: var(--muted); margin: 14px 0; }
+.empty button { margin-top: 10px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 4px 0 16px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 14px; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; }
+.check { display: flex; grid-template-columns: none; gap: 8px; align-items: baseline; margin: 6px 0; }
+.check input { width: auto; }
+.switch { display: flex; gap: 4px 28px; flex-wrap: wrap; margin: 0 0 16px; background: var(--card); }
+form.card + .empty, form.card + .scroll { margin-top: 16px; }

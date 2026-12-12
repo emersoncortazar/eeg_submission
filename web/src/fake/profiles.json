@@ -1,3 +1,0 @@
-{ "profiles": [
-  { "id": 1, "name": "Helpdesk assistant (sample)", "model_id": "open-8b", "bits": 16, "input_tokens": 1000, "output_tokens": 250, "context_tokens": 4000, "ms_per_token": 100, "first_token_s": 2 }
-] }
