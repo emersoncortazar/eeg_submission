@@ -13,8 +13,15 @@ if _env.exists():
 FILL_LIMIT = 0.90            # a chip counts as full at 90% of its memory
 SERVING_OVERHEAD = 1.2       # extra memory the serving software needs
 LAPTOP_USABLE_MEMORY = 0.70  # assumption: share of a laptop's memory a model can use
-SECONDS_BETWEEN_REQUESTS = 30   # one request per active user every 30 seconds
-PEAK_HEADROOM = 1.3
+# How often one person in a conversation sends a request: the gap before their next message plus the reply itself.
+# Both are medians measured on ChatGPT conversations in the ShareChat study (https://arxiv.org/abs/2512.17843, section 4.3):
+# 93.4 seconds between a reply and the next message, 6.9 seconds for a reply.
+THINK_SECONDS = 93
+REPLY_SECONDS = 7
+SECONDS_BETWEEN_REQUESTS = THINK_SECONDS + REPLY_SECONDS
+# Room to spare: GPUs are sized to run at this share of what they can carry, so a burst does not tip them over.
+# 0.85 is the load the Vidur paper calls "reflective of real production scenarios" (https://arxiv.org/abs/2405.05465, section 7.2).
+CAPACITY_USED = 0.85
 EFF_MEM = 0.6                # assumption, corrected by measurements
 EFF_COMPUTE = 0.4            # assumption, corrected by measurements
 HOURS_PER_MONTH = 720

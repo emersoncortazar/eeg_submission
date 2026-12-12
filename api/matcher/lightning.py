@@ -78,7 +78,7 @@ def list_match(body):
                 assumptions=["Uses single-GPU list rates for each GPU. No volume discounts assumed.",
                              "Response times are estimated from published specifications."],
                 working=[f"One request per user every {settings.SECONDS_BETWEEN_REQUESTS} seconds.",
-                         f"Extra traffic allowance of {settings.PEAK_HEADROOM - 1:.0%}.",
+                         f"GPUs sized to run at {settings.CAPACITY_USED:.0%} of what they can carry.",
                          f"Monthly cost uses {settings.HOURS_PER_MONTH} hours.",
                          f"Term cost uses {w.periods * settings.PERIOD_MINUTES} minutes.",
                          CATALOG["price_source_url"]])

@@ -69,12 +69,12 @@ Sacha's files: `data/benchmarks.json`, `api/matcher/throughput.py`, `speed.py`, 
 "work": "serve"                   // serve | batch | finetune | other
 ```
 
-**`POST /match`, added to the answer** (`traffic` and `terms` from Emerson, `rests_on` and `range` from Sacha; Emerson shows all four):
+**`POST /match`, added to the answer** (`traffic` and `terms` from Emerson, `evidence` and `range` from Sacha; Emerson shows all four):
 
 ```
 "traffic": { "people", "seconds_between_requests", "spare_percent", "requests_per_hour", "from": "at_once" | "daily" }
 on each option:
-"rests_on": { "kind": "published" | "scaled" | "calculated" | "measured",
+"evidence": { "kind": "published" | "scaled" | "calculated" | "measured",   // not "rests_on": that name is already a sentence on each option
               "note": "NVIDIA's test of Llama 3.3 70B on 2 H200", "source_url": "https://..." }
 "range": { "low": 2, "high": 4 }                 // GPUs; only when the answer is scaled or calculated
 "terms": { "busy_percent": 24, "buy": "on_demand" | "reserved" | "interruptible", "why": "one sentence" }
@@ -90,9 +90,9 @@ If a field is not built yet, leave it out. The screen shows what it gets.
 |---|---|---|---|---|---|
 | **S1** | **Do first.** `data/benchmarks.json` from NVIDIA's NIM tables, version 1.8.0: every row for Llama 3.1 8B (1 H100, 1 H200, 1 L40S) and Llama 3.3 70B (2 H100, 2 H200, 4 H100, 8 A100), all request sizes, 8-bit and 16-bit. Page: https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html | A test loads the file; every row has a link and a date; spot check: 70B, 2 H200, 1,000/1,000, 100 at once is 332.18 ms, 30.22 ms, 3,273.32 | 60 min | nothing | to do |
 | S2 | Put your laptop on the new server: one line from the site. No code needed | It shows on the EEG Demo tab and answers a rented question | 5 min | nothing | to do |
-| **S3** | **The main one.** In `api/matcher/throughput.py`, when a benchmark row matches the model, GPU and precision, a GPU setup's capacity is the most requests a second whose first-token and per-token times are within the customer's limits. Pick the nearest request size at or above the customer's. Tin's formula stays for when nothing matches | Llama 3.3 70B, 8-bit, 200 at once, Normal gives 2 to 4 H200 (it gives 5 today). Llama 3.1 8B, 20 people gives one GPU | 90 min | S1 | to do |
-| **S4** | Send `rests_on` on every option, and `range` when the answer is not from a measurement (shapes above) | In `docs/api.md` section 8.1, with a test | 30 min | S3 | to do |
-| **S5** | A model with no benchmark: scale the nearest measured model by size, `(measured size / this size) ^ 0.9`, and give the range from 0.86 to 0.96. Memory is still checked by the formula. The rule and its limits are in `docs/recommender-plan.md` | Mistral 7B, Qwen 14B, Qwen 32B and Qwen 72B answers have `rests_on.kind: "scaled"` and a `range` | 60 min | S3 | to do |
+| **S3** | **The main one.** In `api/matcher/throughput.py`, when a benchmark row matches the model, GPU and precision, a GPU setup's capacity is the most requests a second whose first-token and per-token times are within the customer's limits. Pick the nearest request size at or above the customer's. Tin's formula stays for when nothing matches | Llama 3.3 70B, 8-bit, 200 at once, Normal still gives 2 to 4 H200 (it gives 2 since E2 and E3), and now says it rests on the published test. Llama 3.1 8B, 20 people gives one GPU | 90 min | S1 | to do |
+| **S4** | Send `evidence` on every option, and `range` when the answer is not from a measurement (shapes above) | In `docs/api.md` section 8.1, with a test | 30 min | S3 | to do |
+| **S5** | A model with no benchmark: scale the nearest measured model by size, `(measured size / this size) ^ 0.9`, and give the range from 0.86 to 0.96. Memory is still checked by the formula. The rule and its limits are in `docs/recommender-plan.md` | Mistral 7B, Qwen 14B, Qwen 32B and Qwen 72B answers have `evidence.kind: "scaled"` and a `range` | 60 min | S3 | to do |
 | **S6** | Protect `POST /read`. Today anyone can spend the Claude credit. Add a limit for each visitor's address (10 a minute) and a total for the day (a setting, default 2,000), with a plain refusal | Tests for both limits; the chat falls back to its fixed rules when refused | 40 min | nothing | to do |
 | **S7** | Read the public prices when the server starts, in the background, so a deploy does not leave the price table empty until someone presses a button | After a restart `GET /prices` has rows within a minute, with no request | 30 min | nothing | to do |
 | S8 | A table of standard answers in a test and in `docs/honest.md`: 8B, 14B, 32B and 70B, at 20, 200 and 2,000 people, saying what each rests on | The table is in the doc and the test pins it | 30 min | S3, S5 | to do |
@@ -107,9 +107,9 @@ If a field is not built yet, leave it out. The screen shows what it gets.
 | ID | Task | Done when | Size | Needs | Status |
 |---|---|---|---|---|---|
 | **E1** | Send Monica the four questions in `docs/recommender-plan.md` (reserved prices, sites, running inside a customer's cloud, who sizes today) | Sent; her answers pasted into `docs/updates/for-emerson.md` | 10 min | nothing | to do |
-| **E2** | One request for each person every (reply time + 93 seconds), not every 30. Source: the ShareChat study, https://arxiv.org/abs/2512.17843 . One setting, in `traffic.py` | `traffic.seconds_between_requests` changes; `docs/honest.md` names the study; tests updated | 30 min | nothing | to do |
-| **E3** | Room to spare: run at 85% of capacity (Vidur) in place of adding 30% to the traffic | One setting; one line in "Show the math"; `traffic.spare_percent` is true | 30 min | nothing | to do |
-| **E4** | The answer card shows, without opening anything: "Sized for about N requests an hour", what the speed rests on with its link, and the range when there is one | Visible on the live site for a published answer and a scaled one | 45 min | shapes above | to do |
+| **E2** | One request for each person every (reply time + 93 seconds), not every 30. Source: the ShareChat study, https://arxiv.org/abs/2512.17843 . One setting, in `traffic.py` | `traffic.seconds_between_requests` changes; `docs/honest.md` names the study; tests updated | 30 min | nothing | done: 100 seconds |
+| **E3** | Room to spare: run at 85% of capacity (Vidur) in place of adding 30% to the traffic | One setting; one line in "Show the math"; `traffic.spare_percent` is true | 30 min | nothing | done: 85% |
+| **E4** | The answer card shows, without opening anything: "Sized for about N requests an hour", what the speed rests on with its link, and the range when there is one | Visible on the live site for a published answer and a scaled one | 45 min | shapes above | done; shows "calculated" until S4 sends `evidence` |
 | **E5** | "Team sign-in" no longer signs anyone in. Rename it, and check every screen behind it still makes sense with no passcode | No screen mentions a passcode or a code | 30 min | nothing | to do |
 | **E6** | Deploys. After each batch of merges: Render "Deploy latest commit", wait, open the site, send one chat message, check the price table and the laptops came back | A short checklist at the top of `docs/hosting.md`, followed each time | 15 min each | merges | ongoing |
 | E7 | People in a day as well as people at the same moment. Requests a second at the busy hour = daily users x requests each / working seconds x 1.7 (the busy-hour factor for chat in Azure's 2024 trace, https://arxiv.org/abs/2408.00741). The chat asks whichever the person knows | Both ways in give the same GPUs for the same traffic; `traffic.from` says which | 75 min | E2 | to do |

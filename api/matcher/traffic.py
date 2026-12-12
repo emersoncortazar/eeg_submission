@@ -17,18 +17,24 @@ class TrafficSlice:
     requests_per_s: float
 
 
-def _peak_rate(people: int) -> float:
-    return people / settings.SECONDS_BETWEEN_REQUESTS * settings.PEAK_HEADROOM
+def _rate(people: int) -> float:
+    """Requests a second these people send."""
+    return people / settings.SECONDS_BETWEEN_REQUESTS
+
+
+def _sizing_rate(people: int) -> float:
+    """The rate GPUs are sized for: the real rate, with each GPU kept to CAPACITY_USED of what it can carry."""
+    return _rate(people) / settings.CAPACITY_USED
 
 
 def traffic_summary(people: int) -> dict:
     return dict(people=people, seconds_between_requests=settings.SECONDS_BETWEEN_REQUESTS,
-                spare_percent=round((settings.PEAK_HEADROOM - 1) * 100, 6),
-                requests_per_hour=round(_peak_rate(people) * 3600, 6))
+                spare_percent=round((1 - settings.CAPACITY_USED) * 100, 6),
+                requests_per_hour=round(_rate(people) * 3600, 6))
 
 
 def make_slices(workload: Workload) -> list[TrafficSlice]:
-    rate = _peak_rate(workload.users_at_peak)
+    rate = _sizing_rate(workload.users_at_peak)
     slices = []
 
     for input_scale, input_share in SIZES:

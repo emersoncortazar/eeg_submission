@@ -120,4 +120,4 @@ def live_match(body, who):
                              "Prompt time is estimated from the latest speed test."],
                 working=[f"Assumed usable share of shared memory is {settings.LAPTOP_USABLE_MEMORY:.0%}.",
                          f"Assume one request every {settings.SECONDS_BETWEEN_REQUESTS} seconds per user.",
-                         f"Traffic includes {settings.PEAK_HEADROOM-1:.0%} extra capacity for peaks."])
+                         f"Machines sized to run at {settings.CAPACITY_USED:.0%} of what they can carry."])

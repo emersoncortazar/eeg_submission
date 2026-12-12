@@ -30,7 +30,9 @@ def h200_count(client, people):
 
 
 def test_normal_70b_chat_at_200_people(client):
-    assert h200_count(client, 200) == 5
+    # NVIDIA measured 2 H200 serving 100 requests at once for this model (docs/recommender-plan.md).
+    # It was 22 with a fixed batch, and 5 with a request every 30 seconds.
+    assert h200_count(client, 200) == 2
 
 
 def test_doubling_peak_users_scales_capacity(client):

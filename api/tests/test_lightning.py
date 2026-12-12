@@ -31,7 +31,7 @@ def test_lightning_list(client, monkeypatch):
     form["budget_per_month"] = None
     form["ms_per_token"] = 0.0001
     assert match().json()["code"] == "no_match"
-    form.update(ms_per_token=100, users_at_peak=5000)
+    form.update(ms_per_token=100, users_at_peak=50000)   # enough people that one GPU is not enough
     large = match().json()["options"][0]
     assert sum(g["count"] for g in large["gpus"]) > 1
     form["model_id"] = "missing"

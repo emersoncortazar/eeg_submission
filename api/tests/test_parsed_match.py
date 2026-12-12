@@ -34,10 +34,10 @@ def test_match_reports_peak_traffic(client, monkeypatch):
         assert result.status_code == 200, result.text
         return result.json()["traffic"]
 
-    assert traffic(200) == dict(people=200, seconds_between_requests=30, spare_percent=30, requests_per_hour=31200)
+    assert traffic(200) == dict(people=200, seconds_between_requests=100, spare_percent=15, requests_per_hour=7200)
     monkeypatch.setattr(settings, "SECONDS_BETWEEN_REQUESTS", 60)
-    monkeypatch.setattr(settings, "PEAK_HEADROOM", 1.125)
-    assert traffic(1) == dict(people=1, seconds_between_requests=60, spare_percent=12.5, requests_per_hour=67.5)
+    monkeypatch.setattr(settings, "CAPACITY_USED", 0.8)
+    assert traffic(1) == dict(people=1, seconds_between_requests=60, spare_percent=20, requests_per_hour=60)
 
 
 def test_parsed_budget_still_limits_the_catalog(client):
@@ -99,8 +99,8 @@ def test_parsed_live_match_obeys_measurements_precision_and_allocation(client):
     result = match()
     assert result.status_code == 200, result.text
     assert result.json()["form"]["bits"] == 8
-    assert result.json()["traffic"] == dict(people=1, seconds_between_requests=30,
-                                            spare_percent=30, requests_per_hour=156)
+    assert result.json()["traffic"] == dict(people=1, seconds_between_requests=100,
+                                            spare_percent=15, requests_per_hour=36)
     assert result.json()["options"][0]["gpus"][0]["chip_id"] == chip
     unsupported = match(bits=16)
     assert unsupported.status_code == 400 and unsupported.json()["code"] == "need_form"

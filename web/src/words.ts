@@ -230,6 +230,8 @@ export const W = {
     title: 'What does your customer need?', users: 'People using it at the same moment', go: 'Find the right GPU', sellThem: 'Sell them',
     memoryUsed: 'Memory used', onLightning: "Lightning's list price", less: 'a month less than', habit: 'a common default.',
     other: 'Other ways to do it', halved: 'The model is stored at 8-bit, half its full size, so it fits. Check that its answers are still good enough.',
+    sizedFor: 'Sized for about', requestsAnHour: 'requests an hour:', peopleEach: 'people at the same moment, each sending one about every', secondsKept: 'seconds. GPUs are kept to', ofCapacity: 'of what they can carry.',
+    speedFrom: 'Speed from', fromSpecs: 'published specs by a formula, not a test of this model on this GPU', between: 'Between', and: 'and', gpusRange: 'GPUs, depending on how the speed scales.',
     estimate: 'An estimate from published specs and list prices. It does not say what is free. Test before you promise a speed.', none: 'No GPU on the list fits this. Try fewer people or a smaller model.', seeItRun: 'See a job run on a real machine',
     talk: {
       hello: 'Tell me what your customer wants to run, in your own words. I will ask for anything I still need.',

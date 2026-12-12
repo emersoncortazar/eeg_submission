@@ -20,6 +20,10 @@ export type Option = {
   per_hour: number | null; per_month: number | null; for_term: number | null
   ms_per_token: Tagged | null; rests_on: string; reason: string
   free_from: string | null; working?: string[]
+  /** What the speed behind this option comes from. Absent on a server that does not send it yet. */
+  evidence?: { kind: 'published' | 'scaled' | 'calculated' | 'measured'; note: string; source_url?: string }
+  /** GPUs, low to high, when the answer is scaled or calculated. */
+  range?: { low: number; high: number }
 }
 export type MatchResult = {
   form: Workload; assumptions: string[]; questions: string[]
@@ -27,6 +31,7 @@ export type MatchResult = {
   options: Option[]
   by_habit: { gpus: Gpu[]; per_month: number; note: string } | null
   working: string[]
+  traffic?: { people: number; seconds_between_requests: number; spare_percent: number; requests_per_hour: number }
 }
 export type MatchRequest = {
   fleet: Fleet; text?: string | null; form?: Workload | null; profile_id?: number | null

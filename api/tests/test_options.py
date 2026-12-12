@@ -7,6 +7,15 @@ from api.matcher.options import build_options, partner_options
 from api.matcher.workload import Workload
 
 
+@pytest.fixture(autouse=True)
+def fixed_traffic(monkeypatch):
+    """These tests are about which options are offered, so they pin the traffic they were written for:
+    one request every 30 seconds with 30% on top. The real settings are tested in test_parsed_match."""
+    from api import settings
+    monkeypatch.setattr(settings, "SECONDS_BETWEEN_REQUESTS", 30)
+    monkeypatch.setattr(settings, "CAPACITY_USED", 1 / 1.3)
+
+
 @pytest.fixture
 def example():
     # Long replies keep the mixed plan and the faster plan distinct under continuous batching.

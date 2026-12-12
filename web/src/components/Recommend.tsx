@@ -142,6 +142,11 @@ export function Recommend() {
               <p className="muted">{R.sellThem}</p>
               <p className="pick">{gpus(best.gpus)}</p>
               <p>{best.reason}</p>
+              {best.range && best.range.low !== best.range.high && <p className="muted">{R.between} {best.range.low} {R.and} {best.range.high} {R.gpusRange}</p>}
+              {result.traffic && <p className="note">{R.sizedFor} <b>{Math.round(result.traffic.requests_per_hour).toLocaleString()}</b> {R.requestsAnHour} {result.traffic.people.toLocaleString()} {R.peopleEach} {result.traffic.seconds_between_requests} {R.secondsKept} {Math.round(100 - result.traffic.spare_percent)}% {R.ofCapacity}</p>}
+              <p className="muted">{R.speedFrom} {best.evidence
+                ? <>{best.evidence.source_url ? <a href={best.evidence.source_url} target="_blank" rel="noreferrer">{best.evidence.note}</a> : best.evidence.note} <span className="tag">{best.evidence.kind}</span></>
+                : <>{R.fromSpecs} <span className="tag">calculated</span></>}</p>
               <Fit o={best} />
               {result.form.bits < 16 && <p className="note">{R.halved}</p>}
             </div>
