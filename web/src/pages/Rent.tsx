@@ -17,7 +17,7 @@ function body(task: Task, text: string, seconds: number): Record<string, unknown
   return task === 'train' ? { kind: 'train', seconds } : { kind: 'answer', prompt: R.before[task] + text.trim() }
 }
 
-export function Rent() {
+export function Rent({ inside = false }: { inside?: boolean }) {
   const [task, setTask] = useState<Task>('ask')
   const [text, setText] = useState('')
   const [seconds, setSeconds] = useState(15)
@@ -57,7 +57,7 @@ export function Rent() {
 
   return (
     <div className="rent">
-      <h1>{R.title}</h1>
+      {inside ? <h2 className="big">{R.title}</h2> : <h1>{R.title}</h1>}
       <p className="muted">{R.what}</p>
 
       {rental && m && (

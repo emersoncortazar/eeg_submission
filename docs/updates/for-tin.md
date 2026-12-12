@@ -13,6 +13,10 @@
 - The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.
 - **Fixed in the agent:** it paused training every second to ask the server whether to stop, so a slow reply slowed the task (76 steps a second instead of 5,055 in one run). It now asks in the background. Training speeds recorded before this may be too low.
 
+## December 12: your recommendation goes at the top of the Lightning AI viewer tab
+
+The site now has two tabs. Yours is `web/src/pages/Lightning.tsx`, at the comment with your name, above the prices. It is public, so `POST /match` with `fleet: "lightning_list"` should not need a partner token.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything

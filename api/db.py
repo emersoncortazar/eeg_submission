@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS placements (
   id INTEGER PRIMARY KEY, machine_id INTEGER, gpus INTEGER, kind TEXT,
   ref_id INTEGER, start TEXT, end TEXT
 );
+CREATE INDEX IF NOT EXISTS placements_machine ON placements (machine_id, end);
 CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY, name TEXT, kind TEXT, token TEXT UNIQUE
 );

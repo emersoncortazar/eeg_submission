@@ -21,7 +21,7 @@ function Sourced({ text, row }: { text: string; row: PriceRow | SpecRow }) {
   return <><a href={row.source_url} target="_blank" rel="noreferrer">{text}</a><br /><span className="muted small">{when(row.read_at)}{'note' in row && row.note && <><br />{row.note}</>}</span></>
 }
 
-export function Prices() {
+export function Prices({ inside = false }: { inside?: boolean }) {
   const atDesk = useAtDesk()
   const [tick, setTick] = useState(0)
   const table = useLoad(listChips, [])
@@ -59,7 +59,7 @@ export function Prices() {
   const error = problem ?? table.error ?? live.error
   return (
     <>
-      <h1>{P.title}</h1>
+      {inside ? <h2 className="big">{P.title}</h2> : <h1>{P.title}</h1>}
       <p className="muted">{P.what}</p>
       <p className="row">
         <span className="muted" role="status">{live.data?.last_read ? `${P.lastRead} ${when(live.data.last_read)}` : P.notYet}</span>
