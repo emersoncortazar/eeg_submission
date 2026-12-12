@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 from .. import db, settings
 from ..agents import jobs
 from ..agents.registry import is_up
-from ..common import PERIOD, Fail, caller, desk, iso, not_built, now, parse, partner, period_start
+from ..common import PERIOD, Fail, caller, desk, iso, not_built, now, parse, partner, period_start, viewer
 
 router = APIRouter()
 OPEN = ("requested", "approved")
@@ -161,7 +161,7 @@ def offer(con, chip: str, start: str, end: str, partner_id: int | None, shape: i
 
 # ---------- capacity ----------
 
-@router.get("/capacity", dependencies=[Depends(desk)])
+@router.get("/capacity", dependencies=[Depends(viewer)])
 def capacity(periods: int = 12):
     con = db.connect()
     expire(con)

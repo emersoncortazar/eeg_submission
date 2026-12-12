@@ -5,10 +5,11 @@
 Windows, in PowerShell: `irm https://vitals-eeg.netlify.app/w | iex`
 Mac or Linux, in Terminal: `curl -sL https://vitals-eeg.netlify.app/m | sh`
 
-It says what it will install, asks "Do you agree?", then asks for a name and the join code. On yes it installs Ollama and a small
-Python if they are missing, downloads `llama3.2:1b`, and joins. It runs in that window only; closing the window, or Ctrl-C, leaves.
+It says what it does and asks for a name; typing one is the agreement. It then downloads a small Python, llama.cpp's `llama-server` and
+Qwen2.5 0.5B (4-bit), about 550 MB, into one folder, checks each against its published fingerprint, and joins. No account, no Ollama,
+no administrator. It runs in that window only; closing the window, or Ctrl-C, leaves. It asks for a join code only if the server needs one.
 The scripts are `tools/join.ps1` and `tools/join.sh`. The site build puts them at `/w` and `/m` with the server's address filled in.
-Run for real on one Windows laptop that already had Ollama. Installing Ollama from nothing, and a real Mac, are not yet tested.
+Until someone has run it on a real laptop from nothing, treat it as untested.
 
 ## The quick way: a few seconds, nothing installed
 

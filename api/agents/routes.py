@@ -6,7 +6,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
-from ..common import Fail, desk, iso, now
+from ..common import Fail, desk, iso, now, viewer
 from . import dispatch, jobs
 from .registry import clean_live, clean_specs, is_up, view
 
@@ -92,7 +92,7 @@ def join_info():
     return {"join_code": settings.JOIN_CODE}
 
 
-@router.get("/machines", dependencies=[Depends(desk)])
+@router.get("/machines", dependencies=[Depends(viewer)])
 def machines():
     con = db.connect()
     counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements WHERE ms_per_token IS NOT NULL GROUP BY chip_id")}
@@ -177,7 +177,7 @@ def send_jobs(body: dict):
     return {"job_ids": ids}
 
 
-@router.get("/recommend", dependencies=[Depends(desk)])
+@router.get("/recommend", dependencies=[Depends(viewer)])
 def recommend(feel: str = "any"):
     """Which machine a question would go to now, and why not the others. Sends nothing."""
     con = db.connect()
@@ -187,7 +187,7 @@ def recommend(feel: str = "any"):
         con.close()
 
 
-@router.get("/jobs", dependencies=[Depends(desk)])
+@router.get("/jobs", dependencies=[Depends(viewer)])
 def list_jobs():
     with db.transaction() as con:
         jobs.sweep(con)

@@ -33,7 +33,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - If a laptop leaves in the middle of a sent job, the job moves to another laptop. The browser asks before a joined tab is closed.
 
-- A laptop can also join by pasting one short line, which asks first and then runs in its own window with the browser closed. See `docs/machines.md`.
+- A laptop can also join by pasting one short line, which asks for a name and then runs in its own window with the browser closed (no Ollama, no account; not yet run from nothing on a real laptop). See `docs/machines.md`.
 
 ## What does not work yet
 

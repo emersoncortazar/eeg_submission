@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ApiError, jobNext, jobReport, joinBeat, joinLeave, joinMachine, postMeasurement, serverAddress } from '../api'
+import { ApiError, jobNext, jobReport, joinBeat, joinLeave, joinMachine, postMeasurement } from '../api'
 import type { AgentJob } from '../api'
 import { screenOn, steady } from '../awake'
 import { chipName } from '../format'
-import { joinCommand } from '../join'
+import { useStatus } from '../components/Layout'
+import { PasteLine } from '../components/PasteLine'
+import { joinLink } from '../join'
 import { BROWSER_MODEL, cannotServe, generate, isLoaded, loadModel, speedTest } from '../serve'
 import { trainTask } from '../train'
 import { trainOnGpu } from '../trainGpu'
@@ -31,7 +33,6 @@ const system = (): string | null =>
   (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || null
 /** A rounded figure with an upper limit, from Chrome and Edge only. Shown as an estimate, never used to decide what fits. */
 const memoryAbout = () => (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
-const isWindows = () => /win/i.test(system() ?? '')
 
 type Phase = 'none' | 'downloading' | 'testing' | 'ready'
 type Doing = { kind: 'train' | 'serve' | 'busy'; id: number | null; stop: boolean }
@@ -39,6 +40,7 @@ type Doing = { kind: 'train' | 'serve' | 'busy'; id: number | null; stop: boolea
 export function Join() {
   const [params] = useSearchParams()
   const go = useNavigate()
+  const needsCode = useStatus()?.join_code_needed !== false
   const accepted = (useLocation().state as { accepted?: boolean } | null)?.accepted === true   // pressed the button that says what it downloads
   const code = params.get('code') ?? ''
   const [name, setName] = useState(params.get('name') ?? '')
@@ -46,7 +48,6 @@ export function Join() {
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lost, setLost] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [phase, setPhase] = useState<Phase>('none')
   const [progress, setProgress] = useState<{ fraction: number; text: string } | null>(null)
   const [lines, setLines] = useState<string[]>([])
@@ -79,7 +80,7 @@ export function Join() {
     setError(null); setJoining(true)
     try {
       await register(as, [])
-      go(`/join?code=${encodeURIComponent(code)}&name=${encodeURIComponent(as)}`, { replace: true, state: { accepted: withModel } })
+      go(`${joinLink('', code)}${code ? '&' : '?'}name=${encodeURIComponent(as)}`, { replace: true, state: { accepted: withModel } })
     } catch (e) {
       return setError(e instanceof ApiError ? e.message : W.errors.generic)
     } finally { setJoining(false) }
@@ -88,7 +89,7 @@ export function Join() {
 
   // A link that already carries a name joins by itself. It downloads nothing unless the owner pressed the button.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { const n = params.get('name'); if (code && n) void join(n, accepted) }, [])
+  useEffect(() => { const n = params.get('name'); if (n) void join(n, accepted) }, [])
 
   const status = () => doing.current?.kind === 'train' ? 'training' : doing.current?.id != null ? 'running' : phase === 'downloading' ? 'loading'
     : phase === 'testing' ? 'testing' : serveJob.current !== null ? 'running' : 'idle'
@@ -198,10 +199,8 @@ export function Join() {
   }
 
   const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim()) void join(name.trim(), true) }
-  const command = joinCommand(serverAddress(), code, name.trim() || J.yourName, isWindows())
-  const copy = () => navigator.clipboard.writeText(command).then(() => setCopied(true), () => setError(command))
 
-  if (!code) return <div className="card narrow"><h1>{J.title}</h1><p>{J.noCode}</p></div>
+  if (!code && needsCode) return <div className="card narrow"><h1>{J.title}</h1><p>{J.noCode}</p></div>
   return (
     <div className="join">
       {!joined ? (
@@ -258,18 +257,7 @@ export function Join() {
         </>
       )}
 
-      <details className="card">
-        <summary>{J.orCommand}</summary>
-        <p>{J.lineWhat}</p>
-        <ol>
-          <li>{isWindows() ? J.openPowerShell : J.openTerminal}</li>
-          <li>{J.paste}</li>
-          <li>{J.answer} <b>{code}</b></li>
-        </ol>
-        <pre className="command">{command}</pre>
-        <p className="row"><button onClick={copy}>{copied ? W.desk.copied : J.copy}</button></p>
-        <p className="muted">{J.safe}</p>
-      </details>
+      <PasteLine code={code} />
     </div>
   )
 }

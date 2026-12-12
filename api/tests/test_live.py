@@ -1,4 +1,6 @@
 """What a machine says about itself: its specs once, and how hard it is working with each heartbeat."""
+import pytest
+
 from api.tests.conftest import DESK
 from api.tests.test_agent import agent_mod
 
@@ -94,3 +96,40 @@ def test_a_wrong_join_code_ends_the_agent_so_the_script_can_ask_again(monkeypatc
     monkeypatch.setattr("sys.argv", ["agent.py", "--server", "http://unused", "--name", "X", "--code", "wrong"])
     monkeypatch.setattr(agent_mod.signal, "signal", lambda *_: None)
     assert agent_mod.main() == 3
+
+
+def test_an_open_site_can_be_looked_at_but_not_acted_on(client, monkeypatch):
+    from api import settings
+    from api.tests.conftest import DESK as desk
+    looks = ["/machines", "/jobs", "/recommend", "/capacity", "/plan"]
+    assert all(client.get(p).status_code == 401 for p in looks)
+    monkeypatch.setattr(settings, "OPEN_VIEW", True)
+    assert all(client.get(p).status_code == 200 for p in looks)
+    assert client.post("/jobs", json={"kind": "answer", "prompt": "hi"}).status_code == 401
+    for path in ("/partners", "/deals", "/join-info"):
+        assert client.get(path).status_code == 401
+    mid, _ = join(client)
+    assert client.post(f"/machines/{mid}/train", json={"seconds": 30}).status_code == 401
+    client.post("/partners", json={"name": "Secret Partner", "kind": "integrator", "allocations": [{"chip": f"m{mid}", "max_gpus": 1}]}, headers=desk)
+    client.post("/deals", json={"end_customer": "Secret Customer", "chip": f"m{mid}", "count": 1, "shape": 1, "periods": 1,
+                                "seller_name": "Secret Seller"}, headers=desk)
+    assert "Secret" in client.get("/plan", headers=desk).text
+    assert not any("Secret" in client.get(p).text for p in looks)
+
+
+def test_llama_answers_in_the_same_shape_as_ollama(monkeypatch, tmp_path):
+    """Timings in the shape llama.cpp's server documents. Test inputs only."""
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"x")
+    llama = agent_mod.Llama(str(model), str(model), "qwen2.5:0.5b")
+    assert llama.downloaded() == {"qwen2.5:0.5b": 1}
+    assert agent_mod.Llama(str(model), str(model), "not-on-the-list").downloaded() == {}
+    monkeypatch.setattr(llama, "load", lambda m: None)
+    monkeypatch.setattr(agent_mod, "http", lambda *a, **k: {"choices": [{"message": {"content": "hi"}}], "timings": {
+        "prompt_n": 10, "prompt_ms": 100.0, "predicted_n": 20, "predicted_ms": 400.0}})
+    reply = llama.generate("qwen2.5:0.5b", "q", 20)
+    s = agent_mod.speed(reply)
+    assert reply["response"] == "hi" and s["tokens_per_s"] == pytest.approx(50) and s["first_token_s"] == pytest.approx(0.1)
+    for said, where in (("load_tensors: offloaded 25/25 layers to GPU", "gpu"), ("offloaded 0/25 layers to GPU", "processor"), ("", None)):
+        (tmp_path / "m.gguf.log").write_text(said)
+        assert llama.runs_on("qwen2.5:0.5b") == where

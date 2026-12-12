@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends
 from .. import db
 from ..capacity.routes import OPEN, can_serve, expire, label, machines, placed
 from ..agents.registry import is_up
-from ..common import PERIOD, desk, iso, now, period_start
+from ..common import PERIOD, viewer, iso, now, period_start
 from .forecast import OpenDeal, expected_free, idle_gpu_weeks, sell_out_week
 
 router = APIRouter()
 
 
-@router.get("/plan", dependencies=[Depends(desk)])
-def plan(periods: int = 12):
+@router.get("/plan")
+def plan(periods: int = 12, at_desk: bool = Depends(viewer)):
     periods = max(1, min(periods, 52))
     con = db.connect()
     expire(con)
@@ -44,6 +44,9 @@ def plan(periods: int = 12):
         f" ROUND(SUM(d.count * d.chance), 1) expected_gpus FROM deals d LEFT JOIN partners p ON p.id = d.partner_id"
         f" WHERE d.status IN {OPEN} GROUP BY 1 ORDER BY 2 DESC")]
     con.close()
+    if not at_desk and by_partner:       # a visitor sees the total, never who the partners are
+        by_partner = [{"partner": "All partners", "open_gpus": sum(p["open_gpus"] for p in by_partner),
+                       "expected_gpus": round(sum(p["expected_gpus"] for p in by_partner), 1)}]
     busy = any(c["open_deals"] for c in chips)
     push = [{"chip": c["chip"], "why": f"Expected free for about {c['idle']} of the next {periods} periods."}
             for c in sorted(chips, key=lambda c: -c["idle"])[:3] if c["up"]] if busy else []

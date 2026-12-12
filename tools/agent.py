@@ -26,6 +26,7 @@ import math
 import os
 import platform
 import random
+import re
 import signal
 import statistics
 import subprocess
@@ -282,6 +283,8 @@ def http(method, url, body=None, headers=None, timeout=10):
 
 class Ollama:
     """The serving software on this same machine. Requests and field names follow its API docs."""
+    NAME = "Ollama"
+
     def __init__(self, address="http://localhost:11434"):
         self.address = address.rstrip("/")
 
@@ -314,6 +317,67 @@ class Ollama:
 
     def unload(self, model):     # an empty prompt with keep_alive 0 unloads it
         return http("POST", self.address + "/api/generate", {"model": model, "keep_alive": 0}, timeout=60)
+
+
+class Llama:
+    """llama.cpp's own small server, for a laptop that joined with the pasted line. It serves one model file, on this
+    machine only, and answers in the same shape as Ollama above so the rest of the agent does not need to know which it is."""
+    NAME = "llama.cpp"
+
+    def __init__(self, program, model_file, model, port=11435):
+        self.program, self.file, self.model, self.port = program, model_file, model, port
+        self.address, self.log, self.process = f"http://127.0.0.1:{port}", model_file + ".log", None
+
+    def downloaded(self):
+        ready = self.model in MODELS and os.path.isfile(self.program) and os.path.isfile(self.file)
+        return {self.model: os.path.getsize(self.file)} if ready else {}
+
+    def load(self, model):
+        if self.process and self.process.poll() is None:
+            return
+        with open(self.log, "wb") as log:
+            self.process = subprocess.Popen([self.program, "-m", self.file, "--host", "127.0.0.1", "--port", str(self.port),
+                                             "-ngl", "99", "-c", "4096"], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        for _ in range(240):
+            if self.process.poll() is not None:
+                raise OSError("the model program stopped; see " + self.log)
+            try:
+                http("GET", self.address + "/health", timeout=2)
+                return
+            except (OSError, ValueError):       # 503 while the model is still loading
+                time.sleep(0.5)
+        self.close()
+        raise OSError("the model took too long to load")
+
+    def generate(self, model, prompt, max_tokens):
+        self.load(model)
+        got = http("POST", self.address + "/v1/chat/completions", timeout=600, body={
+            "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "cache_prompt": False})
+        t = got.get("timings") or {}
+        read_ms, write_ms = t.get("prompt_ms") or 0, t.get("predicted_ms") or 0
+        return {"response": got["choices"][0]["message"].get("content") or "",
+                "prompt_eval_count": t.get("prompt_n") or 0, "prompt_eval_duration": read_ms * 1e6,
+                "eval_count": t.get("predicted_n") or 0, "eval_duration": write_ms * 1e6, "total_duration": (read_ms + write_ms) * 1e6}
+
+    def runs_on(self, model):
+        """From the program's own log: how many of the model's layers it put on the GPU. None if it does not say."""
+        try:
+            with open(self.log, encoding="utf-8", errors="replace") as f:
+                said = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", f.read())
+        except OSError:
+            return None
+        return None if not said else "gpu" if int(said[-1][0]) * 2 >= int(said[-1][1]) > 0 else "processor"
+
+    def unload(self, model):
+        pass                     # small, and slow to start again, so it stays loaded until the agent leaves
+
+    def close(self):
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
 
 
 def speed(reply):
@@ -429,7 +493,7 @@ class Agent:
                             "ms_per_token": round(mid["ms_per_token"], 2), "first_token_s": round(mid["first_token_s"], 3),
                             "requests_per_s": round(mid["requests_per_s"], 4) if "requests_per_s" in mid else None,
                             "source": "measured",
-                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by Ollama"})
+                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by {self.ollama.NAME}"})
                         sent += 1
                         self.say(f"{model}, {label}: {mid['tokens_per_s']:.1f} tokens a second.")
                     self.where = self.ollama.runs_on(model) or self.where
@@ -577,6 +641,7 @@ class Agent:
     def leave(self):
         self.stopping.set()
         self.stop_serving()
+        getattr(self.ollama, "close", lambda: None)()
         if self.token:
             try:
                 self.call("POST", "/agents/heartbeat", {"status": "leaving", "job_id": None, "tokens_per_s": None})
@@ -591,11 +656,13 @@ def main():
     ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's laptop\"")
     ap.add_argument("--code", default="", help="the join code the team gave you")
     ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
+    ap.add_argument("--llama", nargs=3, metavar=("PROGRAM", "FILE", "MODEL"),
+                    help="serve this one model file with llama.cpp's llama-server instead of Ollama")
     ap.add_argument("--skip-test", action="store_true", help="do not run the speed test at the start")
     ap.add_argument("--once", action="store_true", help="register, send one heartbeat, and leave (for checking)")
     args = ap.parse_args()
 
-    ollama = Ollama(args.ollama)
+    ollama = Llama(*args.llama) if args.llama else Ollama(args.ollama)
     machine = {"name": args.name, "join_code": args.code, **detect(), "models_available": list(ollama.downloaded())}
     mem = "unknown" if machine["memory_gb"] is None else f"{machine['memory_gb']} GB"
     print(f"This machine: {machine['chip']}, {mem} memory, {machine['os']}")

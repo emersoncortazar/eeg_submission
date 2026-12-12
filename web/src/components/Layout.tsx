@@ -43,6 +43,18 @@ export function Layout() {
   )
 }
 
+/** True when this person may change things: the server has no passcode, or they have typed it in this tab. */
+export function useAtDesk(): boolean {
+  const st = useStatus()
+  return USE_STUBS || getPasscode() !== '' || (st !== null && !st.desk_locked)
+}
+
+/** Screens that only show things. Open to anyone when the server says so; otherwise the same passcode as the desk. */
+export function ViewGate({ children }: { children: ReactNode }) {
+  const st = useStatus()
+  return st?.open_view ? <>{children}</> : <DeskGate>{children}</DeskGate>
+}
+
 /** The operator's side asks for the passcode once per browser tab, when the server has one set. */
 export function DeskGate({ children }: { children: ReactNode }) {
   const st = useStatus()
