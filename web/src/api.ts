@@ -104,6 +104,11 @@ export const joinMachine = (body: Record<string, unknown>) =>
 export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null,
   tokensPerS: number | null = null, live: Record<string, unknown> = {}) =>
   call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: tokensPerS, live })
+/** Sent as the tab closes, so its work moves to another machine at once. If it does not arrive, the server notices within 20 seconds. */
+export const joinLeave = (agent: string) => {
+  void fetch(`${BASE}/agents/heartbeat`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Agent-Token': agent },
+    body: JSON.stringify({ status: 'leaving', job_id: null, tokens_per_s: null }) }).catch(() => {})
+}
 export type AgentJob = { id: number; kind: string; seconds?: number; model_id?: string; prompt?: string }
 export const postMeasurement = (agent: string, row: Record<string, unknown>) =>
   call<{ ok: boolean }>('POST', '/measurements', null, { agent }, row)

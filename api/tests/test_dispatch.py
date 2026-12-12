@@ -158,3 +158,49 @@ def test_recommend_is_for_the_desk_and_explains_the_rest(client):
     got = advice(client, "fast")
     assert got["Slow"]["verdict"] == "best" and "No free machine meets the limit" in got["Slow"]["reason"]
     assert got["No model"]["verdict"] == "no" and "no model" in got["No model"]["reason"]
+
+
+def test_a_job_moves_to_another_machine_when_its_machine_leaves(client):
+    gone = join(client, "Gone", "big", 30.0)
+    stays = join(client, "Stays", "small", 10.0)         # a different model: the sender named none, so either will do
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    old = take(client, gone)
+    client.post(f"/agents/jobs/{a}/status", json={"status": "running"}, headers=gone)
+    client.post("/agents/heartbeat", json={"status": "leaving"}, headers=gone)
+    new = take(client, stays)
+    assert (new["id"], new["model_id"]) == (a, "small")
+    assert "the machine before it left" in jobs(client)[a]["reason"]
+    late = client.post(f"/agents/jobs/{old['id']}/status", json={"status": "stopped", "reply": "late"}, headers=gone)
+    assert late.status_code == 404                        # the old machine can no longer answer for it
+    finish(client, stays, new, reply="done", tokens_per_s=50)
+    assert jobs(client)[a]["reply"] == "done"
+
+
+def test_a_job_waits_for_its_machine_to_come_back_but_not_forever(client):
+    for n in range(3):
+        only = join(client, "Only", "m", 10.0)            # joining again under the same name is a restart
+        if n == 0:
+            a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+        assert take(client, only)["id"] == a
+        client.post("/agents/heartbeat", json={"status": "leaving"}, headers=only)
+        jobs(client)
+    assert jobs(client)[a]["status"] == "failed"
+
+
+def test_a_job_that_named_its_model_keeps_it_when_it_moves(client):
+    gone = join(client, "Gone", "big", 30.0)
+    join(client, "Other", "small", 10.0)
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q", "model_id": "big"}, headers=DESK).json()["job_ids"][0]
+    take(client, gone)
+    client.post("/agents/heartbeat", json={"status": "leaving"}, headers=gone)
+    assert jobs(client)[a]["status"] == "waiting"
+
+
+def test_a_task_started_on_one_machine_does_not_move(client):
+    gone = join(client, "Gone")
+    join(client, "Other")
+    mid = client.get("/machines", headers=DESK).json()["machines"][0]["id"]
+    a = client.post(f"/machines/{mid}/train", json={"seconds": 30}, headers=DESK).json()["job_id"]
+    take(client, gone)
+    client.post("/agents/heartbeat", json={"status": "leaving"}, headers=gone)
+    assert jobs(client)[a]["status"] == "failed"

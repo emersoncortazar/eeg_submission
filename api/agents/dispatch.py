@@ -77,9 +77,9 @@ def send(con, body: dict) -> list[int]:
         seconds = body.get("seconds")
         if not isinstance(seconds, int) or not 5 <= seconds <= settings.TRAIN_MAX_S:
             raise Fail(400, f"Choose how long to train, from 5 to {settings.TRAIN_MAX_S} seconds.", "bad_seconds")
-    ids = [con.execute("INSERT INTO jobs (kind, status, model_id, prompt, seconds, target_ms, created_at, note)"
-                       " VALUES (?, 'waiting', ?, ?, ?, ?, ?, 'Waiting for a free machine.')",
-                       (kind, model, prompt, seconds, target, iso(now()))).lastrowid for _ in range(copies)]
+    ids = [con.execute("INSERT INTO jobs (kind, status, model_id, any_model, prompt, seconds, target_ms, created_at, note)"
+                       " VALUES (?, 'waiting', ?, ?, ?, ?, ?, ?, 'Waiting for a free machine.')",
+                       (kind, model, int(model is None), prompt, seconds, target, iso(now()))).lastrowid for _ in range(copies)]
     place(con)
     return ids
 
@@ -188,6 +188,8 @@ def place(con) -> int:
     for j in waiting:
         skip = set(json.loads(j["tried"] or "[]"))
         m, model, why = choose(dict(j), [x for x in free if x["id"] not in skip], sp)
+        if m and any(x == 0 for x in skip):
+            why += " Moved here because the machine before it left."
         if not m:
             if not skip:        # a job that a machine already refused keeps the note that says so
                 con.execute("UPDATE jobs SET note = ? WHERE id = ?", (why, j["id"]))
@@ -202,18 +204,20 @@ def place(con) -> int:
     return placed
 
 
-def retry(con, job_id: int) -> bool:
-    """A sent job that failed on one machine goes back in line for another, a few times at most."""
+def retry(con, job_id: int, left: bool = False) -> bool:
+    """A sent job that failed on one machine goes back in line for another, a few times at most. With left, the machine
+    went away in the middle: it may be used again if it comes back, so it counts as a try but is not ruled out."""
     j = con.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if not j or j["deal_id"] is not None or j["kind"] not in ("answer", "train") or j["status"] != "failed" or j["stop_state"]:
         return False
-    tried = json.loads(j["tried"] or "[]") + [j["machine_id"]]
+    tried = json.loads(j["tried"] or "[]") + [0 if left else j["machine_id"]]          # no machine has id 0
     if len(tried) >= settings.SEND_MAX_TRIES:
         return False
     name = con.execute("SELECT reported_name n FROM machines WHERE id = ?", (j["machine_id"],)).fetchone()
     con.execute("DELETE FROM placements WHERE kind = 'task' AND ref_id = ?", (job_id,))     # it holds no machine while it waits
-    con.execute("UPDATE jobs SET status = 'waiting', machine_id = NULL, reason = NULL, stopped_at = NULL, tried = ?, note = ? WHERE id = ?",
-                (json.dumps(tried), f"{name['n'] if name else 'A machine'} could not run it. Waiting for another machine.", job_id))
+    con.execute("UPDATE jobs SET status = 'waiting', machine_id = NULL, reason = NULL, stop_state = 0, steps_per_s = NULL, tokens_per_s = NULL,"
+                " model_id = CASE WHEN any_model = 1 THEN NULL ELSE model_id END, stopped_at = NULL, tried = ?, note = ? WHERE id = ?",
+                (json.dumps(tried), f"{name['n'] if name else 'A machine'} {'left in the middle' if left else 'could not run it'}. Waiting for another machine.", job_id))
     return True
 
 
