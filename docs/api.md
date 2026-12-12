@@ -175,6 +175,20 @@ The heartbeat may also carry `live`, every field optional: `processor_pct`, `mem
 
 **POST /deals/{id}/try** (partner) `{ "prompt": "<one line>" }` returns `{ "reply": "...", "tokens_per_s": { "value": 0.0, "tag": "measured" } }` once the agent has answered.
 
+### 8.2c Public prices and specs (Sacha, String track)
+
+`GET /prices` (open) returns `{ prices, specs, last_read }`, and `empty` with a sentence when nothing has been read.
+- `prices`: `{ gpu, provider, price_per_hour, source_url, read_at, note }`. `price_per_hour` is US dollars for one GPU.
+  Azure rows are Linux pay-as-you-go; a machine size with 8 GPUs is divided by 8 and `note` says so, and says when
+  Azure's chip differs from ours (A100 80 GB, H100 NVL).
+- `specs`: `{ gpu, field, value, source_url, read_at }`, `field` one of `memory_gb`, `mem_bandwidth_gbps`, `compute_tflops` (FP16).
+- `last_read`: `{ azure: { last_good, last_try, error }, wikipedia: {...} }`.
+
+`POST /prices/refresh` (desk) reads every source again and returns the same shape plus `refresh: { azure: { ok, rows, error }, ... }`.
+A source that fails keeps its last good numbers and their `read_at`. Only pages under `read` in `data/string_sources.json`
+are read, and a number that is not written in the text read is dropped. Specs through String are not built yet
+(`last_read.wikipedia.error` says so).
+
 ### 8.3 Plan (Emerson)
 
 **GET /plan?periods=12** (desk)

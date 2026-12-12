@@ -13,6 +13,7 @@ from .capacity.routes import router as capacity_router
 from .common import Fail
 from .matcher.routes import router as matcher_router
 from .plan.routes import router as plan_router
+from .prices.routes import router as prices_router
 
 app = FastAPI(title="Vitals")
 app.add_middleware(CORSMiddleware, allow_origins=settings.ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
@@ -24,7 +25,7 @@ def fail(_, e: Fail):
     return JSONResponse(e.body, status_code=e.status)
 
 
-for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router):
+for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router, prices_router):
     app.include_router(r)
 
 

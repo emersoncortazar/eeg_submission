@@ -81,6 +81,13 @@ CREATE TABLE IF NOT EXISTS measurements (
 );
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, kind TEXT, payload TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT, detail TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS prices (
+  gpu TEXT, provider TEXT, price_per_hour REAL, source_url TEXT, read_at TEXT, note TEXT, PRIMARY KEY (gpu, provider)
+);
+CREATE TABLE IF NOT EXISTS specs (
+  gpu TEXT, field TEXT, value REAL, source_url TEXT, read_at TEXT, PRIMARY KEY (gpu, field)
+);
+CREATE TABLE IF NOT EXISTS source_reads (source TEXT PRIMARY KEY, last_good TEXT, last_try TEXT, error TEXT);
 """
 
 

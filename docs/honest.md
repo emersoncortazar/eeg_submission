@@ -21,6 +21,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
+| published | Public GPU prices (`GET /prices`) | Read from Azure's official price feed (no key) with the page link and the time read. A number not written in the feed text is dropped. If a read fails, the last good number stays with its old date. Not yet checked against the live feed from the build machine (its network blocked the feed); first real read is on the server. |
 | entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
 
 ## What is not built
