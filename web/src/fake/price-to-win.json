@@ -1,0 +1,4 @@
+{ "is_placeholder": true, "chips": [
+  { "chip": "A100", "current_price": 2.19, "price_to_win": 1.40, "difference": -0.79, "wins_today": false },
+  { "chip": "L40S", "current_price": 3.54, "price_to_win": 3.54, "difference": 0, "wins_today": true }
+] }

@@ -1,0 +1,65 @@
+{
+  "form": { "kind": "chat", "model_id": "open-8b", "bits": 16, "users_at_peak": 20,
+            "input_tokens": 1000, "output_tokens": 250, "context_tokens": 4000,
+            "ms_per_token": 100, "first_token_s": 2, "budget_per_month": null,
+            "start": "2027-01-11", "weeks": 26 },
+  "assumptions": [
+    "Each active person sends one request every 30 seconds.",
+    "Added 30% headroom for the busiest time.",
+    "Stored the model at 16-bit, the usual full quality."
+  ],
+  "questions": [],
+  "memory": { "model_gb": 19.2, "users_gb": 10.5, "total_gb": 29.7, "tag": "calculated" },
+  "options": [
+    { "label": "Recommended", "available": true,
+      "gpus": [ { "chip": "L40S", "count": 1, "site": "Site 2", "fill_pct": 62 } ],
+      "per_hour": 3.54, "per_month": 2549, "for_term": 15463,
+      "ms_per_token": { "value": 41, "tag": "calculated" },
+      "rests_on": "calculated, not yet measured",
+      "reason": "One L40S is the cheapest GPU free for these dates that holds this model with room for 20 people at once.",
+      "free_from": null,
+      "working": [
+        "model at 16-bit: 8 x 2 x 1.2 = 19.2 GB",
+        "20 conversations of 4,000 tokens: 10.5 GB",
+        "total 29.7 GB of 48 GB = 62% full (limit 90%)",
+        "$3.54 an hour x 720 hours = $2,549 a month"
+      ] },
+    { "label": "Simplest", "available": true,
+      "gpus": [ { "chip": "L40S", "count": 1, "site": "Site 2", "fill_pct": 62 } ],
+      "per_hour": 3.54, "per_month": 2549, "for_term": 15463,
+      "ms_per_token": { "value": 41, "tag": "calculated" },
+      "rests_on": "calculated, not yet measured",
+      "reason": "Same as the recommended option. One GPU type already covers it.",
+      "free_from": null,
+      "working": [ "total 29.7 GB of 48 GB = 62% full (limit 90%)" ] },
+    { "label": "Faster", "available": true,
+      "gpus": [ { "chip": "H200", "count": 1, "site": "Site 4", "fill_pct": 21 } ],
+      "per_hour": 4.50, "per_month": 3240, "for_term": 19656,
+      "ms_per_token": { "value": 17, "tag": "calculated" },
+      "rests_on": "calculated, not yet measured",
+      "reason": "One H200 answers faster and leaves room to grow, for $691 a month more.",
+      "free_from": null,
+      "working": [
+        "total 29.7 GB of 141 GB = 21% full (limit 90%)",
+        "$4.50 an hour x 720 hours = $3,240 a month"
+      ] },
+    { "label": "Best fit, not free", "available": false,
+      "gpus": [ { "chip": "A100", "count": 1, "site": null, "fill_pct": 74 } ],
+      "per_hour": 2.19, "per_month": 1577, "for_term": 9566,
+      "ms_per_token": { "value": 58, "tag": "calculated" },
+      "rests_on": "calculated, not yet measured",
+      "reason": "One A100 would cost less, but none are free inside your allocation on January 11.",
+      "free_from": "2027-01-19",
+      "working": [
+        "total 29.7 GB of 40 GB = 74% full (limit 90%)",
+        "$2.19 an hour x 720 hours = $1,577 a month"
+      ] }
+  ],
+  "by_habit": { "gpus": [ { "chip": "H100", "count": 1 } ], "per_month": 3924,
+                "note": "A common default: one GPU type sized by memory alone." },
+  "working": [
+    "model at 16-bit: 8 x 2 x 1.2 = 19.2 GB",
+    "20 conversations of 4,000 tokens: 10.5 GB",
+    "20 people, one request every 30 seconds, plus 30% headroom = 0.87 requests a second"
+  ]
+}

@@ -1,0 +1,9 @@
+.env
+.env.local
+*.db
+node_modules
+__pycache__
+.venv
+dist
+.netlify
+.pytest_cache

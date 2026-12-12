@@ -1,0 +1,1 @@
+{ "deal_id": 42, "status": "requested", "hold": { "expires_at": "2026-12-14T15:04:00Z", "site": "Site 2" }, "message": "Held for 48 hours. Lightning's team will confirm." }

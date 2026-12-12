@@ -1,0 +1,7 @@
+{ "is_sample": true, "partners": [
+  { "id": 1, "name": "Partner A (sample)", "kind": "software", "token": "sample-token-a", "allocations": [ { "chip": "L40S", "max_gpus": 64, "used": 16 }, { "chip": "H100", "max_gpus": 32, "used": 8 } ] },
+  { "id": 2, "name": "Partner B (sample)", "kind": "software", "token": "sample-token-b", "allocations": [ { "chip": "L4", "max_gpus": 128, "used": 40 } ] },
+  { "id": 3, "name": "Partner C (sample)", "kind": "integrator", "token": "sample-token-c", "allocations": [ { "chip": "L4", "max_gpus": 64, "used": 0 }, { "chip": "L40S", "max_gpus": 32, "used": 24 }, { "chip": "A100", "max_gpus": 16, "used": 16 }, { "chip": "H100", "max_gpus": 32, "used": 0 }, { "chip": "H200", "max_gpus": 16, "used": 0 } ] },
+  { "id": 4, "name": "Partner D (sample)", "kind": "integrator", "token": "sample-token-d", "allocations": [ { "chip": "H200", "max_gpus": 64, "used": 32 } ] },
+  { "id": 5, "name": "Partner E (sample)", "kind": "reseller", "token": "sample-token-e", "allocations": [ { "chip": "T4", "max_gpus": 200, "used": 12 }, { "chip": "L4", "max_gpus": 200, "used": 80 } ] }
+] }
