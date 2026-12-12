@@ -4,7 +4,7 @@
 
 Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.
 
-The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can be seen but cannot run jobs**, and it is never offered to a partner. The same page shows the one line below for making it a full machine.
+The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can run the small training task the desk sends, in its tab. It cannot serve a model**, and it is never offered to a partner. The same page shows the one line below for making it a full machine.
 
 ## The full way: a machine that runs real jobs
 

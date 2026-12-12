@@ -8,8 +8,9 @@ import { W } from '../words'
 const B = W.board
 /** One word for a one-GPU machine; the number free for anything larger. Colour is never the only signal. */
 function cell(c: CapacityCell, via?: string): [string, string] {
-  if (via === 'browser' && c.down < c.owned) return ['taken', W.join.noJobs]
   if (c.down >= c.owned) return ['off', B.off]
+  if ((c.task ?? 0) > 0) return ['busy', B.training]
+  if (via === 'browser') return [c.free > 0 ? 'free' : 'taken', c.free > 0 ? B.trainOnly : B.taken]
   if (c.owned > 1) return [c.free > 0 ? 'free' : 'taken', String(c.free)]
   if (c.free > 0) return ['free', B.free]
   return c.held > 0 ? ['held', B.held] : ['taken', B.taken]
@@ -34,10 +35,11 @@ export function Board() {
       {data && data.rows.length === 0 && <p className="card empty">{W.empty.machines}</p>}
       {data && data.rows.length > 0 && (
         <div className="scroll"><table className="board">
-          <thead><tr><th>Machine</th><th>Chip</th>{periods.map(p => <th key={p} className="n">{when(p, pm)}</th>)}</tr></thead>
+          <thead><tr><th>Machine</th>{periods.map(p => <th key={p} className="n">{when(p, pm)}</th>)}</tr></thead>
           <tbody>{data.rows.map(r => (
             <tr key={r.machine_id ?? r.site + r.chip}>
-              <td>{r.site}</td><td className="muted">{r.chip}{r.via === 'browser' && <><br />{W.join.viaBrowser}</>}</td>
+              <td className="who"><b>{r.site}</b><span className="muted" title={r.chip}>{r.chip}</span>
+                {r.via === 'browser' && <span className="muted">{W.join.viaBrowser}</span>}</td>
               {r.periods.map(c => {
                 const [kind, text] = cell(c, r.via)
                 return (

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ApiError, joinBeat, joinMachine, serverAddress } from '../api'
+import { ApiError, jobNext, jobReport, joinBeat, joinMachine, serverAddress } from '../api'
+import { trainTask } from '../train'
+import type { TrainResult } from '../train'
 import { joinCommand } from '../join'
 import { W } from '../words'
 
@@ -31,6 +33,9 @@ export function Join() {
   const [lost, setLost] = useState(false)
   const [copied, setCopied] = useState(false)
   const token = useRef<string | null>(null)
+  const [speed, setSpeed] = useState<number | null>(null)          // steps a second while a task runs
+  const [last, setLast] = useState<TrainResult | null>(null)
+  const running = useRef<{ id: number; stop: boolean } | null>(null)
 
   async function join(as: string) {
     setError(null)
@@ -52,10 +57,36 @@ export function Join() {
 
   useEffect(() => {
     if (!joined) return
-    const beat = () => { if (token.current) joinBeat(token.current).then(() => setLost(false), () => setLost(true)) }
+    const beat = () => {
+      if (token.current) joinBeat(token.current, running.current ? 'training' : 'idle', running.current?.id ?? null)
+        .then(() => setLost(false), () => setLost(true))
+    }
+    // Ask for work every few seconds. The only work a tab does is the training task written in this page.
+    const work = async () => {
+      const agent = token.current
+      if (!agent) return
+      const job = await jobNext(agent).then(r => r.job, () => null)
+      if (!job) return
+      if (job.kind === 'stop') { if (running.current?.id === job.id) running.current.stop = true; return }
+      if (job.kind !== 'train' || typeof job.seconds !== 'number' || running.current) {
+        void jobReport(agent, job.id, { status: 'failed', note: W.join.cannotServe }).catch(() => {})
+        return
+      }
+      const mine = running.current = { id: job.id, stop: false }
+      beat()
+      await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
+      try {
+        const got = await trainTask(job.seconds, () => mine.stop, setSpeed)
+        setLast(got)
+        await jobReport(agent, job.id, { status: 'stopped', steps_per_s: got.steps_per_s,
+          note: `in a browser tab on the processor, ${got.steps} steps, error ${got.loss_start} to ${got.loss_end}` })
+      } catch {
+        await jobReport(agent, job.id, { status: 'failed', note: 'The training task failed in the browser.' }).catch(() => {})
+      } finally { running.current = null; setSpeed(null); beat() }
+    }
     beat()
-    const t = setInterval(beat, 5000)
-    return () => clearInterval(t)
+    const t = setInterval(beat, 5000), w = setInterval(() => void work(), 2000)
+    return () => { clearInterval(t); clearInterval(w) }
   }, [joined])
 
   const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim()) void join(name.trim()) }
@@ -82,6 +113,13 @@ export function Join() {
             <div><dt>{J.system}</dt><dd>{system() ?? W.desk.unknown}</dd></div>
             <div><dt>{J.memory}</dt><dd>{W.desk.unknown}</dd></div>
           </dl>
+          <p className="task" aria-live="polite">
+            {speed !== null ? <><b>{J.training}.</b> {speed.toLocaleString('en-US')} {J.stepsPerS}</> : J.waiting}
+          </p>
+          {last && (
+            <p className="muted">{J.lastRun}: {Math.round(last.steps_per_s).toLocaleString('en-US')} {J.stepsPerS} for {last.seconds} s,
+              {' '}{J.errorWent} {last.loss_start} {J.to} {last.loss_end}.</p>
+          )}
           <p className="note">{J.keepOpen}</p>
         </div>
       )}
