@@ -90,7 +90,7 @@ export function Match() {
   const edit = (k: keyof Workload, v: string) =>
     setDraft(d => d && { ...d, [k]: k === 'budget_per_month' ? (v === '' ? null : Number(v)) : typeof d[k] === 'number' ? Number(v) : v })
 
-  const best = result?.options.find(o => o.available)
+  const best = result?.options.find(o => o.available !== false)
   const saving = result?.by_habit && best?.per_month != null ? result.by_habit.per_month - best.per_month : null
 
   return (
@@ -189,23 +189,24 @@ export function Match() {
           {fleet === 'lightning_list' && <p className="note">{M.listNote}</p>}
           <div className="options">
             {result.options.map((o, i) => (
-              <article key={o.label} className={'card option' + (o.available ? '' : ' off') + (i === 0 ? ' best' : '')}>
+              <article key={o.label} className={'card option' + (o.available === false ? ' off' : '') + (i === 0 ? ' best' : '')}>
                 <h3>{o.label}</h3>
                 <p className="big">{gpus(o.gpus)}</p>
                 <p className="muted">
                   {o.gpus.map(g => [g.site && g.site !== g.chip && `${M.at} ${g.site}`, g.fill_pct && `${g.fill_pct}% ${M.full}`].filter(Boolean).join(', ')).join('; ')}
                 </p>
                 {o.per_month != null && o.per_hour != null ? (
-                  <p><b>{money(o.per_month)}</b> {M.perMonth} <Tag t="published" /><br />
-                    <span className="muted">{money(o.per_hour, true)} {M.perHour}{o.for_term != null && `, ${money(o.for_term)} ${M.forTerm}`}</span></p>
+                  <p><b>{money(o.per_month)}</b> {M.perMonth} <Tag t="calculated" /><br />
+                    <span className="muted">{money(o.per_hour, true)} {M.perHour}{o.for_term != null && `, ${money(o.for_term, true)} ${M.forTerm}`}</span></p>
                 ) : <p className="muted">{M.noPrice}</p>}
                 <p>{o.reason}</p>
                 {o.ms_per_token && (
                   <p className="muted">{M.speed}: {num(o.ms_per_token)} ms <Tag t={o.ms_per_token.tag} /><br />{M.restsOn} {o.rests_on}.</p>
                 )}
-                {!o.available
+                {o.available === false
                   ? <p className="flag">{M.notFree}.{o.free_from && ` ${M.freeFrom} ${whenLong(o.free_from, pm)}.`}</p>
-                  : fleet === 'ours' && <button className={i === 0 ? 'primary' : ''} onClick={() => setPicked(o)}>{M.register}</button>}
+                  : fleet === 'ours' && o.available === true && o.model_id && o.gpus.length === 1 && o.gpus[0].chip_id &&
+                    <button className={i === 0 ? 'primary' : ''} onClick={() => setPicked(o)}>{M.register}</button>}
                 <details>
                   <summary>{M.math}</summary>
                   <ul>{[...result.working, ...(o.working ?? [])].filter((x, j, all) => all.indexOf(x) === j).map(x => <li key={x}>{x}</li>)}</ul>
@@ -245,7 +246,7 @@ function Register({ token, option, periods: initial, pm, onClose }:
     try {
       setDone(await registerDeal(token, {
         end_customer: customer, chip: g.chip_id ?? g.chip, count: g.count, shape: g.shape ?? 1,
-        start: null, periods, seller_name: null,
+        model_id: option.model_id, start: null, periods, seller_name: null,
       }))
     } catch (err) {
       setRefusal(err instanceof ApiError ? err.message : W.errors.generic)
@@ -255,7 +256,7 @@ function Register({ token, option, periods: initial, pm, onClose }:
   return (
     <dialog className="card" aria-labelledby="reg-title" onClose={onClose} ref={el => { if (el && !el.open) el.showModal() }}>
       <h2 id="reg-title">{R.title}</h2>
-      <p className="big">{gpus(option.gpus)}</p>
+      <p className="big">{gpus(option.gpus)} · {option.model_id}</p>
       {done ? (
         <>
           <p role="status"><b>{done.message}</b></p>
