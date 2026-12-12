@@ -4,6 +4,7 @@ import { PlanChart } from '../components/PlanChart'
 import { when, whenLong } from '../format'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import '../hig.css'
 
 const P = W.plan
 
@@ -11,7 +12,7 @@ export function Plan() {
   const pm = useStatus()?.period_minutes ?? 10
   const { data, error } = useLoad(() => plan(12), [], 5000)
   return (
-    <>
+    <div className="hig">
       <h1>{P.title}</h1>
       <p className="muted">{P.hint}</p>
       {error && <p className="error" role="alert">{error}</p>}
@@ -66,6 +67,6 @@ export function Plan() {
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }
