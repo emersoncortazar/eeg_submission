@@ -1,5 +1,9 @@
 # For Tin
 
+## December 12, about 2:30pm: the placement rule exists now, in one place
+
+`choose()` in `api/agents/dispatch.py` picks a machine for a job: of the free machines that have a tested model, the slowest one that meets the speed limit, so faster ones stay free. That is the rule in the plan's section 6.13. It is used for jobs sent from the "Send a job" screen. **`POST /match` for our machines should call it, not repeat it.** What `/match` still needs on top: the memory check, the partner's allocation, the deal's time window, and the option cards.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything

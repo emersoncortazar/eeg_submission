@@ -140,7 +140,8 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .pill.failed { background: var(--none-bg); color: var(--warn); }
 .jobs td { min-width: 90px; }
 .jobs td:nth-child(2), .jobs td:nth-child(5) { min-width: 180px; }
-.grid .wide { grid-column: span 2; }
+.grid .wide { grid-column: 1 / -1; }
+.jobs td { overflow-wrap: anywhere; }
 .switch.plain { background: none; border: 0; padding: 0; margin: 0 0 6px; }
 label.inline { display: flex; grid-template-columns: none; gap: 8px; align-items: center; margin: 0; }
 label.inline select { width: auto; }

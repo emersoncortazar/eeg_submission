@@ -131,6 +131,7 @@ def retry(con, job_id: int) -> bool:
     if len(tried) >= settings.SEND_MAX_TRIES:
         return False
     name = con.execute("SELECT reported_name n FROM machines WHERE id = ?", (j["machine_id"],)).fetchone()
+    con.execute("DELETE FROM placements WHERE kind = 'task' AND ref_id = ?", (job_id,))     # it holds no machine while it waits
     con.execute("UPDATE jobs SET status = 'waiting', machine_id = NULL, reason = NULL, stopped_at = NULL, tried = ?, note = ? WHERE id = ?",
                 (json.dumps(tried), f"{name['n'] if name else 'A machine'} could not run it. Waiting for another machine.", job_id))
     return True

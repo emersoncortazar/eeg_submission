@@ -17,7 +17,7 @@ app, the agent, joining, the plan, the submission). Ask your person whose area a
 1. **Nothing invented.** No generated inventory, partners, customers, deals, prices or speeds. No seed data: the
    database starts empty. Every value shown is measured, published with a source, calculated by a shown formula, or
    typed in by a real person. If a screen has nothing to show, it says what to connect. Test inputs belong only in tests.
-2. **A machine never runs anything the server sends.** Jobs are `serve`, `try`, `stop` and `train`, and nothing else.
+2. **A machine never runs anything the server sends.** Jobs are `serve`, `try`, `stop`, `train` and `answer`, and nothing else.
    Never add a job that carries code, a command or a download address.
 3. **The language model only fills a form.** It never produces a machine, a count, a price or a recommendation.
 4. **No chat interface.** Text boxes, forms, cards and tables.
@@ -52,6 +52,7 @@ Things that have already bitten us:
 
 - Each agent machine is its own type, with chip id `m<machine id>`.
 - Any query joining `placements` to `deals` must match only `kind = 'hold'`: tasks and spreadsheet commitments are placements too.
+- Work sent to the data center goes through `api/agents/dispatch.py`. `choose()` there is the placement rule; reuse it, do not write a second one.
 - Use `can_serve(m)` to decide whether a machine can be offered. Do not test `via` yourself.
 - A browser build with no `VITE_API_URL` talks to the server that served it. The Netlify build needs the server's
   public address baked in; see `docs/hosting.md`.
