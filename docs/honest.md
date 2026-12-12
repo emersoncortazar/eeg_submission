@@ -23,6 +23,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
+| published | Memory speed and FP16 compute in `data/chips.json` | Filled only where blank, by `tools/fill_chips.py` from what the server read from Wikipedia, each with its own link and time under `sources`. Every filled field stays under `needs_eye_check` until a person compares it with NVIDIA's data sheet (`docs/spec-eye-check.md`). |
 | entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
 | calculated | What is free | What can still be placed, machine by machine, in groups of the request's shape (1, 2, 4 or 8 GPUs together), minus holds, deals, tasks, spreadsheet commitments and the buffer. Never GPUs added up across machines. Method from Microsoft's Kerveros paper; see `docs/pitch-capacity.md`. |
 | setting | Hold length and period length | `HOLD_MINUTES` (5) and `PERIOD_MINUTES` (10) on our laptops, so a whole deal can be watched; 2880 and 10080 for a cloud. Settings we chose, not measured. |

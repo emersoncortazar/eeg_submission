@@ -222,3 +222,14 @@ h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
 .teamnav { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .teamnav a { color: var(--muted); text-decoration: none; } .teamnav a.active { color: var(--ink); font-weight: 600; }
 .foot { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; display: flex; gap: 18px; font-size: .9rem; } .foot a { color: var(--muted); }
+
+/* What to sell */
+.sell { display: grid; gap: 14px; }
+.sell .tabs { flex-wrap: wrap; }
+.asks { display: grid; gap: 4px 14px; grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+.asks .big-button { margin-bottom: 10px; }
+.answer { display: grid; gap: 8px 32px; grid-template-columns: 3fr 2fr; border: 2px solid var(--accent); padding: 22px; }
+.answer details { grid-column: 1 / -1; }
+.pick { font-size: 2.4rem; font-weight: 700; line-height: 1.15; margin: 2px 0 10px; }
+.cost b { font-size: 1.9rem; }
+@media (max-width: 760px) { .asks, .answer { grid-template-columns: 1fr; } .pick { font-size: 1.9rem; } }

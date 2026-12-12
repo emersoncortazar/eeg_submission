@@ -51,3 +51,17 @@ def refresh():
             con.execute(f"DELETE FROM market WHERE provider = ? AND field IN ({','.join('?' * len(fields))})", (source["provider"], *fields))
             con.executemany("INSERT INTO market (gpu, provider, field, value, note, source_url, read_at) VALUES (?, ?, ?, ?, ?, ?, ?)", got)
     return {**saved(), "problems": problems}
+
+
+@router.post("/prices/look", dependencies=[Depends(desk)])
+def look(body: dict):
+    """SS7: one GPU's price read from Azure's page in String's browser, with a screenshot. Not saved: it is proof to
+    compare with the feed's number, not a second price."""
+    from . import browser
+    gpu = body.get("gpu") if isinstance(body, dict) else None
+    if not isinstance(gpu, str):
+        raise Fail(400, "Say which GPU, for example {\"gpu\": \"H100\"}.", "bad_gpu")
+    try:
+        return browser.look(gpu)
+    except browser.LookFailed as e:
+        raise Fail(502, str(e), "look_failed")
