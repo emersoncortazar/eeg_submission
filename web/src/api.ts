@@ -121,6 +121,7 @@ export const stopTraining = (machineId: number) =>
   call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
 export const sendJobs = (body: Record<string, unknown>) => call<{ job_ids: number[] }>('POST', '/jobs', null, { desk: true }, body)
 export const recommend = (feel: string) => call<{ machines: Recommended[] }>('GET', `/recommend?feel=${feel}`, null, { desk: true })
+export const models = () => call<{ models: { id: string; name: string; params_billion: number }[] }>('GET', '/models', null)
 export const chips = () => call<{ chips: Chip[] }>('GET', '/chips', null)
 /** Prices and specs read from public pages. Fails with code not_found on a server that cannot read pages yet. */
 export const prices = () => call<Prices>('GET', '/prices', null)

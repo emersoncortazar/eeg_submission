@@ -222,6 +222,12 @@ export const W = {
     examples: { ask: 'What is a data center?', summarize: 'Paste a few sentences', code: 'Add two numbers in Python', translate: 'The server is ready.' },
     before: { ask: '', summarize: 'Summarize this in two sentences:\n', code: 'Write code for this. Reply with the code only:\n', translate: 'Translate this to Spanish. Reply with the translation only:\n' },
   },
+  sell: {
+    title: 'What does your customer need?', users: 'People using it at the same moment', go: 'Find the right GPU', sellThem: 'Sell them',
+    memoryUsed: 'Memory used', onLightning: "Lightning's list price", less: 'a month less than', habit: 'a common default.',
+    other: 'Other ways to do it', halved: 'The model is stored at 8-bit, half its full size, so it fits. Check that its answers are still good enough.',
+    estimate: 'An estimate from published specs and list prices. It does not say what is free. Test before you promise a speed.', none: 'No GPU on the list fits this. Try fewer people or a smaller model.', seeItRun: 'See a job run on a real machine',
+  },
   recommend: {
     title: 'Which machine would get it', hint: 'Compared live on graphics chip, free memory, how busy it is, and its own tested speed.',
     machine: 'Machine', free: 'GB free', runsOn: 'Runs the model on', speed: 'Tested speed', verdict: 'Recommendation',

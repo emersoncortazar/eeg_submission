@@ -1,5 +1,6 @@
 // The Lightning AI viewer tab: what a GPU cloud's partner team would use. Their GPU types, prices and specs, and their own fleet.
 import { useAtDesk, useStatus } from '../components/Layout'
+import { Recommend } from '../components/Recommend'
 import { LoadSheet } from '../components/desk/LoadSheet'
 import { W } from '../words'
 import { Board } from './Board'
@@ -12,7 +13,7 @@ export function Lightning() {
   return (
     <div className="tabpage">
       <header><h1>{L.title}</h1><p className="lead">{L.lead}</p></header>
-      {/* Tin's recommendation goes here: what the customer needs, then which GPU to sell them. */}
+      {st?.recommend_ready && <Recommend />}
       <section><Prices inside /></section>
       {st && (st.open_view || atDesk) && <Board whose="operator" />}
       {atDesk && <details className="card"><summary>{L.load}</summary><LoadSheet done={() => {}} /></details>}
