@@ -18,11 +18,18 @@ const PASSCODE_KEY = 'vitals-desk-passcode'
 export const getPasscode = () => sessionStorage.getItem(PASSCODE_KEY) ?? ''
 export const setPasscode = (p: string) => sessionStorage.setItem(PASSCODE_KEY, p)
 
+type MatchPrefill = {
+  kind?: string; model_id?: string; users_at_peak?: number
+  feel?: string; budget_per_month?: number; periods?: number; start?: string
+}
+
 export class ApiError extends Error {
   code: string
   earliest?: string
-  constructor(message: string, code = 'error', earliest?: string) {
+  prefill?: MatchPrefill
+  constructor(message: string, code = 'error', earliest?: string, prefill?: MatchPrefill) {
     super(message); this.code = code; this.earliest = earliest
+    this.prefill = prefill
   }
 }
 
@@ -49,7 +56,7 @@ async function call<T>(method: string, path: string, stub: string | null, who: W
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     if (data?.code === 'bad_passcode') { sessionStorage.removeItem(PASSCODE_KEY); window.dispatchEvent(new Event('vitals-locked')) }
-    throw new ApiError(data?.error ?? 'Something went wrong on the server.', data?.code ?? (res.status === 404 ? 'not_found' : undefined), data?.earliest)
+    throw new ApiError(data?.error ?? 'Something went wrong on the server.', data?.code ?? (res.status === 404 ? 'not_found' : undefined), data?.earliest, data?.prefill)
   }
   return data as T
 }
