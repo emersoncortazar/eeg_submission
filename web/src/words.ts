@@ -246,5 +246,11 @@ export const W = {
     waiting: 'Waiting in line', sent: 'Sent to the machine', running: 'Running', done: 'Done', failed: 'Failed',
     colJob: 'Job', colState: 'State', colMachine: 'Machine, and why it was chosen', colResult: 'Result', limit: 'Limit:',
   },
+  screen: {
+    scan: 'Scan to open the site and add your laptop',
+    machines: 'machines connected right now',
+    oneMachine: 'machine connected right now',
+    live: 'Counted by the server, updated every 5 seconds.',
+  },
   errors: { generic: 'Something went wrong. Try again.' },
 }
