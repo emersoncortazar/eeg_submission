@@ -67,6 +67,22 @@ def test_a_gpu_sold_only_in_eights_is_never_sized_one_at_a_time(client):
 
 def test_every_model_offered_has_its_facts_and_a_source(client):
     models = client.get("/models").json()["models"]
-    assert [m["params_billion"] for m in models] == sorted(m["params_billion"] for m in models) and len(models) >= 7
+    assert [m["params_billion"] for m in models] == sorted(m["params_billion"] for m in models)
+    assert len({m["id"] for m in models}) >= 8
     assert all(m["source_url"].startswith("https://") for m in models)
     assert client.get("/status").json()["recommend_ready"] is True
+
+
+def test_qwen_14b_list_estimate(client):
+    response = ask(client, "qwen2.5-14b", 1, bits=8)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    # 14.7B parameters at one byte each plus serving overhead, and a 4,000-token cache.
+    assert result["memory"]["model_gb"] == round(14.7 * settings.SERVING_OVERHEAD, 3)
+    assert result["memory"]["users_gb"] == round(2 * 4000 * 48 * 8 * 128 * 2 / 1e9, 3)
+    assert result["options"][0]["model_id"] == "qwen2.5-14b"
+    assert all(option["available"] is None for option in result["options"])
+
+    form = dict(result["form"], context_tokens=32769)
+    too_long = client.post("/match", json=dict(fleet="lightning_list", form=form))
+    assert too_long.status_code == 400 and too_long.json()["code"] == "bad_task"
