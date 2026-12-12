@@ -1,5 +1,5 @@
 # One way to host the server so every laptop can reach it (plan section 4.4, option 1).
-# Not yet tried. Check Render's current documentation before relying on this file.
+# Running since December 12 at https://vitals-api-o9uq.onrender.com (docs/hosting.md).
 # The database file is wiped on each deploy: machines come back on their next heartbeat,
 # but partners and deals are lost. Do not redeploy during the demo or the recording.
 services:
@@ -7,6 +7,7 @@ services:
     name: vitals-api
     runtime: python
     plan: free
+    autoDeploy: false        # a deploy wipes the database, so a push must not start one. Deploy by hand from Render
     buildCommand: pip install -r requirements.txt
     startCommand: python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health

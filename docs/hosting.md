@@ -6,12 +6,15 @@ Written December 12, 2026. Update it when any of this changes.
 |---|---|---|
 | Web app | Netlify, project `vitals-eeg`, https://vitals-eeg.netlify.app | Deployed by hand from a laptop, not from GitHub. |
 | Language-model function | Netlify, with the web app | Deployed, but it answers "not set up" until a provider and key are chosen. |
-| Server | Emerson's laptop, reached through a public tunnel | The address and the join code are in the team chat, not in this repo. If that laptop sleeps, every machine drops off. |
-| Database | One file beside the server | Not committed. |
+| Server | Render, service `vitals-api`, https://vitals-api-o9uq.onrender.com | Since the evening of December 12. Free plan: it sleeps after about 15 minutes with no requests, and the next request then waits up to a minute. A connected laptop's heartbeat keeps it awake. |
+| Database | One file on the Render server | Not committed. **Wiped on every deploy**, so partners, deals and prices start empty; laptops come back by themselves. Press "Check prices now" after a deploy. |
+
+Emerson's laptop no longer runs the server. The old tunnel address is retired; a laptop still pointed at it must join again from the site.
 
 ## Access
 
-Netlify's team-login protection was on for this project when it was created, so every visitor got a Netlify login page. It was turned off for this one project on December 12 so the site is public. The Desk, Board and Plan are still behind the desk passcode, and joining still needs the join code.
+Netlify's team-login protection was turned off for this project on December 12, so the site is public.
+There is no desk passcode and no join code: `DESK_PASSCODE` and `JOIN_CODE` are empty on Render. The site comes down after the hackathon.
 
 ## Deploying the web app again
 
@@ -20,15 +23,15 @@ The web app must be built with the server's public address, then deployed withou
 
 ```
 cd web
-VITE_API_URL=<the server's public address> npx vite build --outDir dist-netlify
+VITE_API_URL=https://vitals-api-o9uq.onrender.com npx vite build --outDir dist-netlify
 cd ..
 netlify deploy --prod --no-build --dir web/dist-netlify --functions web/netlify/functions
 ```
 
-The server must list the site in `ALLOWED_ORIGINS` in `.env`, or the browser blocks every request.
+The server must list the site in `ALLOWED_ORIGINS` (set in Render's dashboard), or the browser blocks every request.
 
 ## Not done
 
 - **Deploy on push.** `netlify init` in a terminal connects the GitHub repo. Until then, pushing does not update the site.
-- **A hosted server.** `render.yaml` is ready but untried.
+- **The chat's language model.** `LLM_API_KEY` on Render is an Anthropic key whose account has no credit, so `POST /read` fails and the chat reads by fixed rules. Add credit and it works with no deploy.
 - **The Netlify skills and MCP server** that `netlify init` offers to install were left out. They change the agent's own configuration.

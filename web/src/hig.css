@@ -1,0 +1,96 @@
+/*
+ * Apple-style layer (Human Interface Guidelines), scoped to .hig so screens opt in one at a time.
+ * Nothing outside a .hig element changes. Built on the existing color variables in styles.css,
+ * so light and dark mode keep working. Guidance followed, from the apple-design skill:
+ *   - accessibility.md › Mobility: 44 x 44 pt hit targets on touch screens.
+ *   - accessibility.md › Vision: text at least 4.5:1 (the existing --ink, --muted and --accent pairs pass).
+ *   - typography.md: the system font, a clear title / headline / footnote scale, no light weights for small text.
+ *   - segmented-controls.md: a few mutually exclusive views shown as a segmented control.
+ *   - lists-and-tables.md: grouped, inset rows; on a phone each row becomes a card with its labels.
+ *   - buttons.md › Style: one prominent (filled) button per row; the rest tinted.
+ * Spacing (4/8/12/16/20/24/32) and radii (10/14) are the skill's suggestions, not Apple's numbers.
+ */
+.hig {
+  --hig-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  --hig-fill-strong: color-mix(in srgb, var(--ink) 12%, transparent);
+  --hig-tint: color-mix(in srgb, var(--accent) 12%, var(--card));
+  --hig-radius: 10px;
+  --hig-radius-lg: 14px;
+  --hig-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 1px 1px rgb(0 0 0 / .03);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.hig h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; margin: 8px 0 16px; }
+.hig h2 { font-size: 1.0625rem; font-weight: 600; margin: 24px 0 8px; }
+.hig h3 { font-size: 1rem; font-weight: 600; }
+.hig .muted, .hig small { font-size: .8125rem; }
+
+/* Segmented control for tabs */
+.hig .tabs { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 20px; border: 0; border-radius: 9px; background: var(--hig-fill); max-width: 100%; overflow-x: auto; }
+.hig .tabs button { border: 0; border-radius: 7px; background: transparent; padding: 6px 16px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.hig .tabs button[aria-selected="true"] { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+
+/* Buttons: tinted by default, filled when prominent */
+.hig button { border: 0; border-radius: var(--hig-radius); background: var(--hig-tint); color: var(--accent); font-weight: 600; padding: 8px 14px; min-height: 36px; transition: filter .15s, background .15s; }
+.hig button:hover { filter: brightness(.96); border-color: transparent; }
+.hig button:active { filter: brightness(.9); }
+.hig button.primary { background: var(--accent); color: var(--accent-ink); }
+.hig button[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
+.hig .tabs button:hover { filter: none; }
+
+/* Fields */
+.hig input:not([type="checkbox"]):not([type="radio"]), .hig select, .hig textarea { border: 0; border-radius: var(--hig-radius); background: var(--hig-fill); padding: 8px 12px; min-height: 36px; }
+.hig input:focus-visible, .hig select:focus-visible, .hig textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0; }
+.hig input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.hig label { font-size: .875rem; color: var(--muted); font-weight: 500; align-content: start; }
+.hig label > input, .hig label > select, .hig label > textarea { align-self: start; color: var(--ink); font-size: 1rem; font-weight: 400; }
+.hig label.check { color: var(--ink); font-weight: 400; font-size: 1rem; align-items: center; }
+.hig fieldset { border: 0; border-radius: var(--hig-radius); background: var(--hig-fill); padding: 28px 12px 10px; position: relative; }
+.hig fieldset > legend { position: absolute; top: 0; left: 12px; }
+.hig legend { padding: 8px 0 2px; font-size: .875rem; color: var(--muted); font-weight: 500; }
+
+/* Cards and grouped tables */
+.hig .card { border: 0; border-radius: var(--hig-radius-lg); box-shadow: var(--hig-shadow); padding: 20px; }
+.hig .card.empty { box-shadow: none; background: var(--hig-fill); }
+.hig .scroll { background: var(--card); border-radius: var(--hig-radius-lg); box-shadow: var(--hig-shadow); padding: 4px 16px; margin: 0 0 16px; }
+.hig table { font-size: .9375rem; }
+.hig th { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 16px 8px 0; }
+.hig td { padding: 12px 16px 12px 0; border-bottom: .5px solid var(--line); vertical-align: middle; }
+.hig tr:last-child td { border-bottom: 0; }
+
+/* Status as a small pill with text, never color alone */
+.hig .status { display: inline-block; font-size: .8125rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--hig-fill); color: var(--ink); }
+.hig .status.requested { background: var(--low-bg); color: var(--low-ink); }
+.hig .status.approved, .hig .status.signed { background: var(--plenty-bg); color: var(--plenty-ink); }
+.hig .status.declined, .hig .status.expired, .hig .status.released { background: var(--none-bg); color: var(--none-ink); }
+.hig .flag { font-size: .8125rem; }
+.hig .tag { border: 0; background: var(--hig-fill); color: var(--muted); }
+
+/* Touch screens: 44 pt targets */
+@media (pointer: coarse) {
+  .hig button, .hig input:not([type="checkbox"]):not([type="radio"]), .hig select { min-height: 44px; }
+  .hig .tabs button { min-height: 36px; }
+  .hig input[type="checkbox"] { width: 22px; height: 22px; }
+}
+
+/* Phones: each table row becomes a card, with its column names beside the values */
+@media (max-width: 640px) {
+  .hig h1 { font-size: 2.125rem; }
+  .hig .tabs { display: flex; }
+  .hig .tabs button { flex: 1; padding: 6px 8px; }
+  .hig .scroll { background: none; box-shadow: none; padding: 0; overflow: visible; }
+  .hig .scroll table, .hig .scroll tbody, .hig .scroll tr, .hig .scroll td { display: block; width: 100%; }
+  .hig .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hig .scroll tr { background: var(--card); border-radius: var(--hig-radius-lg); box-shadow: var(--hig-shadow); padding: 4px 16px; margin: 0 0 12px; }
+  .hig .scroll td { position: relative; padding: 10px 0 10px min(38%, 140px); min-height: 40px; text-align: left; border-bottom: .5px solid var(--line); }
+  .hig .scroll td.n { text-align: left; }
+  .hig .scroll td:last-child { border-bottom: 0; }
+  .hig .scroll td::before { content: attr(data-label); position: absolute; left: 0; top: 12px; width: calc(min(38%, 140px) - 12px); font-size: .8125rem; font-weight: 600; color: var(--muted); }
+  .hig .scroll td[data-label=""] { padding-left: 0; }
+  .hig .scroll td[data-label=""]::before { content: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .hig .tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 22%, var(--card)); }
+  .hig .card, .hig .scroll { box-shadow: 0 0 0 .5px var(--line); }
+}

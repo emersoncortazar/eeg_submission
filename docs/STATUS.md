@@ -8,9 +8,9 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 | What | Where |
 |---|---|
 | The site | https://vitals-eeg.netlify.app |
-| Team screens | `/desk`, `/board`, `/plan` on the site. The passcode is in the team chat. |
-| Join page | `/join` on the site. The join code is in the team chat. |
-| The server | Emerson's laptop behind a public tunnel. Address in the team chat. **If that laptop sleeps, everything stops.** |
+| Team screens | `/desk`, `/board`, `/plan` on the site. No passcode. |
+| Join page | `/join` on the site. No join code. |
+| The server | Render: https://vitals-api-o9uq.onrender.com. A deploy wipes its database; see `docs/hosting.md`. |
 | Repo and branch | `emersoncortazar/eeg_submission`, branch `scaffold/first-hour`. There is no `main` yet. |
 
 ## What works today
@@ -52,7 +52,6 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 | Confirm the Match registration on the live site | Tin and Emerson | Local registration sends the selected model. The API tests use test agents. |
 | "Try it" button on My deals | Emerson | Showing a real answer in the demo |
 | Connect the partner paste box | Emerson | The public Lightning page has its own four-field reader. The partner form needs 14 fields. |
-| A hosted server | Sacha (see his list) | Not depending on one laptop |
 | Deploy on push to Netlify | Emerson | The site updating by itself |
 | Board layout on a narrow screen | Emerson | Phones |
 

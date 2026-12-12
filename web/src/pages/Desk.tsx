@@ -12,6 +12,7 @@ import { QuickCheck } from '../components/desk/QuickCheck'
 import { SellerDeal } from '../components/desk/SellerDeal'
 import { useStatus } from '../components/Layout'
 import { ago, length, whenLong } from '../format'
+import { useCellLabels } from '../hig'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
 
@@ -20,6 +21,7 @@ type Tab = 'requests' | 'partners' | 'machines'
 
 export function Desk() {
   const pm = useStatus()?.period_minutes ?? 10
+  useCellLabels()
   const [tab, setTab] = useState<Tab>('requests')
   const [tick, setTick] = useState(0)
   const again = () => setTick(t => t + 1)
@@ -52,7 +54,7 @@ export function Desk() {
   }
 
   return (
-    <>
+    <div className="hig">
       <h1>{D.title}</h1>
       <div className="tabs" role="tablist">
         {(['requests', 'partners', 'machines'] as Tab[]).map(t => (
@@ -183,6 +185,6 @@ export function Desk() {
           ))}</tbody>
         </table></div>
       ))}
-    </>
+    </div>
   )
 }
