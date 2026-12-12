@@ -40,6 +40,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - **Two tabs.** EEG Demo (`/`): rent a computer, the laptops right now, add yours. Lightning AI viewer (`/lightning`): GPU prices and specs, and the operator's fleet, empty until a spreadsheet is loaded. Tin's recommendation goes at its top, at the comment in `web/src/pages/Lightning.tsx`. The Desk, Plan and Send a job are under "Team sign-in".
 - **Fleet** (`/board`): share of GPUs in use, a table by GPU type, and a map with one square for each machine, filled by how much of it is in use. Select one for its detail. Checked with five laptops and with 4,500 test servers. Laptops gone for ten minutes are left out of the counts.
 
+- The Lightning tab's specs and Azure prices are read from public sources with their links. The desk presses "Check prices now". Lightning's own prices are still typed in.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |

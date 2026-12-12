@@ -209,8 +209,9 @@ export const W = {
     fields: { memory_gb: 'Memory', mem_bandwidth_gbps: 'Memory speed', compute_tflops: 'Calculating speed (FP16)' },
     units: { memory_gb: 'GB', mem_bandwidth_gbps: 'GB/s', compute_tflops: 'TFLOPS' },
     check: 'Check prices now', checking: 'Reading the pages', lastRead: 'Last read', notYet: 'Not read from the websites yet. These are the numbers we typed in, on December 11.',
-    typed: 'typed in by us', blank: 'not looked up', notListed: 'not listed', onRequest: 'price on request',
+    typed: 'typed in by us', blank: 'not looked up', notListed: 'not found', onRequest: 'price on request',
     note: 'List prices as each site shows them. They can differ in what is included, and they do not say what is free. A blank means we could not find the number, so we left it out.',
+    credit: 'Specs are from Wikipedia (CC BY-SA), read with String. Azure prices are from its public price feed, for the eastern US, and include the whole server around the GPU.',
   },
   rent: {
     title: 'Rent a computer', what: 'Say what you want to run. The best free computer for it is picked for you, and your job runs on it for real.',
