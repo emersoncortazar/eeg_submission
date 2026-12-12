@@ -25,12 +25,26 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
 | published | Memory speed and FP16 compute in `data/chips.json` | Filled only where blank, by `tools/fill_chips.py` from what the server read from Wikipedia, each with its own link and time under `sources`. Every filled field stays under `needs_eye_check` until a person compares it with NVIDIA's data sheet (`docs/spec-eye-check.md`). |
 | entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
+| calculated | What is free | What can still be placed, machine by machine, in groups of the request's shape (1, 2, 4 or 8 GPUs together), minus holds, deals, tasks, spreadsheet commitments and the buffer. Never GPUs added up across machines. Method from Microsoft's Kerveros paper; see `docs/pitch-capacity.md`. |
+| setting | Hold length and period length | `HOLD_MINUTES` (5) and `PERIOD_MINUTES` (10) on our laptops, so a whole deal can be watched; 2880 and 10080 for a cloud. Settings we chose, not measured. |
+| setting | Buffer for failures | 0 on joined machines. `BUFFER_PERCENT` + `BUFFER_EXTRA` on spreadsheet machines, 0 by default. Meta's RAS keeps about 2%; the number is Lightning's to set. |
+| calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
+| setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
 | calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
 
 ## What is not built
 
-- Reading pasted text with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
-- Price to win, the update feed.
+- Reading pasted requests on the partner Match page with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
+- Price to win.
+
+## How deals are kept safe (and what was tested)
+
+- Checking what is free and holding it happen in one database step that takes the write lock first. Tested with 100 registrations at the same moment: no machine ever held more than it has.
+- A double click or a second tab sending the same deal within 30 seconds (`DUPLICATE_WINDOW_S`) gets the first deal back, not a second hold. Pressing a desk button twice does nothing the second time.
+- Deals, holds, partners and jobs are in one database file, so they survive a restart. Checked by restarting a live server mid-deal: the approved deal, its hold on the machine and its queued job were all there afterwards.
+- Holds expire on a one-minute timer and whenever something is read.
+- Every route was called with one partner's link and checked for another partner's name, customer, seller, product or link. None appeared. The built web app holds no data and no secrets; the desk passcode is typed in and kept only in that browser tab.
+- `tools/check_secrets.py` checks every tracked file; the whole git history was searched once for keys, tokens, `.env` and database files. None were found.
 
 ## Things to say plainly
 

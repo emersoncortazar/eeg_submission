@@ -8,13 +8,28 @@
 
 ## December 12, partner request parser
 
-The Match page expects the Netlify function to return the 14 fields in `api/matcher/parse.py` directly. The browser sends only that object and the booking defaults to `/match` with the selected fleet. When the server returns `need_form`, the page keeps the valid fields and asks the partner to finish the five questions. Follow-up questions are prompts to edit the form. We still need a provider and a live test before enabling the paste feature.
+The Match page expects the Netlify function to return the 14 fields in `api/matcher/parse.py` directly. The browser sends only that object and the booking defaults to `/match` with the selected fleet. When the server returns `need_form`, the page keeps the valid fields and asks the partner to finish the five questions. Follow-up questions are prompts to edit the form. The separate Lightning reader accepts team size as peak users. The partner prompt asks for simultaneous users instead. Please confirm which rule to use before connecting the partner paste box.
 
 The local Register dialog now sends the selected option's model_id with its machine id. Please review it before deployment.
 
 Tin's Match update uses null for unknown Lightning stock. Please review the card guard and the calculated price tag.
 
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
+## December 12, evening: hardening (PR from `sacha/hardening`)
+
+- **`api/main.py`:** two more exception handlers, so a request the server cannot read and an unknown address answer `{ error, code }` like everything else. Screens that read `detail` would now read `error`.
+- **`serve.sh` / `serve.ps1`** at the repo root run everything from one address. Your `start.sh` is unchanged.
+- A double click on Register returns the same deal with `duplicate: true`. Pressing a desk button twice is harmless.
+- **Live site not checked from here:** this machine's network cannot reach vitals-eeg.netlify.app. I checked the web app's code and built bundle instead. Nothing invented showed up as data. Two small things you may want to look at: the join placeholder "For example: Maya's laptop" is an invented name, and `DOWNLOAD_MB = 400` is a rough size (it says "about").
+
+## December 12, later afternoon: update feed for E52, timer, pools (PR from `sacha/events`)
+
+- **`GET /events?since=<id>`** (desk) returns `{ latest, events }`. For E52, poll it every few seconds and reload the Board and Match options when `latest` moves. Joined machines going quiet or coming back are written to the feed by a one-minute sweep. `POST /events` takes arrivals, contracts and machine down/up for spreadsheet machines.
+- **`api/main.py`** now has a `lifespan` that starts the one-minute sweep (`EXPIRY_SWEEP_S`, 0 turns it off). Tests do not start it.
+- **`/allocable?shape=`** and `/check` with `shape` count whole groups on one machine. `/capacity` cells now carry a real `fragmented` number.
+- **Pools** are off unless `PARTNER_POOL_PERCENT` is set.
+- **Two small fixes in your dispatcher area:** `free_machines()` in `dispatch.py` now skips machines with no agent (spreadsheet machines), which would otherwise be handed a train job no one runs; and an agent restart now frees the placement of an `answer` job as well as a `train` one.
 
 ## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
 

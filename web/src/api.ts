@@ -128,6 +128,9 @@ export const stopTraining = (machineId: number) =>
   call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
 export const sendJobs = (body: Record<string, unknown>) => call<{ job_ids: number[] }>('POST', '/jobs', null, { desk: true }, body)
 export const recommend = (feel: string) => call<{ machines: Recommended[] }>('GET', `/recommend?feel=${feel}`, null, { desk: true })
+/** Claude fills the recommendation form from one typed message. Fails when the server has no key or the model does not answer. */
+export const readText = (text: string, need: object, asking: string | null) =>
+  call<{ fields: { kind?: string; model_id?: string; users?: number; feel?: string }; say: string | null }>('POST', '/read', null, {}, { text, need, asking })
 export const models = () => call<{ models: { id: string; name: string; params_billion: number }[] }>('GET', '/models', null)
 export const chips = () => call<{ chips: Chip[] }>('GET', '/chips', null)
 /** Prices and specs read from public pages. Fails with code not_found on a server that cannot read pages yet. */

@@ -34,6 +34,11 @@ TARGET_NORMAL_MS = 40.0
 TARGET_FAST_MS = 20.0
 TRAIN_MAX_S = 300             # the longest the built-in training task may run
 TRAIN_GRACE_S = 15            # time allowed for a machine to pick a task up and report back
+EXPIRY_SWEEP_S = int(os.environ.get("EXPIRY_SWEEP_S", "60"))   # how often expired holds are released; 0 turns the timer off
+USUAL_SHAPE = int(os.environ.get("USUAL_SHAPE", "8"))   # GPUs a usual big request needs on one machine; free GPUs left over are "fragmented"
+# Share of each chip that partners together may hold, in percent; sellers get the rest. Empty: no split (one shared pool).
+PARTNER_POOL_PERCENT = float(os.environ["PARTNER_POOL_PERCENT"]) if os.environ.get("PARTNER_POOL_PERCENT") else None
+DUPLICATE_WINDOW_S = 30   # the same deal from the same person again within this many seconds is a double click
 TRY_TIMEOUT_S = int(os.environ.get("TRY_TIMEOUT_S", "90"))      # how long "Try it" waits for the machine's answer
 CONFLICT_WINDOW_DAYS = 90
 CHANCE_REQUESTED = 0.5
@@ -41,6 +46,8 @@ CHANCE_APPROVED = 0.7
 
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "vitals.db")
 DESK_PASSCODE = os.environ.get("DESK_PASSCODE", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")     # an Anthropic key. Claude reads what is typed into the recommendation chat; empty turns that off
+LLM_MODEL = os.environ.get("LLM_MODEL", "") or "claude-opus-5-5"
 STRING_API_KEY = os.environ.get("STRING_API_KEY", "")   # reads public pages for the GPU specs; works without one, a few times a day
 PRICES_EVERY_S = 60          # the sources are read at most this often
 OPEN_VIEW = os.environ.get("OPEN_VIEW", "") == "1"   # anyone may look at the Board, Plan and jobs; acting still needs the passcode

@@ -4,5 +4,6 @@ python-multipart
 openpyxl
 pulp==3.3.2        # the matcher uses names that 4 removed
 cbcbox==2.929      # the solver it calls
+anthropic          # Claude reads the recommendation chat (api/matcher/reader.py)
 pytest
 httpx
