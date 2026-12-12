@@ -86,9 +86,12 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .cell.off { background: transparent; color: var(--none-ink); outline: 1px dashed var(--line); outline-offset: -1px; }
 .cell.taken { background: var(--none-bg); color: var(--none-ink); }
 .cell.held { background: var(--low-bg); color: var(--low-ink); }
+.cell.busy { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .cell.free { background: var(--plenty-bg); color: var(--plenty-ink); }
 .board td { padding: 3px 4px 3px 0; border-bottom: 0; }
-.board td:nth-child(-n+2) { white-space: nowrap; padding-right: 12px; }
+.board .who { padding-right: 12px; max-width: 230px; min-width: 150px; position: sticky; left: 0; background: var(--bg); }
+.board .who b { display: block; font-weight: 600; }
+.board .who span { display: block; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail { position: sticky; bottom: 12px; margin-top: 16px; box-shadow: 0 6px 24px rgb(0 0 0 / .15); }
 .detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 8px 0 12px; }
 .detail dt { color: var(--muted); font-size: .85rem; }
@@ -119,6 +122,7 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .steps li { margin: 6px 0; }
 .team { text-align: center; }
 .join { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+.task { font-size: 1.1rem; margin: 12px 0 4px; }
 .big-button { font-size: 1.15rem; padding: 12px 28px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0; }
 .facts dt { color: var(--muted); font-size: .85rem; }

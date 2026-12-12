@@ -24,6 +24,8 @@ What it needs: a host that runs Python, `DESK_PASSCODE`, `JOIN_CODE` and `ALLOWE
 The database file is wiped on each deploy on free hosts, so do not redeploy during the demo.
 Tell Emerson before switching, because every agent has to be restarted with the new address.
 
+**Restart your agent to get the training task.** Your laptop is running the older agent, which refuses a `train` job. Stop it with Ctrl-C and run the one-line command again (it fetches the current file).
+
 **3. Review what was added to your job queue.** A built-in training task was added in `api/agents/jobs.py`,
 `api/agents/routes.py` and `api/capacity/routes.py`, with tests in `api/tests/test_training.py`:
 - `POST /machines/{id}/train` `{ "seconds": 30 }` and `POST /machines/{id}/stop` (desk);

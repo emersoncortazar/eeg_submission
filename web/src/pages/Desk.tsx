@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { DeskAction } from '../types'
-import { addPartner, allDeals, dealAction, machines, partners } from '../api'
+import { addPartner, allDeals, dealAction, machines, partners, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
 import { ConflictPair } from '../components/desk/ConflictPair'
 import { EditAllocations } from '../components/desk/EditAllocations'
@@ -35,6 +35,8 @@ export function Desk() {
   const nameOf = (chip: string) => fleet.data?.machines.find(m => m.chip_id === chip)?.name ?? chip
   const problem = error ?? deals.error ?? people.error ?? fleet.error
 
+  const [trainFor, setTrainFor] = useState(30)
+  const task = (p: Promise<unknown>) => { setError(null); p.then(again, e => setError(e instanceof Error ? e.message : W.errors.generic)) }
   const act = (id: number, a: DeskAction) =>
     dealAction(id, a).then(again, e => setError(e instanceof Error ? e.message : W.errors.generic))
   const copy = (id: number, link: string) =>
@@ -140,7 +142,7 @@ export function Desk() {
       {tab === 'machines' && <AddMachine />}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
-          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th></tr></thead>
+          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.task}</th></tr></thead>
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
               <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{W.join.viaBrowser}</span></>}</td>
@@ -148,6 +150,29 @@ export function Desk() {
               <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
               <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
+              <td>{(() => {
+                const job = m.jobs?.[0]
+                if (job?.kind === 'train') return (
+                  <span className="row"><b>{job.stopping ? D.stopping : D.trainingNow}</b>
+                    {!job.stopping && <button onClick={() => task(stopTraining(m.id))}>{D.stop}</button>}</span>
+                )
+                if (job) return <b>{D.servingNow} {job.model_id}</b>
+                return (
+                  <>
+                    {m.up && (
+                      <span className="row">
+                        <button onClick={() => task(startTraining(m.id, trainFor))}>{D.train} {trainFor} {D.seconds}</button>
+                        <select aria-label={D.seconds} value={trainFor} onChange={e => setTrainFor(Number(e.target.value))} style={{ width: 'auto' }}>
+                          {[15, 30, 60, 120].map(s => <option key={s} value={s}>{s} s</option>)}
+                        </select>
+                      </span>
+                    )}
+                    {m.last_training?.steps_per_s != null && (
+                      <span className="muted">{D.lastTask} {Math.round(m.last_training.steps_per_s).toLocaleString('en-US')} {D.stepsPerS} {m.via === 'browser' ? D.inBrowser : D.inPython} <span className="tag">measured</span></span>
+                    )}
+                  </>
+                )
+              })()}</td>
             </tr>
           ))}</tbody>
         </table></div>

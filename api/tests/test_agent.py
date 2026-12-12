@@ -137,3 +137,28 @@ def test_leaving_unloads_and_says_goodbye(rig):
     a.leave()
     assert MODEL not in s.loaded
     assert s.posts("/agents/heartbeat")[-1]["status"] == "leaving"
+
+
+def test_the_training_task_learns_and_reports_its_speed():
+    ticks = iter(range(10_000))
+    got = agent_mod.train_task(400, clock=lambda: next(ticks))      # a counting clock: 400 steps, the same every run
+    assert got["steps"] == 400 and got["loss_end"] < got["loss_start"]
+
+
+def test_train_job_runs_reports_and_frees_the_machine(rig):
+    s, a = rig
+    a.handle({"id": 5, "kind": "train", "seconds": 0.3})
+    first, last = s.posts("/agents/jobs/5/status")
+    assert first == {"status": "running"} and last["status"] == "stopped"
+    assert last["steps_per_s"] > 0 and "error" in last["note"]
+    assert a.state["status"] == "idle" and a.state["job_id"] is None
+
+
+def test_train_is_refused_while_serving_and_cannot_run_forever(rig):
+    s, a = rig
+    a.handle({"id": 7, "kind": "serve", "model_id": MODEL})
+    a.handle({"id": 8, "kind": "train", "seconds": 5})
+    assert s.posts("/agents/jobs/8/status")[0]["status"] == "failed" and a.state["status"] == "running"
+    a.handle({"id": 9, "kind": "train", "seconds": "rm -rf"})        # anything but a number is refused
+    assert s.posts("/agents/jobs/9/status")[0]["status"] == "failed"
+    assert agent_mod.TRAIN_MAX_SECONDS <= 300

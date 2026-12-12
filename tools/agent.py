@@ -7,21 +7,24 @@ What it does:
   1. Finds this machine's chip and memory and registers with the server.
   2. Tests itself: serves each small model it has, measures the speed, and reports it.
   3. Sends a heartbeat every 5 seconds and asks for jobs. A job loads a model and keeps
-     it serving until told to stop.
+     it serving until told to stop, or runs the small training task written in this file.
 Ctrl-C unloads the model and leaves cleanly.
 
 Safety rules, not optional:
   - It only ever calls out to the server. It opens no ports.
   - It will only ever serve a model named in MODELS below. It never runs a command,
-    a script or a download address that the server sends. The only thing a job can
-    do is load, question or unload one of those models.
+    a script or a download address that the server sends. The only things a job can
+    do are load, question or unload one of those models, and run the training task
+    below for a number of seconds. The server chooses when and how long, never what.
 
 Needs Python 3.9 or later and no packages. To serve models it needs Ollama running on
 this machine with at least one model from MODELS downloaded (for example: ollama pull llama3.2:1b).
 """
 import argparse
 import json
+import math
 import platform
+import random
 import statistics
 import subprocess
 import sys
@@ -37,12 +40,63 @@ USABLE_SHARE = 0.70      # assumption: share of a laptop's memory a model can us
 RUNS = 3                 # each speed is the median of this many requests
 TRY_MAX_CHARS = 500      # "Try it" is one line, not a conversation
 TRY_MAX_TOKENS = 200
+TRAIN_MAX_SECONDS = 300  # the longest the training task will run, whatever the server asks
 
 _TEXT = ("A warehouse receives goods from suppliers, stores them on shelves, and sends them out when "
          "customers order. Staff record every arrival and every departure so the count stays correct. ")
 # Two request sizes: a short prompt with a short answer, a long prompt with a longer answer.
 SIZES = [("short", "Reply with one short sentence about the weather.", 32),
          ("long", _TEXT * 20 + "\nSummarize the text above in a few sentences.", 128)]
+
+
+# ---------- the training task ----------
+
+def train_task(seconds, should_stop=lambda: False, clock=time.monotonic):
+    """Trains a very small network to fit a curve, for a number of seconds. Returns what it did.
+
+    One hidden layer of 16, trained by plain gradient descent on y = sin(3x), in ordinary Python
+    with no packages. It runs on the processor, not the graphics chip, so steps a second compare
+    machines; they are not a GPU benchmark. The same task is written in the join page for browsers.
+    """
+    rng = random.Random(0)
+    H, B, LR = 16, 16, 0.05
+    w1 = [rng.uniform(-1, 1) for _ in range(H)]
+    b1 = [0.0] * H
+    w2 = [rng.uniform(-0.5, 0.5) for _ in range(H)]
+    b2 = 0.0
+    losses, steps, start = [], 0, clock()
+    end, next_check = start + seconds, start + 1
+    while True:
+        gw1, gb1, gw2, gb2, loss = [0.0] * H, [0.0] * H, [0.0] * H, 0.0, 0.0
+        for _ in range(B):
+            x = rng.uniform(-1, 1)
+            h = [math.tanh(w1[i] * x + b1[i]) for i in range(H)]
+            err = sum(w2[i] * h[i] for i in range(H)) + b2 - math.sin(3 * x)
+            loss += err * err
+            gb2 += err
+            for i in range(H):
+                gw2[i] += err * h[i]
+                d = err * w2[i] * (1 - h[i] * h[i])
+                gw1[i] += d * x
+                gb1[i] += d
+        for i in range(H):
+            w1[i] -= LR * gw1[i] / B
+            b1[i] -= LR * gb1[i] / B
+            w2[i] -= LR * gw2[i] / B
+        b2 -= LR * gb2 / B
+        steps += 1
+        losses.append(loss / B)
+        now = clock()
+        if now >= end:
+            break
+        if now >= next_check:
+            next_check = now + 1
+            if should_stop():
+                break
+    took = max(clock() - start, 1e-9)
+    n = max(1, min(50, len(losses) // 4))
+    return {"steps": steps, "seconds": round(took, 1), "steps_per_s": round(steps / took, 1),
+            "loss_start": round(sum(losses[:n]) / n, 4), "loss_end": round(sum(losses[-n:]) / n, 4)}
 
 
 # ---------- finding out what this machine is ----------
@@ -176,6 +230,7 @@ class Agent:
         self.lock = threading.Lock()
         self.state = {"status": "idle", "job_id": None, "tokens_per_s": None}
         self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
+        self.waiting = []            # jobs that arrived while a training task was running
         self.stopping = threading.Event()
 
     # -- the server --
@@ -308,10 +363,44 @@ class Agent:
                 self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
             except (OSError, ValueError) as e:
                 self.report(job_id, "failed", note=f"The model did not answer ({e}).")
+        elif kind == "train":
+            self.train(job_id, job.get("seconds"))
         elif kind == "stop":
             self.stop_serving()
         else:
             self.report(job_id, "failed", note="That is not a kind of job this agent runs.")
+
+    def train(self, job_id, seconds):
+        """Runs the training task written in this file. The server only says for how long."""
+        if self.serving:
+            return self.report(job_id, "failed", note="This machine is serving a model.")
+        if not isinstance(seconds, (int, float)) or seconds <= 0:
+            return self.report(job_id, "failed", note="The task needs a length in seconds.")
+        seconds = min(float(seconds), TRAIN_MAX_SECONDS)
+        self.set(status="training", job_id=job_id, tokens_per_s=None)
+        self.report(job_id, "running")
+        self.say(f"Training for {seconds:.0f} seconds (job {job_id}).")
+
+        def told_to_stop():      # asked about once a second while training
+            try:
+                job = self.call("GET", "/agents/jobs/next").get("job")
+            except (OSError, ValueError):
+                return False
+            if job and job.get("kind") == "stop" and job.get("id") == job_id:
+                return True
+            if job:
+                self.waiting.append(job)
+            return self.stopping.is_set()
+
+        try:
+            got = train_task(seconds, told_to_stop)
+            note = f"plain Python on the processor, {got['steps']} steps, error {got['loss_start']} to {got['loss_end']}"
+            self.report(job_id, "stopped", steps_per_s=got["steps_per_s"], note=note)
+            self.say(f"Trained {got['steps']} steps in {got['seconds']} s: {got['steps_per_s']} steps a second.")
+        except Exception as e:      # a failed task must not take the agent down
+            self.report(job_id, "failed", note=f"The training task failed ({e}).")
+        finally:
+            self.set(status="running" if self.serving else "idle", job_id=self.serving["job_id"] if self.serving else None)
 
     def stop_serving(self):
         if not self.serving:
@@ -332,6 +421,8 @@ class Agent:
             return
         if job:
             self.handle(job)
+        while self.waiting:
+            self.handle(self.waiting.pop(0))
 
     def leave(self):
         self.stopping.set()

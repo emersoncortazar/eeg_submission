@@ -81,8 +81,16 @@ export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', n
 /** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */
 export const joinMachine = (body: Record<string, unknown>) =>
   call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, {}, body)
-export const joinBeat = (agent: string) =>
-  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status: 'idle', job_id: null, tokens_per_s: null })
+export const joinBeat = (agent: string, status: 'idle' | 'training' = 'idle', jobId: number | null = null) =>
+  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: null })
+export type AgentJob = { id: number; kind: string; seconds?: number }
+export const jobNext = (agent: string) => call<{ job: AgentJob | null }>('GET', '/agents/jobs/next', null, { agent })
+export const jobReport = (agent: string, id: number, body: Record<string, unknown>) =>
+  call<{ ok: boolean }>('POST', `/agents/jobs/${id}/status`, null, { agent }, body)
+export const startTraining = (machineId: number, seconds: number) =>
+  call<{ job_id: number }>('POST', `/machines/${machineId}/train`, null, { desk: true }, { seconds })
+export const stopTraining = (machineId: number) =>
+  call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })
 export const priceToWin = () => call<PriceToWin>('GET', '/price-to-win', null, { desk: true })

@@ -53,7 +53,7 @@ export type DealCreated = {
   deal_id: number; status: string; hold: { expires_at: string; site: string }; message: string
 }
 export type CapacityCell = {
-  period: string; owned: number; sold: number; held: number; down: number
+  period: string; owned: number; sold: number; held: number; task?: number; down: number
   buffer: number; free: number; fragmented: number
 }
 export type Capacity = {
@@ -72,7 +72,12 @@ export type Partner = {
   id: number; name: string; kind: string; token: string; link: string
   allocations: { chip: string; max_gpus: number; used: number }[]
 }
+export type MachineJob = {
+  id: number; kind: string; status: string; model_id: string | null; seconds: number | null
+  steps_per_s: number | null; tokens_per_s: number | null; note: string | null; stopping?: boolean
+}
 export type Machine = {
+  jobs?: MachineJob[]; last_training?: MachineJob | null
   via?: 'agent' | 'browser'
   id: number; chip_id: string; name: string; chip: string | null; os: string | null; memory_gb: number | null
   has_nvidia: boolean; models_available: string[]; up: boolean; last_seen: string | null
