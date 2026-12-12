@@ -1,5 +1,14 @@
 # For Sacha
 
+## December 12, about 12:10pm: your PR is merged, plus two changes on top
+
+- **Merged.** Checked on a real model on Emerson's laptop: approve loaded it, "Try it" answered at 73.4 tokens a second, release unloaded it.
+- **Your tests needed the join code.** `test_jobs.py` registered machines without it, so the branch went red after the merge. Fixed: `join()` there now sends `join_code`.
+- **New: a machine can join from a browser** (`via: "browser"` on register). It is on the board but `free()` returns 0 for it, so it is never offered or held, and the plan skips it. `migrate()` got the new `via` column. See the top of `docs/api.md`.
+- **New: the server serves the built web app** when `web/dist` exists, so one public address carries everything.
+- **Still open from your PR:** the match form does not send `model_id` yet. That is waiting on Tin's matcher.
+- **One thing to look at:** if an agent restarts while its job is `running`, the server still shows the job running but nothing is loaded, and "Try it" fails. Stopping the job on re-register would fix it.
+
 ## December 12, about 11:40am: machines now need a join code
 
 `POST /agents/register` takes `join_code` and refuses a wrong one with `403 bad_join_code` (setting `JOIN_CODE`). The agent takes `--code`. The server is now reachable from any network; the address and code are in the team chat, not in the repo.

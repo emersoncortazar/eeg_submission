@@ -7,6 +7,9 @@ Three people build against this file. If a request or response changes, change t
 Read these first. Each is something the plan did not settle, or a route that is not built yet.
 
 - **POST /agents/register** takes one more field, `join_code`. When the server has `JOIN_CODE` set, a wrong or missing code is refused with `403 bad_join_code`.
+- **POST /agents/register** also takes `via: "browser"` for a browser tab that joins from the join page. Such a machine is on the board (`via` on `/machines` and `/capacity` rows) but its free count is always 0, it is never offered, and it is left out of the plan.
+- **GET /join-info** (desk) is new: `{ "join_code": "..." }`, for making the join link.
+- **The server serves the built web app** from its own address when `web/dist` exists. A GET that asks for `text/html` gets the app; anything else gets data, so `/plan` is both a page and a request.
 - **GET /status** (open) is new. It feeds the "what is connected" line: `{ "machines_connected": 1, "published_chips": 7, "price_list_read": "2026-12-11", "period_minutes": 10, "hold_minutes": 5, "desk_locked": true }`.
 - **A machine that joins through the agent is its own type.** Its chip id is `m<machine id>`, for example `m3`. That id is what goes in `chip` on `POST /deals`, in allocations, and in `chip_id` on measurements. Responses also carry the machine's name for display.
 - **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` is 0 on machines that joined through the agent, and `ceil(BUFFER_PERCENT% of owned) + BUFFER_EXTRA` on any other machine. `fragmented` is always 0 for now.

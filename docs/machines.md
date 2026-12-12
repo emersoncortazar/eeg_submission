@@ -1,5 +1,29 @@
 # Putting your laptop on the board
 
+## The quick way: a few seconds, nothing installed
+
+Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.
+
+The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can be seen but cannot run jobs**, and it is never offered to a partner. The same page shows the one line below for making it a full machine.
+
+## The full way: a machine that runs real jobs
+
+With Ollama and the model already installed (steps 1 below), it is one line. It fetches the agent and runs it.
+
+macOS and Linux:
+
+```
+curl -fsSL https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python3 - --server <the server's address> --code <the join code> --name "Tin's laptop"
+```
+
+Windows, in PowerShell:
+
+```
+irm https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python - --server <the server's address> --code <the join code> --name "Tin's laptop"
+```
+
+The join page and the Desk show this line with the address and code already filled in. The steps below are the same thing, one at a time.
+
 About ten minutes, most of it one download. You need Python 3.9 or later. Nothing else gets installed by the agent.
 
 ## 1. Install Ollama and one model

@@ -5,6 +5,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | Kind | What | Status |
 |---|---|---|
 | measured | Each machine's chip, memory and operating system | Found on the machine by the agent. Anything not found is shown as unknown. |
+| measured | A laptop that joined from a browser | Its graphics chip is what the browser reports. Its memory is shown as unknown, because a browser only gives a rounded, capped figure. It cannot run jobs and is never offered. |
 | measured | Whether a machine is connected | A heartbeat every 5 seconds. No heartbeat for 20 seconds and it is off the board. |
 | measured | Speeds | Each machine's own speed test: it serves each small model it has with Ollama and reports the median of three requests at two sizes. Run for real on one laptop so far (see `docs/measurements.md`). No speed is on screen until the matcher uses them. |
 | published | GPU memory sizes and list prices in `data/chips.json` | From Lightning's public price list as recorded in the team plan, read December 11, 2026. **The source link for each row is still missing** (`needs_source`). Memory speed and calculating speed are left empty until looked up. B200 has no public price and shows "price on request". |
