@@ -1,5 +1,9 @@
 # For Sacha
 
+## December 12: put your laptop on the board
+
+Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.
+
 ## December 12, afternoon: what the agent now expects from the job queue
 
 The agent (`tools/agent.py`) now runs jobs. It is written against section 8.2b of the plan, plus one thing the plan leaves out. Please build the server side to match, or say what to change.

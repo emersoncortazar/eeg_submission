@@ -1,5 +1,9 @@
 # For Tin
 
+## December 12: put your laptop on the board
+
+Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.
+
 ## December 12, afternoon
 
 The repo is `emersoncortazar/eeg_submission`, branch `scaffold/first-hour`. It follows handoff version 2. `docs/api.md` opens with every difference from the plan.

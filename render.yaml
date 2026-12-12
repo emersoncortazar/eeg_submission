@@ -1,0 +1,21 @@
+# One way to host the server so every laptop can reach it (plan section 4.4, option 1).
+# Not yet tried. Check Render's current documentation before relying on this file.
+# The database file is wiped on each deploy: machines come back on their next heartbeat,
+# but partners and deals are lost. Do not redeploy during the demo or the recording.
+services:
+  - type: web
+    name: vitals-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DESK_PASSCODE
+        sync: false          # typed into Render's dashboard, never committed
+      - key: ALLOWED_ORIGINS
+        sync: false          # the Netlify site's address, and http://localhost:5173
+      - key: PERIOD_MINUTES
+        value: "10"
+      - key: HOLD_MINUTES
+        value: "5"

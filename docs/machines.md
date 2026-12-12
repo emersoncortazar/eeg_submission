@@ -1,0 +1,75 @@
+# Putting your laptop on the board
+
+About ten minutes, most of it one download. You need Python 3.9 or later. Nothing else gets installed by the agent.
+
+## 1. Install Ollama and one model
+
+Ollama is the software that serves a small model on your laptop.
+
+| System | How |
+|---|---|
+| macOS | Download the app from https://ollama.com/download and open it once. |
+| Windows | `winget install Ollama.Ollama` |
+| Linux | `curl -fsSL https://ollama.com/install.sh | sh` |
+
+Then download the model everyone starts with (1.3 GB):
+
+```
+ollama pull llama3.2:1b
+```
+
+## 2. Get the agent
+
+It is one file. Either clone the repo, or download just that file:
+
+```
+curl -O https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py
+```
+
+## 3. Run it
+
+Emerson will send the server's address in the team chat. Use your own name for the machine.
+
+```
+python3 agent.py --server <the server's address> --name "Tin's laptop"
+```
+
+On Windows use `python` in place of `python3`. If you cloned the repo, the file is `tools/agent.py`.
+
+**What you should see,** within a minute:
+
+```
+This machine: <your chip>, <your memory> GB memory, <your system>
+Models ready to serve: llama3.2:1b
+Registered as machine 2.
+Sending a heartbeat every 5 seconds. Ctrl-C to leave.
+llama3.2:1b, short: <a number> tokens a second.
+llama3.2:1b, long: <a number> tokens a second.
+Speed test done. 2 results sent.
+```
+
+Your laptop is now on the Board and under Desk, Machines. Leave the window open.
+
+## Keeping it on the board
+
+- **Do not let the laptop sleep.** No heartbeat for 20 seconds and it is off the board. Plug it in and turn off sleep for the day. Closing the lid on purpose is part of the demo.
+- **Ctrl-C** takes it off cleanly and unloads the model.
+- Running the command again with the same name brings the same machine back. It keeps its speed tests and its deals.
+
+## If something is wrong
+
+| You see | Do this |
+|---|---|
+| `Models ready to serve: none found` | Ollama is not running, or the model is not downloaded. Open Ollama, run `ollama pull llama3.2:1b`, start the agent again. |
+| `Cannot reach the server` | Check the address, including `http://` or `https://`. Check you are online. |
+| The chip or memory says `unknown` | That is fine. It reports only what it can find and never guesses. Tell Emerson which system you are on. |
+| The speed test seems stuck | The first load of a model can take a minute. The heartbeat carries on meanwhile. |
+
+## What the agent can and cannot do on your laptop
+
+- It only calls out to the server. It opens no ports, and the server cannot connect to your laptop.
+- It serves only models from a short list written inside the file. A job naming anything else is refused.
+- It never runs a command, a script or a download that the server sends. The only things a job can do are load, question and unload one of those models.
+- It reads your chip name, memory size and operating system, and nothing else.
+
+More models, if your laptop has room (optional): `llama3.2:3b`, `qwen2.5:1.5b`, `gemma2:2b`. The agent tests whichever of its listed models you have downloaded.
