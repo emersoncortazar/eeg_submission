@@ -14,6 +14,7 @@ from .agents.rent import router as rent_router
 from .agents.routes import router as agents_router
 from .capacity.routes import router as capacity_router
 from .common import Fail
+from .market.routes import router as market_router
 from .matcher.routes import router as matcher_router
 from .plan.routes import router as plan_router
 
@@ -51,7 +52,7 @@ def http_error(_, e: StarletteHTTPException):
                         status_code=e.status_code)
 
 
-for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router):
+for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router, market_router):
     app.include_router(r)
 
 

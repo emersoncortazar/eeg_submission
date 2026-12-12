@@ -18,7 +18,7 @@ const when = (iso: string) => {
 
 /** A number that opens its source. The time it was read is under it. */
 function Sourced({ text, row }: { text: string; row: PriceRow | SpecRow }) {
-  return <><a href={row.source_url} target="_blank" rel="noreferrer">{text}</a><br /><span className="muted small">{when(row.read_at)}{'note' in row && row.note && <><br />{row.note}</>}</span></>
+  return <><a href={row.source_url} target="_blank" rel="noreferrer">{text}</a><br /><span className="muted small">{when(row.read_at)}{row.note && <><br />{row.note}</>}</span></>
 }
 
 export function Prices({ inside = false }: { inside?: boolean }) {
@@ -32,7 +32,7 @@ export function Prices({ inside = false }: { inside?: boolean }) {
 
   async function check() {
     setBusy(true); setProblem(null)
-    try { await refreshPrices(); setTick(t => t + 1) }
+    try { const got = await refreshPrices(); setProblem(got.problems?.join(' ') || null); setTick(t => t + 1) }
     catch (e) { setProblem(e instanceof Error ? e.message : W.errors.generic) }
     finally { setBusy(false) }
   }
@@ -80,7 +80,7 @@ export function Prices({ inside = false }: { inside?: boolean }) {
           ))}</tbody>
         </table></div>
       )}
-      <p className="muted">{P.note}</p>
+      <p className="muted">{P.note}{specs.length > 0 && ` ${P.credit}`}</p>
     </>
   )
 }

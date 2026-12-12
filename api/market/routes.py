@@ -1,0 +1,53 @@
+"""GPU prices and specs with their sources. Open to read; only the desk can make the server read the sources again."""
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends
+
+from .. import db, settings
+from ..common import Fail, desk, iso, now
+from . import reader
+
+router = APIRouter()
+
+
+def saved() -> dict:
+    con = db.connect()
+    rows = [dict(r) for r in con.execute("SELECT * FROM market ORDER BY gpu, provider, field")]
+    con.close()
+    link = ("note", "source_url", "read_at")
+    return {"prices": [{"gpu": r["gpu"], "provider": r["provider"], "price_per_hour": r["value"], **{k: r[k] for k in link}}
+                       for r in rows if r["field"] == "price_per_hour"],
+            "specs": [{"gpu": r["gpu"], "field": r["field"], "value": r["value"], **{k: r[k] for k in link}}
+                      for r in rows if r["field"] != "price_per_hour"],
+            "last_read": max((r["read_at"] for r in rows), default=None)}
+
+
+@router.get("/prices")
+def prices():
+    return saved()
+
+
+@router.post("/prices/refresh", dependencies=[Depends(desk)])
+def refresh():
+    """Reads each allowed source. One that fails keeps its last good numbers and their dates, and is named in problems."""
+    last = saved()["last_read"]
+    if last and last > iso(now() - timedelta(seconds=settings.PRICES_EVERY_S)):
+        raise Fail(429, "The prices were read a moment ago. Try again in a minute.", "too_soon")
+    at, problems = iso(now()), []
+    for source in reader.sources()["read"]:
+        try:
+            if source["kind"] == "prices":
+                got = [(p["gpu"], p["provider"], "price_per_hour", p["price_per_hour"], p["note"], p["source_url"], at) for p in reader.prices(source)]
+            else:
+                got = [(s["gpu"], source["provider"], s["field"], s["value"], s["note"], s["source_url"], at) for s in reader.specs(reader.page(source["url"]), source)]
+            if not got:
+                raise reader.Unreadable("none of our GPUs were found in it")
+        except reader.Unreadable as e:
+            problems.append(f"{source['provider']} was not read: {e}.")
+            continue
+        with db.transaction() as con:
+            # A number the source no longer gives must not stay on as if it were current.
+            fields = ("price_per_hour",) if source["kind"] == "prices" else tuple(reader.LIMITS)
+            con.execute(f"DELETE FROM market WHERE provider = ? AND field IN ({','.join('?' * len(fields))})", (source["provider"], *fields))
+            con.executemany("INSERT INTO market (gpu, provider, field, value, note, source_url, read_at) VALUES (?, ?, ?, ?, ?, ?, ?)", got)
+    return {**saved(), "problems": problems}
