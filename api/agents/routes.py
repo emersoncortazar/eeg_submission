@@ -29,6 +29,7 @@ def register(body: dict):
     name = str(body.get("name") or "").strip()
     if not name:
         raise Fail(400, "The machine needs a name.", "no_name")
+    via = "browser" if body.get("via") == "browser" else "agent"
     mem = body.get("memory_gb")
     fields = (secrets.token_urlsafe(24), body.get("chip"), body.get("os"),
               float(mem) if isinstance(mem, (int, float)) else None, int(bool(body.get("has_nvidia"))),
@@ -38,11 +39,11 @@ def register(body: dict):
         if old:      # the same machine coming back keeps its row, its measurements and its deals
             mid = old["id"]
             con.execute("UPDATE machines SET agent_token=?, reported_chip=?, reported_os=?, memory_gb=?, has_nvidia=?,"
-                        " models_available=?, last_seen=?, status='up', agent_status='idle' WHERE id=?", (*fields, mid))
+                        " models_available=?, last_seen=?, status='up', agent_status='idle', via=? WHERE id=?", (*fields, via, mid))
         else:
             mid = con.execute("INSERT INTO machines (gpus, status, reported_name, agent_token, reported_chip, reported_os,"
-                              " memory_gb, has_nvidia, models_available, last_seen, agent_status)"
-                              " VALUES (1, 'up', ?, ?, ?, ?, ?, ?, ?, ?, 'idle')", (name, *fields)).lastrowid
+                              " memory_gb, has_nvidia, models_available, last_seen, agent_status, via)"
+                              " VALUES (1, 'up', ?, ?, ?, ?, ?, ?, ?, ?, 'idle', ?)", (name, *fields, via)).lastrowid
             con.execute("UPDATE machines SET chip_id = ? WHERE id = ?", (f"m{mid}", mid))   # each machine is its own type
     return {"machine_id": mid, "agent_token": fields[0]}
 
@@ -75,6 +76,12 @@ def job_status(job_id: int, body: dict, m: dict = Depends(agent)):
         if not jobs.report(con, m["id"], job_id, body):
             raise Fail(404, "There is no such job.", "no_job")
     return {"ok": True}
+
+
+@router.get("/join-info", dependencies=[Depends(desk)])
+def join_info():
+    """What the desk needs to make a join link. The code is only ever shown to the desk."""
+    return {"join_code": settings.JOIN_CODE}
 
 
 @router.get("/machines", dependencies=[Depends(desk)])

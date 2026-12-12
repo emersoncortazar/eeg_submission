@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS machines (
   agent_token TEXT, reported_name TEXT, reported_chip TEXT, reported_os TEXT,
   memory_gb REAL, last_seen TEXT, operator_price_per_hour REAL,
   -- not in the plan's schema; added so the desk can show them:
-  has_nvidia INTEGER DEFAULT 0, models_available TEXT, agent_status TEXT, tokens_per_s REAL
+  has_nvidia INTEGER DEFAULT 0, models_available TEXT, agent_status TEXT, tokens_per_s REAL,
+  via TEXT DEFAULT 'agent'        -- 'agent', or 'browser' for a tab that joined and cannot run jobs
 );
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
@@ -74,7 +75,7 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT,
 # so a server that is already running keeps its rows.
 ADDED = {
     "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
-                 ("tokens_per_s", "REAL")],
+                 ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT")],
     "deals": [("model_id", "TEXT")],

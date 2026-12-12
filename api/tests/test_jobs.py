@@ -16,7 +16,7 @@ MODEL = "llama3.2:1b"
 
 
 def join(client, name="Test machine", models=(MODEL,)):
-    r = client.post("/agents/register", json={"name": name, "os": "TestOS", "chip": "Test chip", "memory_gb": 16.0,
+    r = client.post("/agents/register", json={"name": name, "join_code": "test-join", "os": "TestOS", "chip": "Test chip", "memory_gb": 16.0,
                                               "has_nvidia": False, "models_available": list(models)}).json()
     agent = {"X-Agent-Token": r["agent_token"]}
     client.post("/agents/heartbeat", json={"status": "idle"}, headers=agent)

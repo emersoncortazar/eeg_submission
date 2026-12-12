@@ -136,3 +136,24 @@ def test_a_machine_needs_the_join_code(client):
         r = client.post("/agents/register", json=body)
         assert r.status_code == 403 and r.json()["code"] == "bad_join_code"
     assert client.get("/machines", headers=DESK).json()["machines"] == []
+
+
+def test_a_browser_tab_joins_the_board_but_is_never_offered(client):
+    r = client.post("/agents/register", json={"name": "A tab", "join_code": "test-join", "via": "browser",
+                                              "chip": "Some GPU", "os": "Browser", "memory_gb": None}).json()
+    chip, agent = f"m{r['machine_id']}", {"X-Agent-Token": r["agent_token"]}
+    assert client.post("/agents/heartbeat", json={"status": "idle"}, headers=agent).json() == {"ok": True}
+    m = client.get("/machines", headers=DESK).json()["machines"][0]
+    assert (m["via"], m["up"], m["memory_gb"]) == ("browser", True, None)
+    row = client.get("/capacity", headers=DESK).json()["rows"][0]
+    assert row["via"] == "browser" and row["up"] is True and row["periods"][0]["free"] == 0
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    h = {"X-Partner-Token": p["token"]}
+    assert client.get("/allocable", headers=h).json()["chips"][0]["can_offer"] == 0
+    assert client.post("/deals", json={"end_customer": "Acme", "chip": chip, "count": 1, "periods": 1}, headers=h).status_code == 409
+    assert client.get("/plan", headers=DESK).json()["chips"] == []
+
+
+def test_only_the_desk_sees_the_join_code(client):
+    assert client.get("/join-info").status_code == 401
+    assert client.get("/join-info", headers=DESK).json() == {"join_code": "test-join"}

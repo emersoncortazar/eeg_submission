@@ -21,4 +21,4 @@ def view(m: dict, measurements: int = 0) -> dict:
             "os": m["reported_os"], "memory_gb": m["memory_gb"], "has_nvidia": bool(m["has_nvidia"]),
             "models_available": json.loads(m["models_available"] or "[]"), "up": up, "last_seen": m["last_seen"],
             "running": m["agent_status"] if up else None, "tokens_per_s": m["tokens_per_s"] if up else None,
-            "measurements": measurements, "operator_price_per_hour": m["operator_price_per_hour"]}
+            "via": m["via"] or "agent", "measurements": measurements, "operator_price_per_hour": m["operator_price_per_hour"]}

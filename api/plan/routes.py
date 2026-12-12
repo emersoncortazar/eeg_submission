@@ -19,6 +19,8 @@ def plan(periods: int = 12):
     starts = [iso(first + i * PERIOD) for i in range(periods + 1)]
     chips = []
     for m in machines(con):
+        if m["via"] == "browser":
+            continue          # cannot run a job, so it is not capacity
         up = is_up(m)
         # What is firmly free: the machine minus everything placed on it. Open deals are placed
         # in full, so each one is marked held and only its chance of falling through is added back.

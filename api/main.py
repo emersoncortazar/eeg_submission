@@ -1,6 +1,9 @@
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import db, settings
 from .agents.registry import is_up
@@ -39,3 +42,20 @@ def status():
     return {"machines_connected": sum(is_up(m) for m in machines), "published_chips": chips["n"],
             "price_list_read": chips["d"], "period_minutes": settings.PERIOD_MINUTES,
             "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE)}
+
+
+# When the web app has been built (cd web && npm run build), serve it from this same address,
+# so one public address carries the partner links, the desk and the join page.
+DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+if (DIST / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.middleware("http")
+    async def web_app(request: Request, call_next):
+        if request.method == "GET":
+            name = request.url.path.lstrip("/")
+            if name and "/" not in name and (DIST / name).is_file():
+                return FileResponse(DIST / name)                      # favicon and the like
+            if "text/html" in request.headers.get("accept", ""):
+                return FileResponse(DIST / "index.html")              # a person opening a page, not a request for data
+        return await call_next(request)
