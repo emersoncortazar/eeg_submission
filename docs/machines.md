@@ -4,7 +4,14 @@
 
 Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.
 
-The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can run the small training task the desk sends, in its tab. It cannot serve a model**, and it is never offered to a partner. The same page shows the one line below for making it a full machine.
+The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can run the small training task the desk sends, in its tab. It cannot serve a model**, and it is never offered to a partner. 
+**One more click makes it a machine that runs real jobs, still with nothing installed.** On the join page, press
+"Let this laptop run real jobs". The browser downloads a small model (about 400 MB, once) into its own storage,
+tests the laptop's speed on its graphics chip, and tells the server it can serve. It can then be offered to a
+partner, load for a deal and answer "Try it", all inside the tab. It needs a browser that can use the graphics
+chip this way (WebGPU): Chrome and Edge do. The tab must stay open and in front.
+
+The same page also shows the one line below, for running outside the browser with the full model.
 
 ## The full way: a machine that runs real jobs
 

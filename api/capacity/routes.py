@@ -61,8 +61,13 @@ def arrived(m: dict, start: str) -> bool:
     return not m.get("available_from") or m["available_from"] <= start
 
 
+def can_serve(m: dict) -> bool:
+    """A machine that joined from a browser can be offered only once it has a model loaded in its tab."""
+    return m["via"] != "browser" or bool(jobs.models_of(m))
+
+
 def free(con, m: dict, start: str, end: str) -> int:
-    if not is_up(m) or m["via"] == "browser" or not arrived(m, start):   # a browser tab cannot run a job
+    if not is_up(m) or not can_serve(m) or not arrived(m, start):
         return 0
     return max(0, m["gpus"] - buffer_for(m) - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
 
@@ -178,7 +183,7 @@ def capacity(periods: int = 12):
                           "down": 0 if up else m["gpus"], "buffer": buf,
                           "free": max(0, m["gpus"] - buf - held - sold - task) if up else 0, "fragmented": 0})
         rows.append({"machine_id": m["id"], "site": label(m), "chip": m["reported_chip"] or m["chip_id"],
-                     "up": up, "via": m["via"] or "agent", "running": m["agent_status"] if up else None, "periods": cells})
+                     "up": up, "via": m["via"] or "agent", "serves": can_serve(m), "running": m["agent_status"] if up else None, "periods": cells})
     con.close()
     return {"last_updated": iso(now()), "period_minutes": settings.PERIOD_MINUTES, "rows": rows}
 

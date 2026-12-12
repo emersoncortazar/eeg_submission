@@ -1,5 +1,7 @@
 # For Tin
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything
 
 Read `docs/STATUS.md` first. The rest of the path works on real machines: join, speed test, register, hold, approve,
@@ -9,6 +11,7 @@ the model loads, "Try it" answers. What is missing is the step that produces opt
   you take `fleet: "lightning_list"` (published chips, list prices, the optimizer). Say in the team chat if you would rather keep both.
 - **Two measured machines exist now** (Emerson's and Sacha's laptops, `llama3.2:1b`), so matching on our machines can be tested for real.
 - **Please return the model in each option** for our machines, so the screen can send `model_id` with the deal.
+- **A browser tab can now serve a model** (`qwen2.5:0.5b`, 4-bit, WebLLM). On the join page press "Let this laptop run real jobs" (about 400 MB, once). No install. So your MacBook can do real jobs without Ollama.
 - **Your laptop is on the board from a browser only.** For it to run jobs: install Ollama, `ollama pull llama3.2:1b`, then the
   one line on the join page. Steps in `docs/machines.md`.
 - **Still yours:** `data/models.json`, the agent's model list (T45), and the source links in `data/chips.json`.

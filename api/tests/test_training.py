@@ -64,3 +64,25 @@ def test_a_browser_tab_can_train_but_still_cannot_be_sold(client):
     job = client.post(f"/machines/{mid}/train", json={"seconds": 10}, headers=DESK).json()["job_id"]
     assert client.get("/agents/jobs/next", headers=agent).json()["job"]["kind"] == "train" and job
     assert client.get("/allocable", headers=DESK).json()["chips"][0]["can_offer"] == 0
+
+
+def test_a_browser_tab_with_a_model_can_be_offered_and_served(client):
+    body = {"name": "A tab", "join_code": "test-join", "via": "browser", "chip": "Some GPU", "os": "Browser", "memory_gb": None}
+    first = client.post("/agents/register", json={**body, "models_available": []}).json()
+    chip = f"m{first['machine_id']}"
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    h = {"X-Partner-Token": p["token"]}
+    assert client.get("/allocable", headers=h).json()["chips"][0]["can_offer"] == 0      # no model yet
+
+    again = client.post("/agents/register", json={**body, "models_available": ["qwen2.5:0.5b"]}).json()
+    agent = {"X-Agent-Token": again["agent_token"]}
+    assert again["machine_id"] == first["machine_id"]
+    assert client.post("/measurements", json={"model_id": "qwen2.5:0.5b", "ms_per_token": 20.0, "batch": 1}, headers=agent).json() == {"ok": True}
+    assert client.get("/allocable", headers=h).json()["chips"][0]["can_offer"] == 1
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["serves"] is True
+
+    deal = client.post("/deals", json={"end_customer": "Acme", "chip": chip, "count": 1, "periods": 1,
+                                       "model_id": "qwen2.5:0.5b"}, headers=h).json()["deal_id"]
+    client.post(f"/deals/{deal}/approve", headers=DESK)
+    job = client.get("/agents/jobs/next", headers=agent).json()["job"]
+    assert (job["kind"], job["model_id"]) == ("serve", "qwen2.5:0.5b")

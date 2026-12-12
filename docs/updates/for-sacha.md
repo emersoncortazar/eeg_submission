@@ -1,5 +1,7 @@
 # For Sacha
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, about 12:45pm: what to do next, in order
 
 Your PR is merged and it works on a real model. Thank you. Your own must-have list is done, so by the team rule
@@ -23,6 +25,8 @@ What it needs: a host that runs Python, `DESK_PASSCODE`, `JOIN_CODE` and `ALLOWE
 `https://vitals-eeg.netlify.app`) set there, and the site redeployed with the new address (`docs/hosting.md`).
 The database file is wiped on each deploy on free hosts, so do not redeploy during the demo.
 Tell Emerson before switching, because every agent has to be restarted with the new address.
+
+**For the matcher: a browser machine can now serve.** Skip a `via = 'browser'` machine only when it has no model. `can_serve(m)` in `api/capacity/routes.py` is the rule. Its model is `qwen2.5:0.5b` (4-bit, in the tab), and its measurements arrive like any other machine's.
 
 **Restart your agent to get the training task.** Your laptop is running the older agent, which refuses a `train` job. Stop it with Ctrl-C and run the one-line command again (it fetches the current file).
 

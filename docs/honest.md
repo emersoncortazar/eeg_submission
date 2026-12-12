@@ -7,19 +7,21 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | measured | Each machine's chip, memory and operating system | Found on the machine by the agent. Anything not found is shown as unknown. |
 | measured | A laptop that joined from a browser | Its graphics chip is what the browser reports. Its memory is shown as unknown, because a browser only gives a rounded, capped figure. It can run the built-in training task in its tab. It cannot serve a model and is never offered to a partner. |
 | measured | Training speed, in steps a second | The built-in training task: a very small network learning a curve, on the processor. **It is not a GPU benchmark.** The agent runs it in plain Python and a browser tab runs it in JavaScript, which is about sixty times faster on the same laptop (4,610 against 288,526 steps a second on Emerson's). Compare agent with agent and browser with browser, never across. |
+| measured | Speeds from a browser tab | The model is Qwen2.5 0.5B at 4-bit, served by WebLLM on the laptop's graphics chip (WebGPU). The agent serves models through Ollama at 8-bit. Same test, different software and different bits, so compare browser with browser and agent with agent. Run for real in one browser so far (see `docs/measurements.md`). |
 | measured | Whether a machine is connected | A heartbeat every 5 seconds. No heartbeat for 20 seconds and it is off the board. |
 | measured | Speeds | Each machine's own speed test: it serves each small model it has with Ollama and reports the median of three requests at two sizes. Run for real on one laptop so far (see `docs/measurements.md`). No speed is on screen until the matcher uses them. |
 | published | GPU memory sizes and list prices in `data/chips.json` | From Lightning's public price list as recorded in the team plan, read December 11, 2026. **The source link for each row is still missing** (`needs_source`). Memory speed and calculating speed are left empty until looked up. B200 has no public price and shows "price on request". |
 | calculated | Memory a model and its users need | `api/matcher/memory.py`. Six tests from the plan pass. Not yet shown in the product, because the matcher is not built. |
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
+| entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
+| entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
 
 ## What is not built
 
 - Working out the options (`POST /match`), for our machines and for Lightning's price list.
-- The server's job queue and "Try it". The agent can run jobs, but the server never sends one yet.
 - Reading pasted text with a language model. The five questions are the only input that reaches the server.
-- Price to win, spreadsheet import, the update feed.
+- Price to win, the update feed.
 
 ## Things to say plainly
 

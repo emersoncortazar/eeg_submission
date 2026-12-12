@@ -6,6 +6,8 @@ approves it and sees what will be free in the weeks ahead.
 
 Built at EEG/HACK, December 11 to 13, 2026. Nothing in it is invented: the fleet is real machines running the agent, and the database starts empty.
 
+**New here, or back after a few hours? Read [docs/CATCH_UP.md](docs/CATCH_UP.md) first.**
+
 ## Run it
 
 ```

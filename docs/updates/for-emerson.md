@@ -1,5 +1,7 @@
 # For Emerson
 
+**Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
+
 ## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
 
 - **Import works** (C6, C29): Desk, Requests tab, "Load a spreadsheet". Template at `GET /template.xlsx` and `data/template.xlsx` (made by `tools/make_template.py` from `api/columns.py`).

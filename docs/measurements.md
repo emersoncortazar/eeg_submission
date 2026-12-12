@@ -22,3 +22,18 @@ server with its date. This file records the conditions, so a number can be trace
 |---|---|---|---|---|---|
 | Short | 38 | 14 | 13.42 ms | 0.10 s | 74.5 |
 | Long | 701 | 50 | 16.41 ms | 3.20 s | 60.9 |
+
+## December 12, 2026, about 1:20pm New York time: a model served from a browser tab
+
+- **Machine:** the same laptop (Snapdragon X, Adreno X1-85 graphics), joined from a browser tab in the Claude desktop app's built-in browser (Chromium).
+- **Software:** WebLLM 0.2.89 on WebGPU. Model Qwen2.5 0.5B Instruct, 4-bit. Nothing installed.
+- **Same test as above:** a warm-up, then three requests at each of two sizes; the median of each.
+- These rows are in the live database, under the machine "Emerson's browser tab".
+
+| Request | Tokens a second |
+|---|---|
+| Short | 36.3 |
+| Long | 25.8 |
+| One "Try it" question through an approved deal | 33.8 |
+
+This is a different model, at different precision, in different software from the Ollama rows above. Do not compare the two.
