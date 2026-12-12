@@ -7,6 +7,11 @@
 - **New: `api/agents/dispatch.py`.** `POST /jobs` sends a question or a training run; the dispatcher chooses the machine, queues, and retries elsewhere on a failure. It adds a job status `waiting` (no machine yet) and three columns on `jobs`: `target_ms`, `reason`, `tried`. `GET /agents/jobs/next` and the job status route now call `dispatch.place()`. Please look it over; it sits on your queue.
 - **A fifth job kind, `answer`.** See the top of `docs/api.md`.
 
+## December 12: machines now report specs and live performance. Restart your agent.
+
+- The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.
+- **Fixed in the agent:** it paused training every second to ask the server whether to stop, so a slow reply slowed the task (76 steps a second instead of 5,055 in one run). It now asks in the background. Training speeds recorded before this may be too low.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: what to do next, in order

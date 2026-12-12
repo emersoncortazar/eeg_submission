@@ -102,8 +102,9 @@ export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', n
 /** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */
 export const joinMachine = (body: Record<string, unknown>) =>
   call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, {}, body)
-export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null) =>
-  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: null })
+export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null,
+  tokensPerS: number | null = null, live: Record<string, unknown> = {}) =>
+  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: tokensPerS, live })
 export type AgentJob = { id: number; kind: string; seconds?: number; model_id?: string; prompt?: string }
 export const postMeasurement = (agent: string, row: Record<string, unknown>) =>
   call<{ ok: boolean }>('POST', '/measurements', null, { agent }, row)

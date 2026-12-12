@@ -2,9 +2,10 @@
 // a very small network learning y = sin(3x) by plain gradient descent, on the processor.
 // The server only says for how long. Nothing it sends is run.
 export type TrainResult = { steps: number; seconds: number; steps_per_s: number; loss_start: number; loss_end: number }
+export type TrainProgress = { steps_per_s: number; seconds_done: number; seconds_total: number; error: number }
 export const TRAIN_MAX_SECONDS = 300
 
-export async function trainTask(seconds: number, shouldStop: () => boolean, onProgress?: (stepsPerS: number) => void): Promise<TrainResult> {
+export async function trainTask(seconds: number, shouldStop: () => boolean, onProgress?: (p: TrainProgress) => void): Promise<TrainResult> {
   const H = 16, B = 16, LR = 0.05
   let seed = 12345                                   // a small fixed generator, so every run starts the same
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
@@ -14,7 +15,7 @@ export async function trainTask(seconds: number, shouldStop: () => boolean, onPr
   const h = new Float64Array(H), gw1 = new Float64Array(H), gb1 = new Float64Array(H), gw2 = new Float64Array(H)
   const losses: number[] = []
   const start = performance.now(), end = start + Math.min(seconds, TRAIN_MAX_SECONDS) * 1000
-  let steps = 0, lastTold = start
+  let steps = 0, lastTold = start, toldSteps = 0
   while (performance.now() < end && !shouldStop()) {
     const slice = performance.now() + 40             // work in short slices so the page and its heartbeat keep going
     while (performance.now() < slice) {
@@ -38,7 +39,12 @@ export async function trainTask(seconds: number, shouldStop: () => boolean, onPr
       if (steps % 50 === 0) losses.push(loss / B)
     }
     const now = performance.now()
-    if (onProgress && now - lastTold > 500) { lastTold = now; onProgress(Math.round(steps / ((now - start) / 1000))) }
+    if (onProgress && now - lastTold > 1000) {     // the speed over the last second, so a slowdown shows at once
+      const last = losses.slice(-20)
+      onProgress({ steps_per_s: Math.round((steps - toldSteps) / ((now - lastTold) / 1000)), seconds_done: +((now - start) / 1000).toFixed(1),
+        seconds_total: seconds, error: +(last.reduce((s, v) => s + v, 0) / Math.max(1, last.length)).toFixed(4) })
+      lastTold = now; toldSteps = steps
+    }
     await new Promise(r => setTimeout(r, 0))
   }
   const took = Math.max((performance.now() - start) / 1000, 1e-9)

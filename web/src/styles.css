@@ -156,3 +156,11 @@ label.inline select { width: auto; }
 .switch { display: flex; gap: 4px 28px; flex-wrap: wrap; margin: 0 0 16px; background: var(--card); }
 form.card + .empty, form.card + .scroll { margin-top: 16px; }
 .card + .card, .card + .scroll, section.card + .scroll { margin-top: 12px; }
+
+/* How each machine is doing, under the Board. */
+.machines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.machines .machine { margin: 0; }
+.machine p { margin: 6px 0; }
+.machine .speed b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.meter { display: block; margin: 8px 0; font-size: .9rem; font-weight: 400; }
+.meter span { display: flex; justify-content: space-between; }
