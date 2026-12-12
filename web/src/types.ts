@@ -78,7 +78,7 @@ export type MachineJob = {
 }
 export type Machine = {
   jobs?: MachineJob[]; last_training?: MachineJob | null
-  via?: 'agent' | 'browser'
+  via?: 'agent' | 'browser' | 'import'
   id: number; chip_id: string; name: string; chip: string | null; os: string | null; memory_gb: number | null
   has_nvidia: boolean; models_available: string[]; up: boolean; last_seen: string | null
   running: string | null; tokens_per_s: number | null; measurements: number; operator_price_per_hour: number | null

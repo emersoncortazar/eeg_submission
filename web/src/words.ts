@@ -124,6 +124,13 @@ export const W = {
       yes: 'Yes. It can be offered on', no: 'Not free then.', from: 'Free from', instead: 'Free instead:',
       none: 'Nothing else is free for that time.',
     },
+    sheet: {
+      open: 'Load a spreadsheet', title: 'Load your own spreadsheet',
+      what: 'Inventory, commitments, arrivals, deals and partners, from one .xlsx file. A new file replaces what the last one loaded. Machines that joined and deals made here are kept.',
+      template: 'Download the empty template', go: 'Load', loaded: 'Loaded', fromSheet: 'From the spreadsheet',
+      machines: 'machines', commitments: 'commitments', deals: 'deals', partners: 'partners',
+    },
+    price: 'Price per hour', pricePlaceholder: 'Not set', priceSaved: 'Saved',
     pair: { title: 'Same customer, two deals', close: 'Close', compare: 'Compare',
             from: 'From', when: 'Registered', on: 'On', status: 'Status' },
   },

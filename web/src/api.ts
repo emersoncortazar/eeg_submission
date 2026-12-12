@@ -76,6 +76,27 @@ export const setAllocations = (id: number, allocations: { chip: string; max_gpus
 export const deskDeal = (req: DealRequest) => call<DealCreated>('POST', '/deals', null, { desk: true }, req)
 export const check = (req: { chip: string; count: number; start: string | null; periods: number }) =>
   call<CheckResult>('POST', '/check', null, { desk: true }, req)
+export const setPrice = (id: number, price_per_hour: number | null) =>
+  call<{ ok: boolean }>('PUT', `/machines/${id}/price`, null, { desk: true }, { price_per_hour })
+export const templateUrl = () => BASE + '/template.xlsx'
+export type ImportRowError = { sheet: string | null; row: number | null; reason: string; message: string }
+export class ImportError extends ApiError {
+  errors: ImportRowError[]
+  constructor(message: string, code: string, errors: ImportRowError[]) { super(message, code); this.errors = errors }
+}
+/** C6/C29: sends the .xlsx file as the request body. Loads all of it or none of it. */
+export async function importSheet(file: File) {
+  let res: Response
+  try {
+    res = await fetch(BASE + '/import', { method: 'POST', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Desk-Passcode': getPasscode() } })
+  } catch {
+    throw new ApiError('The server cannot be reached right now. Try again in a moment.', 'unreachable')
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ImportError(data?.error ?? 'Something went wrong on the server.', data?.code ?? 'error', data?.errors ?? [])
+  return data as { loaded: { machines: number; commitments: number; deals: number; partners: number } }
+}
 export const machines = () => call<{ machines: Machine[] }>('GET', '/machines', 'machines', { desk: true })
 export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', null, { desk: true })
 /** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */

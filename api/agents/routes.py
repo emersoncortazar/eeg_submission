@@ -92,7 +92,8 @@ def machines():
     counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements WHERE ms_per_token IS NOT NULL GROUP BY chip_id")}
     jobs.sweep(con)
     out = []
-    for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():
+    for m in con.execute("SELECT m.*, s.name site_name FROM machines m LEFT JOIN sites s ON s.id = m.site_id"
+                         " ORDER BY m.id").fetchall():
         v = view(dict(m), counts.get(m["chip_id"], 0))
         v["jobs"] = [jobs.view(dict(j)) for j in con.execute(
             "SELECT * FROM jobs WHERE machine_id = ? AND kind IN ('serve', 'train') AND status NOT IN ('stopped', 'failed')"
@@ -103,6 +104,20 @@ def machines():
         out.append(v)
     con.close()
     return {"last_updated": iso(now()), "machines": out}
+
+
+@router.put("/machines/{machine_id}/price", dependencies=[Depends(desk)])
+def set_price(machine_id: int, body: dict):
+    """The operator's own price per hour for one machine (C44). Empty clears it. Never filled in by the server."""
+    price = body.get("price_per_hour")
+    if price is not None and (not isinstance(price, (int, float)) or isinstance(price, bool) or not 0 <= price <= 10000):
+        raise Fail(400, "Type a price per hour in dollars, from 0 to 10000, or leave it empty.", "bad_price")
+    with db.transaction() as con:
+        if not con.execute("UPDATE machines SET operator_price_per_hour = ? WHERE id = ?", (price, machine_id)).rowcount:
+            raise Fail(404, "There is no such machine.", "no_machine")
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', 'price', ?, ?)",
+                    (f"machine {machine_id}: {price}", iso(now())))
+    return {"ok": True, "price_per_hour": price}
 
 
 @router.post("/machines/{machine_id}/train", dependencies=[Depends(desk)])

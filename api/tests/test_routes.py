@@ -33,7 +33,7 @@ def test_desk_needs_the_passcode_and_partner_needs_a_link(client):
 
 
 def test_unbuilt_routes_say_so(client):
-    assert client.post("/import", headers=DESK).status_code == 501
+    assert client.post("/events", json={}, headers=DESK).status_code == 501
     assert client.get("/price-to-win", headers=DESK).json()["code"] == "not_built"
 
 

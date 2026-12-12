@@ -1,5 +1,12 @@
 # For Emerson
 
+## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
+
+- **Import works** (C6, C29): Desk, Requests tab, "Load a spreadsheet". Template at `GET /template.xlsx` and `data/template.xlsx` (made by `tools/make_template.py` from `api/columns.py`).
+- **Imported machines are 8-GPU machines at named sites**, so `/capacity` and `/plan` get one row per machine. 36,000 GPUs is 4,500 rows: `/capacity` took 1.5 s and `/plan` 1.0 s on this container. The Board may need to group rows by site if a big sheet is ever loaded. Nothing is loaded unless someone uploads a file.
+- **Placements now join deals only when `kind = 'hold'`**, since commitments are placements too (`kind = 'commitment'`, counted as sold). I changed the joins in `jobs.py` and `plan/routes.py` from `!= 'task'` to `= 'hold'`.
+- **Price per hour** box on the Machines tab (C44). The training button is hidden for imported machines, which have no agent.
+
 ## December 12, after the training task: Sacha's items 3 to 6 (PR from `sacha/desk-and-fixes`)
 
 - **3. Training task reviewed.** Every query joining `placements` to deals skips `kind = 'task'`. One fix: a task that never reported back was failed only after twice `TRAIN_GRACE_S`, because the placement's end already includes the grace. It now fails once that end passes.

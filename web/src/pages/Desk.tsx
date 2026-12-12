@@ -6,6 +6,8 @@ import { addPartner, allDeals, dealAction, machines, partners, startTraining, st
 import { AddMachine } from '../components/AddMachine'
 import { ConflictPair } from '../components/desk/ConflictPair'
 import { EditAllocations } from '../components/desk/EditAllocations'
+import { LoadSheet } from '../components/desk/LoadSheet'
+import { PriceBox } from '../components/desk/PriceBox'
 import { QuickCheck } from '../components/desk/QuickCheck'
 import { SellerDeal } from '../components/desk/SellerDeal'
 import { useStatus } from '../components/Layout'
@@ -31,7 +33,7 @@ export function Desk() {
   const [sell, setSell] = useState<string[]>([])
   const [editing, setEditing] = useState<number | null>(null)
   const [pair, setPair] = useState<number[] | null>(null)
-  const [open, setOpen] = useState<'seller' | 'check' | null>(null)
+  const [open, setOpen] = useState<'seller' | 'check' | 'sheet' | null>(null)
   const nameOf = (chip: string) => fleet.data?.machines.find(m => m.chip_id === chip)?.name ?? chip
   const problem = error ?? deals.error ?? people.error ?? fleet.error
 
@@ -63,10 +65,12 @@ export function Desk() {
         <div className="row" style={{ marginBottom: 12 }}>
           <button aria-expanded={open === 'seller'} onClick={() => setOpen(o => o === 'seller' ? null : 'seller')}>{D.seller.open}</button>
           <button aria-expanded={open === 'check'} onClick={() => setOpen(o => o === 'check' ? null : 'check')}>{D.check.open}</button>
+          <button aria-expanded={open === 'sheet'} onClick={() => setOpen(o => o === 'sheet' ? null : 'sheet')}>{D.sheet.open}</button>
         </div>
       )}
       {tab === 'requests' && open === 'seller' && <SellerDeal machines={fleet.data?.machines ?? []} done={again} />}
       {tab === 'requests' && open === 'check' && <QuickCheck machines={fleet.data?.machines ?? []} />}
+      {tab === 'requests' && open === 'sheet' && <LoadSheet done={again} />}
       {tab === 'requests' && pair && (
         <ConflictPair deals={(deals.data?.deals ?? []).filter(d => pair.includes(d.id))} periodMinutes={pm}
           act={(id, a) => act(id, a)} close={() => setPair(null)} />
@@ -142,14 +146,15 @@ export function Desk() {
       {tab === 'machines' && <AddMachine />}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
-          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.task}</th></tr></thead>
+          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.price}</th><th>{D.task}</th></tr></thead>
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
               <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{W.join.viaBrowser}</span></>}</td>
               <td className="n">{m.memory_gb === null ? D.unknown : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
-              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
+              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
               <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
+              <td><PriceBox id={m.id} price={m.operator_price_per_hour} onError={setError} /></td>
               <td>{(() => {
                 const job = m.jobs?.[0]
                 if (job?.kind === 'train') return (
@@ -159,7 +164,7 @@ export function Desk() {
                 if (job) return <b>{D.servingNow} {job.model_id}</b>
                 return (
                   <>
-                    {m.up && (
+                    {m.up && m.via !== 'import' && (
                       <span className="row">
                         <button onClick={() => task(startTraining(m.id, trainFor))}>{D.train} {trainFor} {D.seconds}</button>
                         <select aria-label={D.seconds} value={trainFor} onChange={e => setTrainFor(Number(e.target.value))} style={{ width: 'auto' }}>
