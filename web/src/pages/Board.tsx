@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { capacity } from '../api'
 import { MachinesNow } from '../components/MachinesNow'
-import { ago, when } from '../format'
+import { ago, chipName, when } from '../format'
 import type { CapacityCell } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
@@ -39,7 +39,7 @@ export function Board() {
           <thead><tr><th>Machine</th>{periods.map(p => <th key={p} className="n">{when(p, pm)}</th>)}</tr></thead>
           <tbody>{data.rows.map(r => (
             <tr key={r.machine_id ?? r.site + r.chip}>
-              <td className="who"><b>{r.site}</b><span className="muted" title={r.chip}>{r.chip}</span>
+              <td className="who"><b>{r.site}</b><span className="muted" title={r.chip}>{chipName(r.chip)}</span>
                 {r.via === 'browser' && <span className="muted">{r.serves ? W.join.viaBrowserModel : W.join.viaBrowser}</span>}</td>
               {r.periods.map(c => {
                 const [kind, text] = cell(c, r.serves === false)
@@ -57,7 +57,7 @@ export function Board() {
       {picked && (
         <aside className="card detail" aria-live="polite">
           <h2>{picked.site}, from {when(picked.c.period, pm)}</h2>
-          <p className="muted">{picked.chip}</p>
+          <p className="muted">{chipName(picked.chip)}</p>
           <dl>{Object.entries(B.parts).map(([k, label]) => (
             <div key={k}><dt>{label}</dt><dd>{picked.c[k as keyof CapacityCell]}</dd></div>
           ))}</dl>

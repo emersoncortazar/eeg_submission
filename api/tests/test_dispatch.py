@@ -118,3 +118,43 @@ def test_a_job_that_fails_everywhere_is_given_up(client):
     con.execute("UPDATE placements SET end = '2000-01-01T00:00:00Z'")
     con.close()
     assert jobs(client)[a]["status"] == "waiting"
+
+
+def says(client, agent, **live):
+    client.post("/agents/heartbeat", json={"status": "idle", "live": live}, headers=agent)
+
+
+def advice(client, feel="any"):
+    return {m["name"]: m for m in client.get(f"/recommend?feel={feel}", headers=DESK).json()["machines"]}
+
+
+def test_a_machine_that_uses_its_graphics_chip_comes_first(client):
+    says(client, join(client, "On processor", "llama3.2:1b", 30.0), runs_on="processor")
+    says(client, join(client, "On GPU", "qwen2.5:0.5b", 10.0, via="browser"), runs_on="gpu")
+    got = advice(client)
+    assert got["On GPU"]["verdict"] == "best" and "graphics chip" in got["On GPU"]["reason"]
+    assert got["On processor"]["verdict"] == "could"
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    assert jobs(client)[a]["machine"] == "On GPU"             # what is recommended is what happens
+    assert advice(client)["On GPU"]["verdict"] == "busy"
+
+
+def test_too_little_free_memory_or_a_full_processor_rules_a_machine_out(client):
+    says(client, join(client, "Full memory", "llama3.2:1b", 30.0), memory_pct=95)       # 0.8 GB of 16 free; the model needs 1.5
+    says(client, join(client, "Busy", "llama3.2:1b", 30.0), processor_pct=97, memory_pct=20)
+    got = advice(client)
+    assert got["Full memory"]["verdict"] == "no" and "0.8 GB is free" in got["Full memory"]["reason"]
+    assert got["Busy"]["verdict"] == "no" and "97%" in got["Busy"]["reason"]
+    a = client.post("/jobs", json={"kind": "answer", "prompt": "q"}, headers=DESK).json()["job_ids"][0]
+    assert jobs(client)[a]["status"] == "waiting"
+    join(client, "Roomy", "llama3.2:1b", 12.0)
+    assert jobs(client)[a]["machine"] == "Roomy"
+
+
+def test_recommend_is_for_the_desk_and_explains_the_rest(client):
+    assert client.get("/recommend").status_code == 401
+    join(client, "Slow", "m", 90.0)
+    join(client, "No model")
+    got = advice(client, "fast")
+    assert got["Slow"]["verdict"] == "best" and "No free machine meets the limit" in got["Slow"]["reason"]
+    assert got["No model"]["verdict"] == "no" and "no model" in got["No model"]["reason"]

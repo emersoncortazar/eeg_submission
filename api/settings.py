@@ -26,6 +26,7 @@ BUFFER_PERCENT = float(os.environ.get("BUFFER_PERCENT", "0"))    # 2 for a cloud
 BUFFER_EXTRA = int(os.environ.get("BUFFER_EXTRA", "0"))          # GPUs kept back on top of the percentage
 HEARTBEAT_TIMEOUT_S = 20     # a machine with no heartbeat for this long is down
 ANSWER_MAX_S = 120           # how long a machine is kept for one sent question before it is given up on
+BUSY_PCT = 90               # a processor this full gets no new question
 SEND_MAX_TRIES = 3           # how many machines a sent job is tried on before it is given up
 SEND_MAX_COPIES = 20         # the most jobs one send may create
 TARGET_RELAXED_MS = 100.0    # limits for "how fast must it be", in milliseconds for each token

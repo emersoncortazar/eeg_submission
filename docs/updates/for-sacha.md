@@ -7,6 +7,10 @@
 - **New: `api/agents/dispatch.py`.** `POST /jobs` sends a question or a training run; the dispatcher chooses the machine, queues, and retries elsewhere on a failure. It adds a job status `waiting` (no machine yet) and three columns on `jobs`: `target_ms`, `reason`, `tried`. `GET /agents/jobs/next` and the job status route now call `dispatch.place()`. Please look it over; it sits on your queue.
 - **A fifth job kind, `answer`.** See the top of `docs/api.md`.
 
+## December 12: choosing a machine now uses all its specs
+
+`choose()` in `api/agents/dispatch.py` now also checks free memory, processor load, and whether the model runs on the graphics chip (those come first). `recommend()` beside it explains every machine, and `GET /recommend` serves it. **`POST /match` for our machines can reuse both**; partner allocation, the time window and the option cards are still the matcher's. Guests now join with one click and nothing to install.
+
 ## December 12: machines now report specs and live performance. Restart your agent.
 
 - The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.

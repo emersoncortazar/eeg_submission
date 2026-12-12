@@ -7,7 +7,7 @@ from .. import settings
 from ..common import iso, now
 
 
-SPECS = {"processor": str, "graphics": str, "cores": int}
+SPECS = {"processor": str, "graphics": str, "cores": int, "memory_about_gb": (int, float)}
 LIVE = {"processor_pct": 100, "memory_pct": 100, "gpu_pct": 100, "gpu_memory_pct": 100, "gpu_temp_c": 200,
         "steps_per_s": 1e9, "seconds_done": 1e5, "seconds_total": 1e5, "error": 1e6}     # name: the most it can be
 
@@ -16,7 +16,7 @@ def clean_specs(got) -> str:
     """Keeps only the facts the server knows, in the right type. A missing one stays missing."""
     got = got if isinstance(got, dict) else {}
     out = {k: (got[k].strip()[:120] if t is str else got[k]) for k, t in SPECS.items()
-           if isinstance(got.get(k), t) and not isinstance(got[k], bool) and got[k]}
+           if isinstance(got.get(k), t) and not isinstance(got[k], bool) and got[k] and (t is str or 0 < got[k] <= 10000)}
     return json.dumps(out)
 
 
@@ -26,6 +26,8 @@ def clean_live(got) -> str:
            and math.isfinite(got[k]) and 0 <= got[k] <= most}
     if isinstance(got.get("model"), str):
         out["model"] = got["model"][:60]
+    if got.get("runs_on") in ("gpu", "processor"):
+        out["runs_on"] = got["runs_on"]
     return json.dumps(out)
 
 

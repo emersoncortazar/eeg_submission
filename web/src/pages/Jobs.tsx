@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { listJobs, sendJobs } from '../api'
+import { WhichMachine } from '../components/WhichMachine'
 import { clock } from '../format'
 import type { SentJob } from '../types'
 import { useLoad } from '../useLoad'
@@ -80,6 +81,7 @@ export function Jobs() {
         </p>
         {problem && <p className="error" role="alert">{problem}</p>}
       </form>
+      {kind === 'answer' && <WhichMachine feel={feel} />}
 
       {error && <p className="error" role="alert">{error}</p>}
       {data && jobs.length === 0 && <p className="card empty">{S.empty}</p>}
@@ -107,7 +109,7 @@ export function Jobs() {
                   <td>{k === 'done' && j.kind === 'answer' && <>{j.reply}
                       {j.tokens_per_s != null && <><br /><span className="muted">{j.tokens_per_s} {W.join.tokensPerS} <span className="tag">measured</span></span></>}</>}
                     {k === 'done' && j.kind === 'train' && j.steps_per_s != null && <>{Math.round(j.steps_per_s).toLocaleString('en-US')} {W.desk.stepsPerS}
-                      {' '}{j.via === 'browser' ? W.desk.inBrowser : W.desk.inPython} <span className="tag">measured</span><br /><span className="muted">{j.note}</span></>}
+                      {' '}<span className="tag">measured</span><br /><span className="muted">{j.note}</span></>}
                     {k === 'failed' && <span className="flag">{j.note}</span>}</td>
                 </tr>
               )

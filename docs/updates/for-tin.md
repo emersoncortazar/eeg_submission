@@ -4,6 +4,10 @@
 
 `choose()` in `api/agents/dispatch.py` picks a machine for a job: of the free machines that have a tested model, the slowest one that meets the speed limit, so faster ones stay free. That is the rule in the plan's section 6.13. It is used for jobs sent from the "Send a job" screen. **`POST /match` for our machines should call it, not repeat it.** What `/match` still needs on top: the memory check, the partner's allocation, the deal's time window, and the option cards.
 
+## December 12: choosing a machine now uses all its specs
+
+`choose()` in `api/agents/dispatch.py` now also checks free memory, processor load, and whether the model runs on the graphics chip (those come first). `recommend()` beside it explains every machine, and `GET /recommend` serves it. **`POST /match` for our machines can reuse both**; partner allocation, the time window and the option cards are still the matcher's. Guests now join with one click and nothing to install.
+
 ## December 12: machines now report specs and live performance. Restart your agent.
 
 - The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.

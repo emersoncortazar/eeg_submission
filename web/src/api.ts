@@ -2,8 +2,7 @@
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
-  PriceToWin, SentJob, Status,
-} from './types'
+  PriceToWin, SentJob, Status, Recommended } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
 const BASE = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/, '')
@@ -116,6 +115,7 @@ export const startTraining = (machineId: number, seconds: number) =>
 export const stopTraining = (machineId: number) =>
   call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
 export const sendJobs = (body: Record<string, unknown>) => call<{ job_ids: number[] }>('POST', '/jobs', null, { desk: true }, body)
+export const recommend = (feel: string) => call<{ machines: Recommended[] }>('GET', `/recommend?feel=${feel}`, null, { desk: true })
 export const listJobs = () => call<{ jobs: SentJob[] }>('GET', '/jobs', null, { desk: true })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })

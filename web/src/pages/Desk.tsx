@@ -150,7 +150,7 @@ export function Desk() {
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
               <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{m.models_available.length ? W.join.viaBrowserModel : W.join.viaBrowser}</span></>}</td>
-              <td className="n">{m.memory_gb === null ? D.unknown : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
+              <td className="n">{m.memory_gb === null ? (m.specs?.memory_about_gb ? `${W.now.about} ${m.specs.memory_about_gb} GB` : D.unknown) : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
               <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
               <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>

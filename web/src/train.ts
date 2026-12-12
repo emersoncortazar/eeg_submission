@@ -1,6 +1,8 @@
 // The training task for a laptop that joined from a browser. The same task as train_task in tools/agent.py:
 // a very small network learning y = sin(3x) by plain gradient descent, on the processor.
 // The server only says for how long. Nothing it sends is run.
+import { breathe } from './awake'
+
 export type TrainResult = { steps: number; seconds: number; steps_per_s: number; loss_start: number; loss_end: number }
 export type TrainProgress = { steps_per_s: number; seconds_done: number; seconds_total: number; error: number }
 export const TRAIN_MAX_SECONDS = 300
@@ -45,7 +47,7 @@ export async function trainTask(seconds: number, shouldStop: () => boolean, onPr
         seconds_total: seconds, error: +(last.reduce((s, v) => s + v, 0) / Math.max(1, last.length)).toFixed(4) })
       lastTold = now; toldSteps = steps
     }
-    await new Promise(r => setTimeout(r, 0))
+    await breathe()
   }
   const took = Math.max((performance.now() - start) / 1000, 1e-9)
   const n = Math.max(1, Math.min(50, Math.floor(losses.length / 4)))

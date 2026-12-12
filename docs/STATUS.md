@@ -27,6 +27,10 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - The Board shows what each connected machine is (graphics chip, processor, memory, cores) and how it is doing now: its speed, its progress, and how busy it is. Needs the current agent; an older one shows its name and chip only.
 
+- Joining from a browser is one click: name, "Agree and join", and the laptop joins, gets the model and tests its speed. Nothing is installed.
+
+- Send a job shows every connected machine, its specs, and why it is or is not recommended. A browser laptop trains on its graphics chip.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |
