@@ -28,10 +28,6 @@ function Math_({ lines }: { lines: string[] }) {
 type Line = { from: 'us' | 'them'; text: string }
 const FIRST: Line[] = [{ from: 'us', text: `${T.hello} ${T.ask.kind}` }]
 const PEOPLE = [10, 50, 200, 1000]
-const FEELS = ['relaxed', 'normal', 'fast']
-// The people scale runs from 1 to 100,000 in even steps of size, not of count: stop 0 is 1, stop 40 is 100, stop 100 is 100,000.
-const fromStop = (stop: number) => { const n = 10 ** (stop / 20), unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / unit) * unit) }
-const toStop = (people: number) => Math.min(100, Math.max(0, Math.round(20 * Math.log10(people))))
 
 export function Recommend() {
   const [need, setNeed] = useState<Need>({})
@@ -56,11 +52,7 @@ export function Recommend() {
     return inSentence ? `${W.feel[n.feel!].toLowerCase()} ${T.answers}` : W.feel[n.feel!]
   }
 
-  // A slider is dragged through many values; only the last answer may land on the screen.
-  const turn = useRef(0), timer = useRef<number | undefined>(undefined)
-
-  async function work(n: Need, quiet = false) {
-    const mine = ++turn.current
+  async function work(n: Need) {
     setBusy(true)
     const ask = (bits: number) => {
       const form = toWorkload({ kind: n.kind!, model_id: n.model_id!, users: n.users!, feel: n.feel!, budget: '', periods: 4 }, bits)
@@ -68,24 +60,12 @@ export function Recommend() {
     }
     try {
       // A model too big for one GPU at full size may still fit stored in half the space. The answer then says so.
-      const got = await ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err })
-      if (mine !== turn.current) return
-      setResult(got)
-      if (!quiet) setLines(l => [...l, { from: 'us', text: T.done }])
+      setResult(await ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err }))
+      setLines(l => [...l, { from: 'us', text: T.done }])
     }
-    catch (err) { if (mine === turn.current) { setResult(null); setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }]) } }
-    finally { if (mine === turn.current) setBusy(false) }
+    catch (err) { setResult(null); setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }]) }
+    finally { setBusy(false) }
   }
-
-  /** A scale or a list was moved by hand. Once all four are set, the answer follows the hand. */
-  function adjust(patch: Need) {
-    const next = { ...need, ...patch }
-    setNeed(next); setAmong([])
-    window.clearTimeout(timer.current)
-    if (!missing(next)) timer.current = window.setTimeout(() => void work(next, true), 350)
-  }
-  const setPeople = (stop: string) => adjust({ users: fromStop(Number(stop)) })
-  const setFeel = (stop: string) => adjust({ feel: FEELS[Number(stop)] })
 
   /** A typed message, or a pressed choice (which says exactly which field it fills). */
   async function say(text: string, pressed?: Need) {
@@ -130,29 +110,9 @@ export function Recommend() {
     <section className="sell">
       <div className="card talk">
         <h2 className="big">{R.title}</h2>
-        <div className="scales">
-          <label className={need.kind ? 'has' : undefined}>{T.slot.kind}
-            <select value={need.kind ?? ''} onChange={e => adjust({ kind: e.target.value })}>
-              <option value="" disabled>{T.needed}</option>
-              {Object.entries(W.kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select></label>
-          <label className={need.model_id ? 'has' : undefined}>{T.slot.model_id}
-            <select value={need.model_id ?? ''} onChange={e => adjust({ model_id: e.target.value })}>
-              <option value="" disabled>{T.needed}</option>
-              {choices.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select></label>
-          {/* A scale that starts where the hand lands does not report a change, so a press counts as well as a drag. */}
-          <label className={need.users === undefined ? undefined : 'has'}>{T.slot.users}
-            <b>{need.users === undefined ? T.needed : need.users.toLocaleString()}</b>
-            <input type="range" min={0} max={100} step={1} value={need.users === undefined ? 0 : toStop(need.users)}
-              onChange={e => setPeople(e.target.value)} onPointerUp={e => setPeople(e.currentTarget.value)} onKeyUp={e => setPeople(e.currentTarget.value)} />
-            <span className="ends"><span>1</span><span>100,000</span></span></label>
-          <label className={need.feel ? 'has' : undefined}>{T.slot.feel}
-            <b>{need.feel ? W.feel[need.feel] : T.needed}</b>
-            <input type="range" min={0} max={2} step={1} value={need.feel ? FEELS.indexOf(need.feel) : 1}
-              onChange={e => setFeel(e.target.value)} onPointerUp={e => setFeel(e.currentTarget.value)} onKeyUp={e => setFeel(e.currentTarget.value)} />
-            <span className="ends">{FEELS.map(f => <span key={f}>{W.feel[f]}</span>)}</span></label>
-        </div>
+        <dl className="filled">
+          {SLOTS.map(s => <div key={s} className={need[s] === undefined ? undefined : 'has'}><dt>{T.slot[s]}</dt><dd>{need[s] === undefined ? T.needed : show(s, need)}</dd></div>)}
+        </dl>
         <div className="log" ref={log} role="log" aria-live="polite">
           {lines.map((l, i) => <p key={i} className={l.from}><span className="who">{l.from === 'us' ? T.us : T.you}</span>{l.text}</p>)}
           {busy && <p className="us"><span className="who">{T.us}</span>{W.loading}</p>}
