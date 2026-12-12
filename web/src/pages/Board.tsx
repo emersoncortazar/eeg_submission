@@ -7,7 +7,8 @@ import { W } from '../words'
 
 const B = W.board
 /** One word for a one-GPU machine; the number free for anything larger. Colour is never the only signal. */
-function cell(c: CapacityCell): [string, string] {
+function cell(c: CapacityCell, via?: string): [string, string] {
+  if (via === 'browser' && c.down < c.owned) return ['taken', W.join.noJobs]
   if (c.down >= c.owned) return ['off', B.off]
   if (c.owned > 1) return [c.free > 0 ? 'free' : 'taken', String(c.free)]
   if (c.free > 0) return ['free', B.free]
@@ -36,9 +37,9 @@ export function Board() {
           <thead><tr><th>Machine</th><th>Chip</th>{periods.map(p => <th key={p} className="n">{when(p, pm)}</th>)}</tr></thead>
           <tbody>{data.rows.map(r => (
             <tr key={r.machine_id ?? r.site + r.chip}>
-              <td>{r.site}</td><td className="muted">{r.chip}</td>
+              <td>{r.site}</td><td className="muted">{r.chip}{r.via === 'browser' && <><br />{W.join.viaBrowser}</>}</td>
               {r.periods.map(c => {
-                const [kind, text] = cell(c)
+                const [kind, text] = cell(c, r.via)
                 return (
                   <td key={c.period}>
                     <button className={'cell ' + kind} aria-label={`${r.site}, ${when(c.period, pm)}: ${text}`}

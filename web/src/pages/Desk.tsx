@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { addPartner, allDeals, dealAction, machines, partners } from '../api'
+import { AddMachine } from '../components/AddMachine'
 import { useStatus } from '../components/Layout'
 import { ago, length, whenLong } from '../format'
 import { useLoad } from '../useLoad'
@@ -107,12 +108,13 @@ export function Desk() {
         </>
       )}
 
+      {tab === 'machines' && <AddMachine />}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
           <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th></tr></thead>
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
-              <td>{m.name}</td><td>{m.chip ?? D.unknown}</td>
+              <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{W.join.viaBrowser}</span></>}</td>
               <td className="n">{m.memory_gb === null ? D.unknown : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
               <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>

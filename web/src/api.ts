@@ -4,7 +4,10 @@ import type {
   Capacity, Deal, DealCreated, DealRequest, Machine, MatchRequest, MatchResult, Partner, Plan, PriceToWin, Status,
 } from './types'
 
-const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
+// Unset in a build means the server that served this page; unset in development means the local server.
+const BASE = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/, '')
+/** The address a machine should be told to join. */
+export const serverAddress = () => BASE || window.location.origin
 export const USE_STUBS = import.meta.env.DEV && import.meta.env.VITE_USE_STUBS === 'true'
 export const USE_LLM = import.meta.env.VITE_USE_LLM === 'true'
 
@@ -23,7 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-type Who = { token?: string; desk?: boolean }
+type Who = { token?: string; desk?: boolean; agent?: string }
 
 async function call<T>(method: string, path: string, stub: string | null, who: Who = {}, body?: unknown): Promise<T> {
   if (USE_STUBS) {
@@ -36,6 +39,7 @@ async function call<T>(method: string, path: string, stub: string | null, who: W
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (who.token) headers['X-Partner-Token'] = who.token
   if (who.desk) headers['X-Desk-Passcode'] = getPasscode()
+  if (who.agent) headers['X-Agent-Token'] = who.agent
   let res: Response
   try {
     res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -66,6 +70,12 @@ export const partners = () => call<{ partners: Partner[] }>('GET', '/partners', 
 export const addPartner = (body: { name: string; kind: string; allocations: { chip: string; max_gpus: number }[] }) =>
   call<{ id: number; link: string }>('POST', '/partners', null, { desk: true }, body)
 export const machines = () => call<{ machines: Machine[] }>('GET', '/machines', 'machines', { desk: true })
+export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', null, { desk: true })
+/** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */
+export const joinMachine = (body: Record<string, unknown>) =>
+  call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, {}, body)
+export const joinBeat = (agent: string) =>
+  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status: 'idle', job_id: null, tokens_per_s: null })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })
 export const priceToWin = () => call<PriceToWin>('GET', '/price-to-win', null, { desk: true })

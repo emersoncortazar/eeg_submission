@@ -110,6 +110,15 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
 .tip { font-size: .82rem; color: var(--muted); min-height: 2.6em; margin: 4px 0 0; }
 
+.join { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+.big-button { font-size: 1.15rem; padding: 12px 28px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0; }
+.facts dt { color: var(--muted); font-size: .85rem; }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.command { background: var(--wash); border-radius: 6px; padding: 10px 12px; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.qr { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.qr img { width: 200px; height: 200px; background: #fff; padding: 8px; border-radius: 8px; }
+.qr > div { flex: 1; min-width: 240px; }
 .empty { text-align: center; padding: 36px 16px; color: var(--muted); margin: 14px 0; }
 .empty button { margin-top: 10px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 4px 0 16px; }

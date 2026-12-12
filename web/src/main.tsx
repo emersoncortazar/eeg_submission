@@ -5,6 +5,7 @@ import { DeskGate, Layout, useStatus } from './components/Layout'
 import { About } from './pages/About'
 import { Board } from './pages/Board'
 import { Desk } from './pages/Desk'
+import { Join } from './pages/Join'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
 import { Plan } from './pages/Plan'
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/plan" element={<Plan />} />
           </Route>
           <Route path="/about" element={<About />} />
+          <Route path="/join" element={<Join />} />
         </Route>
       </Routes>
     </BrowserRouter>
