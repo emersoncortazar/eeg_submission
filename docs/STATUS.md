@@ -23,7 +23,25 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - From the join page, one click downloads a small model into the browser so the laptop can run real jobs with nothing installed. Checked in one browser on Emerson's laptop: download, speed test, a deal approved, "Try it" answered, release.
 - The Desk can load an operator's own spreadsheet (inventory, commitments, arrivals, deals, partners), all or nothing, with each bad row named. Checked with test files only; no real sheet has been loaded.
 - `POST /events` records arrivals, contracts starting and ending, and machines going down or coming back; `GET /events` is the feed. Holds expire on a one-minute timer as well as on read. Checked by tests only; no screen shows the feed yet.
+- **Send a job** (`/jobs`): questions and training runs are sent to the data center, which places each on the right free machine, queues when all are busy, and retries on another machine when one cannot run it. Checked for real: three questions sent, all answered.
 - The Desk starts and stops a built-in training task on any connected machine, a full one or a browser tab. The Board shows it as Training and free again the moment it ends.
+
+- The Board shows what each connected machine is (graphics chip, processor, memory, cores) and how it is doing now: its speed, its progress, and how busy it is. Needs the current agent; an older one shows its name and chip only.
+
+- Joining from a browser is one click: name, "Agree and join", and the laptop joins, gets the model and tests its speed. Nothing is installed.
+
+- Send a job shows every connected machine, its specs, and why it is or is not recommended. A browser laptop trains on its graphics chip.
+
+- If a laptop leaves in the middle of a sent job, the job moves to another laptop. The browser asks before a joined tab is closed.
+
+- A laptop can also join by pasting one short line, which asks for a name and then runs in its own window with the browser closed (no Ollama, no account; run on one Windows laptop, not yet on a real Mac). See `docs/machines.md`.
+
+- **Rent a computer** (`/rent`): say what to run, and the best free laptop is picked, rented for up to 10 minutes, and runs it. Off for visitors unless `OPEN_RENT=1`.
+
+- **Two tabs.** EEG Demo (`/`): rent a computer, the laptops right now, add yours. Lightning AI viewer (`/lightning`): GPU prices and specs, and the operator's fleet, empty until a spreadsheet is loaded. Tin's recommendation goes at its top, at the comment in `web/src/pages/Lightning.tsx`. The Desk, Plan and Send a job are under "Team sign-in".
+- **Fleet** (`/board`): share of GPUs in use, a table by GPU type, and a map with one square for each machine, filled by how much of it is in use. Select one for its detail. Checked with five laptops and with 4,500 test servers. Laptops gone for ten minutes are left out of the counts.
+
+- The Lightning tab's specs and Azure prices are read from public sources with their links. The desk presses "Check prices now". Lightning's own prices are still typed in.
 
 ## What does not work yet
 

@@ -15,6 +15,13 @@ Read these first. Each is something the plan did not settle, or a route that is 
 - **`/machines` rows** carry `jobs` (serve and train jobs still open) and `last_training`.
 - **Heartbeat status** may also be `training`.
 - **A browser tab can serve a model.** After its one-click download and speed test, the join page registers again with `models_available: ["qwen2.5:0.5b"]` and posts its measurements. From then on the machine is offered like any other (`serves: true` on its `/capacity` row), takes `serve`, `try` and `stop` jobs, and answers in the tab. A browser machine with no model is still never offered.
+- **Renting a computer** (`api/agents/rent.py`). `POST /rent` with a job, `{ "kind": "answer", "prompt" }` or `{ "kind": "train", "seconds": 5 to 60 }`, takes the best free computer for it, starts the job, and answers with the rental: `token`, `machine`, `reason`, `ends_at`, `jobs`. `GET /rent/{token}`, `POST /rent/{token}/jobs`, `POST /rent/{token}/return`. Best is the fastest tested one that fits for a question, and a graphics chip first for training. It is held with a placement of kind `rental`. If it leaves or cannot run the job, the rental moves to the next best. It ends after `RENT_MINUTES` (10), or 3 minutes with nothing running. `OPEN_RENT=1` lets anyone rent; otherwise the desk. A renter's prompts are not in `GET /jobs`.
+- **Open for viewing.** With `OPEN_VIEW=1`, `GET /machines`, `/jobs`, `/recommend`, `/capacity` and `/plan` need no passcode, and `/plan` gives visitors one total in place of partner names. Everything that changes something, and partners and deals, still needs it. `GET /status` carries `open_view` and `join_code_needed`. An empty `JOIN_CODE` lets anyone join.
+- **GPU prices and specs** (`api/market/`). `GET /prices` (open) returns `{ "prices": [{ "gpu", "provider", "price_per_hour", "source_url", "read_at", "note"? }], "specs": [{ "gpu", "field": "memory_gb" | "mem_bandwidth_gbps" | "compute_tflops", "value", "source_url", "read_at" }], "last_read" }`. `gpu` is a chip id such as `L40S`; the price is US dollars for one GPU for one hour; Lightning's provider name is `Lightning`. `POST /prices/refresh` (desk) reads again, at most once a minute, and answers the same plus `problems`, one sentence for each source that could not be read. Only read what `data/string_sources.json` lists under `read`.
+- **`GET /recommend?feel=any|relaxed|normal|fast`** (desk) lists every connected machine for a question: `verdict` (`best`, `could`, `busy`, `no`), `reason` in plain words, specs, `live`, `needs_gb`, `free_gb`, tested speed. It sends nothing. The choice is the dispatcher's own `choose()`. `live.runs_on` is `gpu` or `processor`.
+- **A sent job moves when its machine leaves.** If the machine goes quiet, says `leaving`, or registers again in the middle, the job goes back in line for another machine, three tries in all. A task the desk started on one chosen machine does not move.
+- **Sending a job to the data center.** `POST /jobs` (desk) takes `{ "kind": "answer", "prompt", "feel": "any" | "relaxed" | "normal" | "fast", "model_id"?, "copies"? }` or `{ "kind": "train", "seconds", "copies"? }` and answers `{ "job_ids": [...] }`. The dispatcher (`api/agents/dispatch.py`) chooses the machine: for a question, the slowest free machine that has a tested model and is fast enough; for training, a machine that cannot serve first. A job with no free machine has status `waiting` and no machine, and is placed when one frees up. A job one machine cannot run is tried on another, three machines at most. `GET /jobs` (desk) lists recent sent jobs with the machine, the reason it was chosen in plain words, and the result.
+- **A fifth job kind, `answer`:** `{ "id", "kind": "answer", "model_id", "prompt" }`. The machine answers with a model it already has and reports `stopped` with `reply` and `tokens_per_s`.
 - **GET /status** (open) is new. It feeds the "what is connected" line: `{ "machines_connected": 1, "published_chips": 7, "price_list_read": "2026-12-11", "period_minutes": 10, "hold_minutes": 5, "desk_locked": true }`.
 - **A machine that joins through the agent is its own type.** Its chip id is `m<machine id>`, for example `m3`. That id is what goes in `chip` on `POST /deals`, in allocations, and in `chip_id` on measurements. Responses also carry the machine's name for display.
 - **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` is 0 on machines that joined through the agent, and `ceil(BUFFER_PERCENT% of owned) + BUFFER_EXTRA` on any other machine. `fragmented` is always 0 for now.
@@ -155,18 +162,21 @@ The numbers above show the shape of a response only. They are not data and must 
 ```json
 // request
 { "name": "Tin's laptop", "os": "<detected>", "chip": "<detected>", "memory_gb": 0.0,
-  "has_nvidia": false, "models_available": ["<names on the agent's fixed list that are downloaded>"] }
+  "has_nvidia": false, "models_available": ["<names on the agent's fixed list that are downloaded>"],
+  "specs": { "processor": "<detected>", "cores": 0, "graphics": "<detected>", "memory_about_gb": 0 } }   // each one left out if not found
 // response
 { "machine_id": 3, "agent_token": "<random>" }
 ```
 
 **POST /agents/heartbeat** (header `X-Agent-Token`) `{ "status": "idle" | "testing" | "loading" | "running" | "leaving", "job_id": null, "tokens_per_s": null }` returns `{ "ok": true }`. A machine with no heartbeat for 20 seconds is marked down.
+`specs.memory_about_gb` comes only from a browser: a rounded figure with an upper limit. It is shown as an estimate and must not be used to decide what fits; `memory_gb` stays null.
+The heartbeat may also carry `live`, every field optional: `processor_pct`, `memory_pct`, `gpu_pct`, `gpu_memory_pct`, `gpu_temp_c`; while training `steps_per_s` (over about the last second), `seconds_done`, `seconds_total`, `error`; and `model`, the model behind `tokens_per_s`. Unknown fields and impossible values are dropped.
 
 **GET /agents/jobs/next** (agent token) returns `{ "job": null }` or `{ "job": { "id": 7, "kind": "serve" | "try", "model_id": "<from the fixed list>", "prompt": "<only for try>" } }`, or a stop: `{ "job": { "id": <serve job id>, "kind": "stop" } }`.
 
 **POST /agents/jobs/{id}/status** (agent token) `{ "status": "loading" | "running" | "stopped" | "failed", "tokens_per_s": 0.0, "reply": "<only for try>", "note": "" }`.
 
-**GET /machines** (desk) every connected machine: name, chip, memory, up or down, last seen, what it is running, live speed, measurements count, operator price if typed.
+**GET /machines** (desk) every connected machine: name, chip, memory, up or down, last seen, what it is running, live speed, measurements count, operator price if typed. Also `specs`, `live` (empty when the machine is not connected) and `tested`, `{ "<model>": tokens a second }` from its own latest speed test on the short request.
 
 **POST /deals/{id}/try** (partner) `{ "prompt": "<one line>" }` returns `{ "reply": "...", "tokens_per_s": { "value": 0.0, "tag": "measured" } }` once the agent has answered.
 

@@ -18,7 +18,7 @@ DESK = {"X-Desk-Passcode": "test-passcode"}
 @pytest.fixture
 def client():
     con = db.connect()
-    for t in ("machines", "jobs", "commitments", "placements", "partners", "allocations", "deals", "holds",
+    for t in ("machines", "jobs", "rentals", "market", "commitments", "placements", "partners", "allocations", "deals", "holds",
               "profiles", "measurements", "events", "audit"):
         con.execute(f"DELETE FROM {t}")
     con.close()

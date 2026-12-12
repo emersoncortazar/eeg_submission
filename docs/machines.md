@@ -1,5 +1,16 @@
 # Putting your laptop on the board
 
+## The short line (runs on the laptop, outside the browser)
+
+Windows, in PowerShell: `irm https://vitals-eeg.netlify.app/w | iex`
+Mac or Linux, in Terminal: `curl -sL https://vitals-eeg.netlify.app/m | sh`
+
+It says what it does and asks for a name; typing one is the agreement. It then downloads a small Python, llama.cpp's `llama-server` and
+Qwen2.5 0.5B (4-bit), about 550 MB, into one folder, checks each against its published fingerprint, and joins. No account, no Ollama,
+no administrator. It runs in that window only; closing the window, or Ctrl-C, leaves. It asks for a join code only if the server needs one.
+The scripts are `tools/join.ps1` and `tools/join.sh`. The site build puts them at `/w` and `/m` with the server's address filled in.
+Run from an empty folder on one Windows laptop: joined in under a minute and answered correctly. Not yet run on a real Mac.
+
 ## The quick way: a few seconds, nothing installed
 
 Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.

@@ -3,7 +3,7 @@
 // The model is fixed here. The server can only ask this tab to answer with it, never to load anything else.
 export const BROWSER_MODEL = 'qwen2.5:0.5b'           // the name the server knows it by; also on the agent's list
 export const BROWSER_MODEL_NOTE = 'Qwen2.5 0.5B, 4-bit, served in the browser by WebLLM on WebGPU'
-export const DOWNLOAD_MB = 400                        // rough size of the one download
+export const DOWNLOAD_MB = 300                        // rough size of the one download
 
 type Engine = {
   chat: { completions: { create(req: Record<string, unknown>): Promise<{
@@ -35,8 +35,9 @@ export async function loadModel(onProgress: (fraction: number, text: string) => 
   if (engine) return
   const adapter = await gpu()!.requestAdapter()
   const id = adapter?.features.has('shader-f16') ? 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC' : 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC'
-  const { CreateMLCEngine } = await import('@mlc-ai/web-llm')      // loaded only when someone asks for it
-  engine = await CreateMLCEngine(id, { initProgressCallback: r => onProgress(r.progress, r.text) }) as unknown as Engine
+  const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm')      // loaded only when someone asks for it
+  const worker = new Worker(new URL('./modelWorker.ts', import.meta.url), { type: 'module' })
+  engine = await CreateWebWorkerMLCEngine(worker, id, { initProgressCallback: r => onProgress(r.progress, r.text) }) as unknown as Engine
 }
 
 export const isLoaded = () => engine !== null

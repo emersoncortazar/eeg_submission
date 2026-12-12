@@ -26,6 +26,7 @@ BUFFER_PERCENT = float(os.environ.get("BUFFER_PERCENT", "0"))    # 2 for a cloud
 BUFFER_EXTRA = int(os.environ.get("BUFFER_EXTRA", "0"))          # GPUs kept back on top of the percentage
 HEARTBEAT_TIMEOUT_S = 20     # a machine with no heartbeat for this long is down
 ANSWER_MAX_S = 120           # how long a machine is kept for one sent question before it is given up on
+BUSY_PCT = 90               # a processor this full gets no new question
 SEND_MAX_TRIES = 3           # how many machines a sent job is tried on before it is given up
 SEND_MAX_COPIES = 20         # the most jobs one send may create
 TARGET_RELAXED_MS = 100.0    # limits for "how fast must it be", in milliseconds for each token
@@ -44,6 +45,13 @@ CHANCE_APPROVED = 0.7
 
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "vitals.db")
 DESK_PASSCODE = os.environ.get("DESK_PASSCODE", "")
+STRING_API_KEY = os.environ.get("STRING_API_KEY", "")   # reads public pages for the GPU specs; works without one, a few times a day
+PRICES_EVERY_S = 60          # the sources are read at most this often
+OPEN_VIEW = os.environ.get("OPEN_VIEW", "") == "1"   # anyone may look at the Board, Plan and jobs; acting still needs the passcode
+OPEN_RENT = os.environ.get("OPEN_RENT", "") == "1"   # anyone may rent a computer for a few minutes without the passcode
+RENT_MINUTES = int(os.environ.get("RENT_MINUTES", "10"))
+RENT_IDLE_S = 180            # a rented computer with nothing running for this long goes back
+RENT_TRAIN_MAX_S = 60
 JOIN_CODE = os.environ.get("JOIN_CODE", "")      # a machine must present this to join; empty means anyone may
 ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
     "ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]

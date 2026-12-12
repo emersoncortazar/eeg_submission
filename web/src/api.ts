@@ -2,8 +2,7 @@
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
-  PriceToWin, SentJob, Status,
-} from './types'
+  PriceToWin, SentJob, Status, Recommended, Chip, Prices, Rental } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
 const BASE = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/, '')
@@ -50,7 +49,7 @@ async function call<T>(method: string, path: string, stub: string | null, who: W
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     if (data?.code === 'bad_passcode') { sessionStorage.removeItem(PASSCODE_KEY); window.dispatchEvent(new Event('vitals-locked')) }
-    throw new ApiError(data?.error ?? 'Something went wrong on the server.', data?.code, data?.earliest)
+    throw new ApiError(data?.error ?? 'Something went wrong on the server.', data?.code ?? (res.status === 404 ? 'not_found' : undefined), data?.earliest)
   }
   return data as T
 }
@@ -102,8 +101,14 @@ export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', n
 /** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */
 export const joinMachine = (body: Record<string, unknown>) =>
   call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, {}, body)
-export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null) =>
-  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: null })
+export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null,
+  tokensPerS: number | null = null, live: Record<string, unknown> = {}) =>
+  call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: tokensPerS, live })
+/** Sent as the tab closes, so its work moves to another machine at once. If it does not arrive, the server notices within 20 seconds. */
+export const joinLeave = (agent: string) => {
+  void fetch(`${BASE}/agents/heartbeat`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Agent-Token': agent },
+    body: JSON.stringify({ status: 'leaving', job_id: null, tokens_per_s: null }) }).catch(() => {})
+}
 export type AgentJob = { id: number; kind: string; seconds?: number; model_id?: string; prompt?: string }
 export const postMeasurement = (agent: string, row: Record<string, unknown>) =>
   call<{ ok: boolean }>('POST', '/measurements', null, { agent }, row)
@@ -115,6 +120,16 @@ export const startTraining = (machineId: number, seconds: number) =>
 export const stopTraining = (machineId: number) =>
   call<{ ok: boolean }>('POST', `/machines/${machineId}/stop`, null, { desk: true })
 export const sendJobs = (body: Record<string, unknown>) => call<{ job_ids: number[] }>('POST', '/jobs', null, { desk: true }, body)
+export const recommend = (feel: string) => call<{ machines: Recommended[] }>('GET', `/recommend?feel=${feel}`, null, { desk: true })
+export const chips = () => call<{ chips: Chip[] }>('GET', '/chips', null)
+/** Prices and specs read from public pages. Fails with code not_found on a server that cannot read pages yet. */
+export const prices = () => call<Prices>('GET', '/prices', null)
+export const refreshPrices = () => call<Prices>('POST', '/prices/refresh', null, { desk: true })
+/** Rents the best free computer for this job and starts the job on it. */
+export const rentBest = (body: Record<string, unknown>) => call<Rental>('POST', '/rent', null, { desk: true }, body)
+export const getRental = (token: string) => call<Rental>('GET', `/rent/${token}`, null)
+export const rentalJob = (token: string, body: Record<string, unknown>) => call<Rental>('POST', `/rent/${token}/jobs`, null, {}, body)
+export const returnRental = (token: string) => call<Rental>('POST', `/rent/${token}/return`, null)
 export const listJobs = () => call<{ jobs: SentJob[] }>('GET', '/jobs', null, { desk: true })
 export const capacity = (periods = 12) => call<Capacity>('GET', `/capacity?periods=${periods}`, 'capacity', { desk: true })
 export const plan = (periods = 12) => call<Plan>('GET', `/plan?periods=${periods}`, 'plan', { desk: true })

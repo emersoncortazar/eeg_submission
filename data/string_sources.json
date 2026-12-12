@@ -1,0 +1,130 @@
+{
+  "note": "Where prices and specs may be read from. Checked December 12, 2026. Read only what is under 'read'. 'ask_first' needs that company's written yes. Never read 'do_not_read' with a program; a person may look the number up and type it in with its link.",
+  "read": [
+    {
+      "provider": "Microsoft Azure",
+      "kind": "prices",
+      "how": "official public feed, no key, no String needed",
+      "url": "https://prices.azure.com/api/retail/prices",
+      "filter": "armRegionName eq '<region>' and armSkuName eq '<sku>' and priceType eq 'Consumption'",
+      "skip": "rows with Windows in productName, or Spot or Low in skuName",
+      "source_url": "https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/",
+      "skus": [
+        {
+          "gpu": "T4",
+          "sku": "Standard_NC4as_T4_v3",
+          "region": "eastus",
+          "gpus": 1
+        },
+        {
+          "gpu": "A100",
+          "sku": "Standard_NC24ads_A100_v4",
+          "region": "eastus",
+          "gpus": 1,
+          "note": "80 GB version"
+        },
+        {
+          "gpu": "H100",
+          "sku": "Standard_NC40ads_H100_v5",
+          "region": "eastus",
+          "gpus": 1,
+          "note": "94 GB version"
+        },
+        {
+          "gpu": "H200",
+          "sku": "Standard_ND96isr_H200_v5",
+          "region": "eastus2",
+          "gpus": 8,
+          "note": "one eighth of an 8-GPU server"
+        }
+      ]
+    },
+    {
+      "provider": "Wikipedia",
+      "kind": "specs",
+      "how": "through String. Text is CC BY-SA: credit it and link the page.",
+      "url": "https://en.wikipedia.org/wiki/List_of_Nvidia_graphics_processing_units",
+      "anchor": "#Tesla",
+      "columns": {
+        "memory_gb": "Size (GB)",
+        "mem_bandwidth_gbps": "Bandwidth (GB/s)",
+        "compute_tflops": "Half precision Tensor Core"
+      },
+      "gpus": [
+        {
+          "gpu": "T4",
+          "row": "T4 GPU"
+        },
+        {
+          "gpu": "L4",
+          "row": "L4 GPU"
+        },
+        {
+          "gpu": "L40S",
+          "row": "L40S GPU"
+        },
+        {
+          "gpu": "A100",
+          "row": "A100 GPU accelerator (PCIe",
+          "note": "PCIe version"
+        },
+        {
+          "gpu": "H100",
+          "row": "H100 GPU accelerator (SXM",
+          "note": "SXM version"
+        },
+        {
+          "gpu": "H200",
+          "row": "H200 GPU accelerator (SXM",
+          "note": "SXM version",
+          "skip": {
+            "mem_bandwidth_gbps": "The page says 3,360. NVIDIA's own figure is believed to be 4,800. Look it up by hand."
+          }
+        },
+        {
+          "gpu": "B200",
+          "row": "B200 GPU",
+          "skip": {
+            "compute_tflops": "The page's figure matches one of the chip's two halves, so it looks too low. Look it up by hand."
+          }
+        }
+      ],
+      "not_here": {
+        "RTXPRO6000": "The page lists only the desktop versions, not the server one."
+      }
+    }
+  ],
+  "ask_first": [
+    {
+      "provider": "Lightning",
+      "kind": "prices",
+      "url": "https://lightning.ai/pricing",
+      "why": "Their terms (section 2.5) forbid scraping or crawling. Ask Monica. Until then, type the prices in by hand.",
+      "terms": "https://lightning.ai/legal/terms-and-conditions"
+    },
+    {
+      "provider": "Lambda",
+      "kind": "prices",
+      "url": "https://lambda.com/pricing",
+      "why": "No such clause in the website terms we could read, but other sections limit competitive monitoring.",
+      "terms": "https://lambda.com/legal/terms-of-service"
+    }
+  ],
+  "do_not_read": [
+    {
+      "provider": "RunPod",
+      "why": "Terms, section 6, forbid reaching the site through automated means.",
+      "terms": "https://www.runpod.io/legal/terms-of-service"
+    },
+    {
+      "provider": "CoreWeave",
+      "why": "Acceptable use policy forbids harvesting or scraping their services' content.",
+      "terms": "https://docs.coreweave.com/policies/terms-of-service/acceptable-use-policy"
+    },
+    {
+      "provider": "NVIDIA",
+      "why": "Terms appear to forbid bots and scrapers (section 3.2; our reading of it was not complete).",
+      "terms": "https://www.nvidia.com/en-us/about-nvidia/terms-of-service/"
+    }
+  ]
+}

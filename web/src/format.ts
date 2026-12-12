@@ -25,3 +25,9 @@ export function ago(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
   return s < 60 ? `${s} seconds ago` : `${Math.round(s / 60)} minutes ago`
 }
+/** Only the chip's own name from what a browser reports, such as "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)". */
+export function chipName(reported: string | null | undefined): string | undefined {
+  if (!reported) return undefined
+  const inside = /^ANGLE \((.*)\)$/.exec(reported)?.[1].split(', ')[1]
+  return (inside ?? reported).replace(/^ANGLE Metal Renderer: /, '').replace(/ \(0x[0-9A-Fa-f]+\)/, '').replace(/ Direct3D.*$/, '').trim() || reported
+}
