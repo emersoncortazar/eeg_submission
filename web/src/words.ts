@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Board', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
+  nav: { rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Fleet', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -82,11 +82,11 @@ export const W = {
     conflict: 'This customer is already registered. The desk will contact you.',
   },
   board: {
-    title: 'What is free',
-    hint: 'Each machine, period by period. Select a cell for the detail.',
-    free: 'Free', held: 'On hold', taken: 'Taken', off: 'Off', training: 'Working', trainOnly: 'Free to train',
-    updated: 'Updated',
-    parts: { owned: 'GPUs', sold: 'Taken by approved deals', held: 'On hold', task: 'Running a task', down: 'Off', buffer: 'Kept in reserve', free: 'Free', fragmented: 'Free but hard to use' } as Record<string, string>,
+    title: 'Fleet', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
+    states: { use: 'In use', held: 'On hold', free: 'Free', off: 'Offline' } as Record<string, string>,
+    byType: 'By GPU type', type: 'GPU type', map: 'Every machine', show: 'State', allTypes: 'All GPU types', anyState: 'Any state',
+    machine: 'machine', machines: 'machines', noneMatch: 'No machine matches.',
+    leftOne: 'laptop joined earlier and has left.', leftMany: 'laptops joined earlier and have left.',
   },
   now: {
     title: 'How each machine is doing', hint: 'Each machine reports what it is once, and how it is doing every 5 seconds.',

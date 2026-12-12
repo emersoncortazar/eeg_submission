@@ -37,6 +37,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - **Rent a computer** (`/rent`): say what to run, and the best free laptop is picked, rented for up to 10 minutes, and runs it. Off for visitors unless `OPEN_RENT=1`.
 
+- **Fleet** (`/board`): share of GPUs in use, a table by GPU type, and a map with one square for each machine, filled by how much of it is in use. Select one for its detail. Checked with five laptops and with 4,500 test servers. Laptops gone for ten minutes are left out of the counts.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |

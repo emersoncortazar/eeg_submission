@@ -1,8 +1,6 @@
-// What each connected machine is, what it is doing, and how well, from its own heartbeats.
-import { machines } from '../api'
+// What one connected machine is, what it is doing, and how well, from its own heartbeats. Opened from the Board.
 import { chipName } from '../format'
 import type { Machine } from '../types'
-import { useLoad } from '../useLoad'
 import { W } from '../words'
 
 const N = W.now
@@ -13,7 +11,7 @@ function Meter({ label, pct }: { label: string; pct?: number }) {
   return <label className="meter"><span>{label}<b>{Math.round(pct)}%</b></span><progress value={pct} max={100} /></label>
 }
 
-function Card({ m }: { m: Machine }) {
+export function MachineCard({ m }: { m: Machine }) {
   const live = m.live ?? {}, specs = m.specs ?? {}, job = m.jobs?.[0]
   const training = m.running === 'training'
   const lastOnGpu = m.last_training?.note?.includes('on the graphics chip') ?? false
@@ -58,19 +56,5 @@ function Card({ m }: { m: Machine }) {
       {live.processor_pct === undefined && live.memory_pct === undefined && <p className="muted">{m.via === 'browser' ? N.noLoad : N.oldAgent}</p>}
       <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? N.unknown}</dd></div>)}</dl>
     </section>
-  )
-}
-
-export function MachinesNow() {
-  const { data, error } = useLoad(machines, [], 3000)
-  const up = data?.machines.filter(m => m.up && m.via !== 'import') ?? []
-  return (
-    <>
-      <h2>{N.title}</h2>
-      <p className="muted">{N.hint}</p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {data && up.length === 0 && <p className="card empty">{N.none}</p>}
-      <div className="machines">{up.map(m => <Card key={m.id} m={m} />)}</div>
-    </>
   )
 }
