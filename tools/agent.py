@@ -27,6 +27,7 @@ import os
 import platform
 import random
 import re
+import secrets
 import signal
 import statistics
 import subprocess
@@ -327,17 +328,43 @@ class Llama:
     def __init__(self, program, model_file, model, port=11435):
         self.program, self.file, self.model, self.port = program, model_file, model, port
         self.address, self.log, self.process = f"http://127.0.0.1:{port}", model_file + ".log", None
+        self.key = secrets.token_urlsafe(24)     # without it, any web page open on this laptop could use the model
+        self.where = None                        # "gpu" or "processor", once one of them has answered correctly
 
     def downloaded(self):
         ready = self.model in MODELS and os.path.isfile(self.program) and os.path.isfile(self.file)
         return {self.model: os.path.getsize(self.file)} if ready else {}
 
+    def has_gpu(self):
+        """True when the program lists a graphics chip it can use."""
+        try:
+            out = subprocess.run([self.program, "--list-devices"], capture_output=True, text=True, timeout=60, errors="replace")
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return bool(re.search(r"^\s*(Vulkan|MTL|Metal|CUDA|ROCm|SYCL)\w*:", out.stdout + out.stderr, re.M))
+
     def load(self, model):
+        """Starts the model on the graphics chip, and keeps it there only if it answers a known question correctly.
+        Some graphics drivers run a model fast and wrong. Then it starts again on the processor."""
         if self.process and self.process.poll() is None:
             return
+        tries = [self.where] if self.where else (["gpu"] if self.has_gpu() else []) + ["processor"]
+        for where in tries:
+            try:
+                self.start(where)
+                if "paris" in self.ask("What is the capital of France? Answer in one word.", 12)["response"].lower():
+                    self.where = where
+                    return
+            except (OSError, ValueError, KeyError):
+                pass
+            self.close()
+        raise OSError("the model did not answer correctly on this laptop; see " + self.log)
+
+    def start(self, where):
         with open(self.log, "wb") as log:
             self.process = subprocess.Popen([self.program, "-m", self.file, "--host", "127.0.0.1", "--port", str(self.port),
-                                             "-ngl", "99", "-c", "4096"], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+                                             "-c", "4096", "--api-key", self.key] + (["-ngl", "99"] if where == "gpu" else ["--device", "none"]),
+                                            stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         for _ in range(240):
             if self.process.poll() is not None:
                 raise OSError("the model program stopped; see " + self.log)
@@ -346,12 +373,10 @@ class Llama:
                 return
             except (OSError, ValueError):       # 503 while the model is still loading
                 time.sleep(0.5)
-        self.close()
         raise OSError("the model took too long to load")
 
-    def generate(self, model, prompt, max_tokens):
-        self.load(model)
-        got = http("POST", self.address + "/v1/chat/completions", timeout=600, body={
+    def ask(self, prompt, max_tokens):
+        got = http("POST", self.address + "/v1/chat/completions", timeout=600, headers={"Authorization": "Bearer " + self.key}, body={
             "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "cache_prompt": False})
         t = got.get("timings") or {}
         read_ms, write_ms = t.get("prompt_ms") or 0, t.get("predicted_ms") or 0
@@ -359,14 +384,12 @@ class Llama:
                 "prompt_eval_count": t.get("prompt_n") or 0, "prompt_eval_duration": read_ms * 1e6,
                 "eval_count": t.get("predicted_n") or 0, "eval_duration": write_ms * 1e6, "total_duration": (read_ms + write_ms) * 1e6}
 
+    def generate(self, model, prompt, max_tokens):
+        self.load(model)
+        return self.ask(prompt, max_tokens)
+
     def runs_on(self, model):
-        """From the program's own log: how many of the model's layers it put on the GPU. None if it does not say."""
-        try:
-            with open(self.log, encoding="utf-8", errors="replace") as f:
-                said = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", f.read())
-        except OSError:
-            return None
-        return None if not said else "gpu" if int(said[-1][0]) * 2 >= int(said[-1][1]) > 0 else "processor"
+        return self.where
 
     def unload(self, model):
         pass                     # small, and slow to start again, so it stays loaded until the agent leaves

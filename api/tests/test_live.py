@@ -130,6 +130,18 @@ def test_llama_answers_in_the_same_shape_as_ollama(monkeypatch, tmp_path):
     reply = llama.generate("qwen2.5:0.5b", "q", 20)
     s = agent_mod.speed(reply)
     assert reply["response"] == "hi" and s["tokens_per_s"] == pytest.approx(50) and s["first_token_s"] == pytest.approx(0.1)
-    for said, where in (("load_tensors: offloaded 25/25 layers to GPU", "gpu"), ("offloaded 0/25 layers to GPU", "processor"), ("", None)):
-        (tmp_path / "m.gguf.log").write_text(said)
-        assert llama.runs_on("qwen2.5:0.5b") == where
+
+
+@pytest.mark.parametrize("gpu, right, ends_on", [(True, {"gpu", "processor"}, "gpu"), (True, {"processor"}, "processor"),
+                                                 (False, {"processor"}, "processor"), (True, set(), None)])
+def test_a_graphics_chip_that_answers_wrong_is_not_used(monkeypatch, gpu, right, ends_on):
+    llama, now = agent_mod.Llama("p", "f", "qwen2.5:0.5b"), []
+    monkeypatch.setattr(llama, "has_gpu", lambda: gpu)
+    monkeypatch.setattr(llama, "start", now.append)
+    monkeypatch.setattr(llama, "ask", lambda *_: {"response": "Paris." if now[-1] in right else "sw.sw gem"})
+    if ends_on is None:
+        with pytest.raises(OSError):
+            llama.load("qwen2.5:0.5b")
+    else:
+        llama.load("qwen2.5:0.5b")
+    assert llama.runs_on("qwen2.5:0.5b") == ends_on

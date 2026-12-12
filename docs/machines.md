@@ -9,7 +9,7 @@ It says what it does and asks for a name; typing one is the agreement. It then d
 Qwen2.5 0.5B (4-bit), about 550 MB, into one folder, checks each against its published fingerprint, and joins. No account, no Ollama,
 no administrator. It runs in that window only; closing the window, or Ctrl-C, leaves. It asks for a join code only if the server needs one.
 The scripts are `tools/join.ps1` and `tools/join.sh`. The site build puts them at `/w` and `/m` with the server's address filled in.
-Until someone has run it on a real laptop from nothing, treat it as untested.
+Run from an empty folder on one Windows laptop: joined in under a minute and answered correctly. Not yet run on a real Mac.
 
 ## The quick way: a few seconds, nothing installed
 
