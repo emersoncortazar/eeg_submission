@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Fleet', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
+  nav: { demo: 'EEG Demo', lightning: 'Lightning AI viewer', team: 'Team screens', rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Fleet', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -82,7 +82,8 @@ export const W = {
     conflict: 'This customer is already registered. The desk will contact you.',
   },
   board: {
-    title: 'Fleet', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
+    title: 'Fleet', titles: { joined: 'The machines right now', operator: 'Lightning\'s fleet' },
+    noOperator: 'No Lightning inventory is loaded. We do not have their numbers, so this stays empty until they load a spreadsheet.', allLeft: 'No laptop is connected right now. Add yours below.', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
     states: { use: 'In use', held: 'On hold', free: 'Free', off: 'Offline' } as Record<string, string>,
     byType: 'By GPU type', type: 'GPU type', map: 'Every machine', show: 'State', allTypes: 'All GPU types', anyState: 'Any state',
     machine: 'machine', machines: 'machines', noneMatch: 'No machine matches.',
@@ -184,22 +185,16 @@ export const W = {
       'Close the window to stop. It never starts by itself. Delete the folder to remove everything.',
     ],
   },
+  lightning: {
+    title: 'Lightning AI viewer', lead: 'For the people who sell GPUs: what each one costs, what it can do, and how much of the fleet is free.',
+    load: 'Load a fleet from a spreadsheet', note: 'A hackathon project by Emerson, Tin and Sacha. Not made or endorsed by Lightning AI.',
+  },
   home: {
-    rent: 'Rent a computer', seeBoard: 'See the machines', seeJobs: 'See the jobs',
-    title: 'Vitals',
-    lead: 'A live board of real machines. A partner registers a deal, the machine is held for them, and when the desk approves, the job runs on it for real. Right now the machines are laptops in this room.',
-    oneOn: 'machine on the board right now', manyOn: 'machines on the board right now',
+    title: 'EEG Demo', lead: 'A small data center made of laptops in this room. Say what you want to run, and the best free one does it for real.',
     joinTitle: 'Or use only your browser',
     joinWhat: 'One click. Nothing to install. It downloads a small AI model into this browser (about 300 MB, once), then your laptop answers questions and runs short training tasks that our team and visitors to this site send. Close the tab to stop.',
     code: 'Join code', go: 'Agree and join',
     codeHint: 'The join code is on the screen at our table. Ask anyone on the team.',
-    howTitle: 'What happens',
-    how: [
-      'Your laptop appears on the board with the graphics chip your browser reports.',
-      'Close the tab and it leaves within 20 seconds. That is the whole exit.',
-      'It tests its own speed, and can then be chosen for a job.',
-    ],
-    honest: 'Nothing here is made up. Every machine on the board is a real one that joined, and every number says where it came from.',
     safeTitle: 'What it can see and do',
     safe: [
       'From a browser: your graphics chip, operating system, number of processor cores, rough memory and measured speed. Nothing else.',

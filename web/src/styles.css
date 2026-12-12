@@ -212,3 +212,13 @@ a.button { display: inline-block; text-decoration: none; border-radius: 8px; pad
 .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 100vw); background: var(--bg); border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgb(0 0 0 / .14); padding: 14px; overflow-y: auto; z-index: 15; display: flex; flex-direction: column; gap: 10px; }
 .drawer .right { align-self: flex-end; }
 .lead-stat .usebar { flex: none; width: 100%; }
+
+/* Two tabs: EEG Demo and Lightning AI viewer */
+.tabpage { display: grid; gap: 26px; } .tabpage > * { min-width: 0; }
+.tabpage .lead { margin: 0; max-width: 70ch; }
+h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
+.two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: start; }
+.two .card { margin: 0; }
+.teamnav { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.teamnav a { color: var(--muted); text-decoration: none; } .teamnav a.active { color: var(--ink); font-weight: 600; }
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; display: flex; gap: 18px; font-size: .9rem; } .foot a { color: var(--muted); }

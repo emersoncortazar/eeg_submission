@@ -31,7 +31,8 @@ function Bar({ use, held, total, label }: { use: number; held: number; total: nu
   )
 }
 
-export function Board() {
+/** whose: the laptops that joined here, the operator's own fleet from their spreadsheet, or both on the old address. */
+export function Board({ whose = 'all' }: { whose?: 'all' | 'joined' | 'operator' }) {
   const cap = useLoad(() => capacity(7), [], 5000)
   const fleet = useLoad(machines, [], 3000)
   const [now, setNow] = useState(Date.now())
@@ -48,6 +49,7 @@ export function Board() {
     for (const r of cap.data?.rows ?? []) {
       const m = byId.get(r.machine_id ?? -1), c = r.periods[0], last = r.periods[r.periods.length - 1]
       if (!c || !c.owned) continue
+      if (whose !== 'all' && (m?.via === 'import') !== (whose === 'operator')) continue
       if (c.down && m?.last_seen && m.via !== 'import' && Date.now() - new Date(m.last_seen).getTime() > LEFT_AFTER_MS) { left++; continue }
       const use = c.down ? 0 : c.sold + (c.task ?? 0), held = c.down ? 0 : c.held + c.buffer, off = c.down
       const free = Math.max(0, c.owned - use - held - off)
@@ -56,7 +58,7 @@ export function Board() {
       units.push({ id: r.machine_id ?? 0, name: (m?.via === 'import' ? m.name : null) ?? r.site, type: typeName(m, r.chip), gpus: c.owned, use, held, free, off, later: last?.free ?? 0, state, doing, m })
     }
     return { units, left }
-  }, [cap.data, fleet.data])
+  }, [cap.data, fleet.data, whose])
 
   const pools = useMemo(() => {
     const out = new Map<string, Unit[]>()
@@ -70,12 +72,12 @@ export function Board() {
   const sel = units.find(u => u.id === picked)
   const error = cap.error ?? fleet.error
 
-  if (!cap.data) return <><h1>{B.title}</h1>{error ? <p className="error" role="alert">{error}</p> : <p className="muted">{W.loading}</p>}</>
+  if (!cap.data || !fleet.data) return <><h2>{B.title}</h2>{error ? <p className="error" role="alert">{error}</p> : <p className="muted">{W.loading}</p>}</>
   return (
     <div className="fleet">
-      <div className="row"><h1>{B.title}</h1>{cap.at && <span className="muted right" role="status">{B.updated} {ago(now - cap.at)}</span>}</div>
+      <div className="row">{whose === 'all' ? <h1>{B.title}</h1> : <h2 className="big">{B.titles[whose]}</h2>}{cap.at && <span className="muted right" role="status">{B.updated} {ago(now - cap.at)}</span>}</div>
       {error && <p className="error" role="alert">{error}</p>}
-      {units.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
+      {units.length === 0 ? <p className="card empty">{whose === 'operator' ? B.noOperator : left ? B.allLeft : W.empty.machines}</p> : (
         <>
           <div className="stats">
             <div className="card lead-stat"><span className="muted">{B.inUse}</span><b>{pct(all.use, on)}%</b>
@@ -87,7 +89,7 @@ export function Board() {
             ))}
           </div>
 
-          <h2>{B.byType}</h2>
+          <h3>{B.byType}</h3>
           <div className="scroll"><table className="pools">
             <thead><tr><th>{B.type}</th><th className="wide">{B.inUse}</th><th className="n">{B.total}</th><th className="n">{B.states.use}</th><th className="n">{B.states.held}</th>
               <th className="n">{B.states.free}</th><th className="n">{B.later}</th><th className="n">{B.states.off}</th></tr></thead>
@@ -99,7 +101,7 @@ export function Board() {
             ))}</tbody>
           </table></div>
 
-          <h2>{B.map}</h2>
+          <h3>{B.map}</h3>
           <div className="row mapbar">
             <select aria-label={B.type} value={type} onChange={e => setType(e.target.value)}><option value="">{B.allTypes}</option>{pools.map(p => <option key={p.name}>{p.name}</option>)}</select>
             <select aria-label={B.show} value={only} onChange={e => setOnly(e.target.value as State | '')}><option value="">{B.anyState}</option>{STATES.map(s => <option key={s} value={s}>{B.states[s]}</option>)}</select>
@@ -107,7 +109,7 @@ export function Board() {
           </div>
           {shown.filter(p => p.us.length).map(p => (
             <section key={p.name} className="pool">
-              <h3>{p.name} <span className="muted">{whole(p.us.length)} {p.us.length === 1 ? B.machine : B.machines}</span></h3>
+              <h4>{p.name} <span className="muted">{whole(p.us.length)} {p.us.length === 1 ? B.machine : B.machines}</span></h4>
               <div className={`map ${size}`} onMouseLeave={() => setTip(null)}>{p.us.map(u => (
                 <button key={u.id} className={`unit ${u.state}${picked === u.id ? ' picked' : ''}`} aria-label={`${u.name}: ${u.doing}, ${u.use} ${B.of} ${u.gpus} ${B.gpus} ${B.states.use}`}
                   style={u.gpus > 1 && u.state !== 'off' ? { '--to-use': `${100 * u.use / u.gpus}%`, '--to-held': `${100 * (u.use + u.held) / u.gpus}%` } as CSSProperties : undefined}

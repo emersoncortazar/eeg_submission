@@ -8,6 +8,7 @@ import { Desk } from './pages/Desk'
 import { Home } from './pages/Home'
 import { Jobs } from './pages/Jobs'
 import { Join } from './pages/Join'
+import { Lightning } from './pages/Lightning'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
 import { Plan } from './pages/Plan'
@@ -42,6 +43,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/plan" element={<Plan />} />
           </Route>
+          <Route path="/lightning" element={<Lightning />} />
           <Route path="/prices" element={<Prices />} />
           <Route path="/rent" element={<RentGate><Rent /></RentGate>} />
           <Route path="/about" element={<About />} />
