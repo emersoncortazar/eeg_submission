@@ -13,6 +13,7 @@ from .options import build_options
 from .pricing import prices
 from .throughput import max_throughput
 from .traffic import make_slices
+from .why import cheaper_ruled_out
 
 CATALOG = json.loads(DATA.with_name("chips.json").read_text())
 NOTE = "Availability not connected. This is sizing and list price only."
@@ -69,7 +70,7 @@ def list_match(body):
         details = [f"{n} x {k} at ${rates[k]:.2f} per GPU-hour" for k, n in counts.items()]
         options.append(dict(label=label, gpus=gpus, model_id=w.model_id, available=None,
                             free_from=None, ms_per_token=None, rests_on=NOTE, working=details,
-                            reason=reasons[label], **cost))
+                            reason=" ".join(filter(None, (reasons[label], cheaper_ruled_out(w, spec, chips, counts) if label == "Recommended" else ""))), **cost))
     if not options:
         raise Fail(409, "The cheapest plan exceeds the monthly budget.", "over_budget")
     return dict(form=asdict(w), memory=memory, options=options, questions=[], by_habit=None,

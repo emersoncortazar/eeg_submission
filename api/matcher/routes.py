@@ -5,17 +5,26 @@ from .. import db
 from ..common import Fail, desk, iso, not_built, now, partner
 
 router = APIRouter()
+READY = True      # the Lightning tab shows its recommendation screen
+
+
+@router.get("/models")
+def models():
+    """The models a recommendation can be asked for, smallest first. Their facts are in data/models.json with sources."""
+    from .live import MODELS
+    return {"models": [{k: m[k] for k in ("id", "name", "params_billion", "source_url")}
+                       for m in sorted(MODELS.values(), key=lambda m: m["params_billion"])]}
 
 
 @router.post("/match")
-def match(body: dict, who: dict = Depends(partner)):
+def match(body: dict, x_partner_token: str | None = Header(None)):
     if body.get("fleet", "ours") not in ("ours", "lightning_list"):
         raise Fail(400, "Choose our machines or Lightning's price list.", "bad_fleet")
     if body.get("fleet") == "lightning_list":
         from .lightning import list_match
         return list_match(body)
     from .live import live_match
-    return live_match(body, who)
+    return live_match(body, partner(x_partner_token))      # our machines are offered only within a partner's allocation
 
 
 @router.get("/chips")

@@ -6,7 +6,7 @@ export type Fleet = 'ours' | 'lightning_list'
 export type Status = {
   machines_connected: number; published_chips: number; price_list_read: string | null
   period_minutes: number; hold_minutes: number; desk_locked: boolean
-  open_view?: boolean; open_rent?: boolean; join_code_needed?: boolean
+  open_view?: boolean; open_rent?: boolean; recommend_ready?: boolean; join_code_needed?: boolean
 }
 export type Workload = {
   kind: string; model_id: string; bits: number; users_at_peak: number

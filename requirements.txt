@@ -2,6 +2,7 @@ fastapi
 uvicorn
 python-multipart
 openpyxl
-pulp
+pulp==3.3.2        # the matcher uses names that 4 removed
+cbcbox==2.929      # the solver it calls
 pytest
 httpx
