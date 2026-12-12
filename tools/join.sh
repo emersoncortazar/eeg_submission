@@ -45,6 +45,10 @@ main() {
   echo "It stays awake while this window is open. Close the window to stop."
   echo
   ask "To agree and join, type a name for this laptop (or close this window):"; name="$answer"
+  # Pasting the join line a second time lands here. A command is not a name: ask again.
+  while printf "%s" "$name" | grep -qiE "curl |https?://|\||irm |iex"; do
+    ask "That looks like the command, not a name. Type a name, for example Maya's laptop:"; name="$answer"
+  done
   [ -n "$name" ] || { echo "No name, so nothing was downloaded."; exit 0; }
 
   mkdir -p "$dir/llama" || stop "Could not make $dir."

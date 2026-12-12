@@ -46,6 +46,10 @@
     Write-Host 'It stays awake while this window is open. Close the window to stop.'
     Write-Host ''
     $name = "$(Read-Host 'To agree and join, type a name for this laptop (or close this window)')".Trim() -replace '"', ''
+    # Pasting the join line a second time lands here. A command is not a name: ask again.
+    while ($name -match 'curl |https?://|\||irm |iex') {
+      $name = "$(Read-Host "That looks like the command, not a name. Type a name, for example Maya's laptop")".Trim() -replace '"', ''
+    }
     if (-not $name) { Write-Host 'No name, so nothing was downloaded.'; return }
 
     New-Item -ItemType Directory -Force $dir | Out-Null

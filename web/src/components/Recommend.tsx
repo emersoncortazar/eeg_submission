@@ -11,7 +11,8 @@ import type { MatchResult, Option } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
 import { useStatus } from './Layout'
-import { toWorkload } from '../workload'
+import { PRESETS, toWorkload } from '../workload'
+import type { Details } from '../workload'
 
 const R = W.sell, M = W.match, T = W.sell.talk
 
@@ -28,12 +29,24 @@ function Math_({ lines }: { lines: string[] }) {
 type Line = { from: 'us' | 'them'; text: string }
 const FIRST: Line[] = [{ from: 'us', text: `${T.hello} ${T.ask.kind}` }]
 const PEOPLE = [10, 50, 200, 1000]
+const FEELS = ['relaxed', 'normal', 'fast']
+// The people scale runs from 1 to 100,000 in even steps of size, not of count: stop 0 is 1, stop 40 is 100, stop 100 is 100,000.
+const fromStop = (stop: number) => { const n = 10 ** (stop / 20), unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / unit) * unit) }
+const toStop = (people: number) => Math.min(100, Math.max(0, Math.round(20 * Math.log10(people))))
+// The stops of the detail scales, in tokens. On screen they are words: a token is about three quarters of a word.
+const READS = [100, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000]
+const WRITES = [50, 100, 150, 250, 300, 500, 1000, 2000]
+const REMEMBERS = [4000, 8000, 16000, 32000, 64000, 128000]
+const STORED = ['auto', '16', '8', '4']
+const nearest = (stops: number[], v: number) => stops.reduce((best, x, i) => Math.abs(x - v) < Math.abs(stops[best] - v) ? i : best, 0)
+const inWords = (tokens: number) => { const w = tokens * 0.75, unit = 10 ** Math.max(0, Math.floor(Math.log10(w)) - 1); return (Math.round(w / unit) * unit).toLocaleString() }
 
 export function Recommend() {
   const [need, setNeed] = useState<Need>({})
   const [lines, setLines] = useState<Line[]>(FIRST)
   const [draft, setDraft] = useState('')
   const [among, setAmong] = useState<string[]>([])     // after just "llama": the models it could be
+  const [details, setDetails] = useState<Details>({})   // only what the seller moved away from typical
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<MatchResult | null>(null)
   const known = useLoad(listModels, [])
@@ -52,20 +65,41 @@ export function Recommend() {
     return inSentence ? `${W.feel[n.feel!].toLowerCase()} ${T.answers}` : W.feel[n.feel!]
   }
 
-  async function work(n: Need) {
+  // A slider is dragged through many values; only the last answer may land on the screen.
+  const turn = useRef(0), timer = useRef<number | undefined>(undefined)
+
+  async function work(n: Need, d: Details = details, quiet = false) {
+    const mine = ++turn.current
     setBusy(true)
     const ask = (bits: number) => {
-      const form = toWorkload({ kind: n.kind!, model_id: n.model_id!, users: n.users!, feel: n.feel!, budget: '', periods: 4 }, bits)
+      const form = toWorkload({ kind: n.kind!, model_id: n.model_id!, users: n.users!, feel: n.feel!, budget: '', periods: 4 }, bits, d)
       return match('', { fleet: 'lightning_list', form, start: form.start, periods: form.periods })
     }
     try {
       // A model too big for one GPU at full size may still fit stored in half the space. The answer then says so.
-      setResult(await ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err }))
-      setLines(l => [...l, { from: 'us', text: T.done }])
+      // The seller may fix how the model is stored. Otherwise full size, then half size when it does not fit.
+      const got = await (d.bits ? ask(d.bits) : ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err }))
+      if (mine !== turn.current) return
+      setResult(got)
+      if (!quiet) setLines(l => [...l, { from: 'us', text: T.done }])
     }
-    catch (err) { setResult(null); setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }]) }
-    finally { setBusy(false) }
+    catch (err) { if (mine === turn.current) { setResult(null); setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }]) } }
+    finally { if (mine === turn.current) setBusy(false) }
   }
+
+  /** A scale or a list was moved by hand. Once the four main ones are set, the answer follows the hand. */
+  function adjust(patch: Need, dPatch: Details = {}) {
+    const next = { ...need, ...patch }, d = { ...details, ...dPatch }
+    setNeed(next); setDetails(d); setAmong([])
+    window.clearTimeout(timer.current)
+    if (!missing(next)) timer.current = window.setTimeout(() => void work(next, d, true), 350)
+  }
+  const setPeople = (stop: string) => adjust({ users: fromStop(Number(stop)) })
+  const setFeel = (stop: string) => adjust({ feel: FEELS[Number(stop)] })
+  const typical = need.kind ? PRESETS[need.kind] : null
+  const reads = details.input ?? typical?.input ?? 1000, writes = details.output ?? typical?.output ?? 250
+  const remembers = Math.max(details.context ?? 4000, reads + writes)
+  const touched = Object.values(details).some(v => v !== undefined)
 
   /** A typed message, or a pressed choice (which says exactly which field it fills). */
   async function say(text: string, pressed?: Need) {
@@ -98,10 +132,10 @@ export function Recommend() {
     const understood = `${T.got} ${fresh.map(s => show(s, next, true)).join(', ')}.`
     setNeed(next)
     setLines(l => [...l, { from: 'us', text: `${note ? `${note} ` : ''}${understood} ${still ? q(still) : T.working}` }])
-    if (!still) void work(next)
+    if (!still) void work(next, details)
   }
   const send = (e: FormEvent) => { e.preventDefault(); void say(draft) }
-  const again = () => { setNeed({}); setAmong([]); setLines(FIRST); setResult(null); setDraft('') }
+  const again = () => { setNeed({}); setDetails({}); setAmong([]); setLines(FIRST); setResult(null); setDraft('') }
 
   const best = result?.options.find(o => o.available !== false), rest = result?.options.filter(o => o !== best && gpus(o.gpus) !== (best && gpus(best.gpus))) ?? []
   const saving = result?.by_habit && best?.per_month != null ? result.by_habit.per_month - best.per_month : 0
@@ -110,9 +144,60 @@ export function Recommend() {
     <section className="sell">
       <div className="card talk">
         <h2 className="big">{R.title}</h2>
-        <dl className="filled">
-          {SLOTS.map(s => <div key={s} className={need[s] === undefined ? undefined : 'has'}><dt>{T.slot[s]}</dt><dd>{need[s] === undefined ? T.needed : show(s, need)}</dd></div>)}
-        </dl>
+        <div className="scales">
+          <label className={need.kind ? 'has' : undefined}>{T.slot.kind}
+            <select value={need.kind ?? ''} onChange={e => adjust({ kind: e.target.value })}>
+              <option value="" disabled>{T.needed}</option>
+              {Object.entries(W.kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select></label>
+          <label className={need.model_id ? 'has' : undefined}>{T.slot.model_id}
+            <select value={need.model_id ?? ''} onChange={e => adjust({ model_id: e.target.value })}>
+              <option value="" disabled>{T.needed}</option>
+              {choices.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select></label>
+          {/* A scale that starts where the hand lands does not report a change, so a press counts as well as a drag. */}
+          <label className={need.users === undefined ? undefined : 'has'}>{T.slot.users}
+            <b>{need.users === undefined ? T.needed : need.users.toLocaleString()}</b>
+            <input type="range" min={0} max={100} step={1} value={need.users === undefined ? 0 : toStop(need.users)}
+              onChange={e => setPeople(e.target.value)} onPointerUp={e => setPeople(e.currentTarget.value)} onKeyUp={e => setPeople(e.currentTarget.value)} />
+            <span className="ends"><span>1</span><span>100,000</span></span></label>
+          <label className={need.feel ? 'has' : undefined}>{T.slot.feel}
+            <b>{need.feel ? W.feel[need.feel] : T.needed}</b>
+            <input type="range" min={0} max={2} step={1} value={need.feel ? FEELS.indexOf(need.feel) : 1}
+              onChange={e => setFeel(e.target.value)} onPointerUp={e => setFeel(e.currentTarget.value)} onKeyUp={e => setFeel(e.currentTarget.value)} />
+            <span className="ends">{FEELS.map(f => <span key={f}>{W.feel[f]}</span>)}</span></label>
+        </div>
+        <details className="more" open={need.kind !== undefined}>
+          <summary>{T.detailsTitle}</summary>
+          {!typical ? <p className="muted">{T.detailsWait}</p> : (
+            <>
+              <p className="muted">{T.detailsHint} {touched && <button type="button" className="link" onClick={() => { setDetails({}); if (!missing(need)) void work(need, {}, true) }}>{T.resetDetails}</button>}</p>
+              <div className="scales">
+                <label className={details.input === undefined ? undefined : 'has'}>{T.reads}
+                  <b>{T.aboutWords} {inWords(reads)} {T.words}{details.input === undefined && <span className="tag">{T.typical}</span>}</b>
+                  <input type="range" min={0} max={READS.length - 1} step={1} value={nearest(READS, reads)} onChange={e => adjust({}, { input: READS[Number(e.target.value)] })} />
+                  <span className="why">{T.readsWhy}</span></label>
+                <label className={details.output === undefined ? undefined : 'has'}>{T.writes}
+                  <b>{T.aboutWords} {inWords(writes)} {T.words}{details.output === undefined && <span className="tag">{T.typical}</span>}</b>
+                  <input type="range" min={0} max={WRITES.length - 1} step={1} value={nearest(WRITES, writes)} onChange={e => adjust({}, { output: WRITES[Number(e.target.value)] })} />
+                  <span className="why">{T.writesWhy}</span></label>
+                <label className={details.context === undefined ? undefined : 'has'}>{T.remembers}
+                  <b>{T.aboutWords} {inWords(remembers)} {T.words}{details.context === undefined && <span className="tag">{T.typical}</span>}</b>
+                  <input type="range" min={0} max={REMEMBERS.length - 1} step={1} value={nearest(REMEMBERS, remembers)} onChange={e => adjust({}, { context: REMEMBERS[Number(e.target.value)] })} />
+                  <span className="why">{T.remembersWhy}</span></label>
+                <label className={details.bits === undefined ? undefined : 'has'}>{T.stored}
+                  <b>{T.storedAs[String(details.bits ?? 'auto')]}</b>
+                  <input type="range" min={0} max={STORED.length - 1} step={1} value={STORED.indexOf(String(details.bits ?? 'auto'))}
+                    onChange={e => adjust({}, { bits: STORED[Number(e.target.value)] === 'auto' ? undefined : Number(STORED[Number(e.target.value)]) })} />
+                  <span className="why">{T.storedWhy}</span></label>
+                <label className={details.budget === undefined ? undefined : 'has'}>{T.budget}
+                  <input type="number" min={0} step={100} placeholder={T.budgetUnit} value={details.budget ?? ''}
+                    onChange={e => adjust({}, { budget: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                  <span className="why">{T.budgetWhy}</span></label>
+              </div>
+            </>
+          )}
+        </details>
         <div className="log" ref={log} role="log" aria-live="polite">
           {lines.map((l, i) => <p key={i} className={l.from}><span className="who">{l.from === 'us' ? T.us : T.you}</span>{l.text}</p>)}
           {busy && <p className="us"><span className="who">{T.us}</span>{W.loading}</p>}

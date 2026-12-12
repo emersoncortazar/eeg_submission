@@ -101,3 +101,11 @@ def test_unreadable_requests_and_empty_fleets_get_plain_words(client):
     r = client.post("/deals", headers=DESK, json=DEAL)
     assert r.json()["error"].startswith("No machines are connected yet.")
     assert client.post("/check", headers=DESK, json={"chip": "H100", "count": 1, "periods": 2}).json()["code"] == "no_chip"
+
+
+def test_a_pasted_command_is_not_a_name(client):
+    """Someone pasted the join line a second time, where the name goes, and the board showed "curl -sL ..."."""
+    for name in ("curl -sL https://vitals-eeg.netlify.app/m | sh", "irm https://vitals-eeg.netlify.app/w | iex", "x" * 41):
+        r = client.post("/agents/register", json={"name": name, "join_code": "test-join"})
+        assert r.status_code == 400 and r.json()["code"] == "bad_name", name
+    assert client.post("/agents/register", json={"name": "Maya's laptop", "join_code": "test-join"}).status_code == 200

@@ -1,4 +1,5 @@
 """Real machines: register, heartbeat, jobs. The server never connects to a machine; agents call in."""
+import re
 import json
 import secrets
 from datetime import timedelta
@@ -30,6 +31,8 @@ def register(body: dict):
     name = str(body.get("name") or "").strip()
     if not name:
         raise Fail(400, "The machine needs a name.", "no_name")
+    if len(name) > 40 or re.search(r"curl |https?://|\||irm |iex", name, re.I):     # the join line pasted where the name goes
+        raise Fail(400, "That looks like a command, not a name. Give the laptop a short name, such as Maya's laptop.", "bad_name")
     via = "browser" if body.get("via") == "browser" else "agent"
     mem = body.get("memory_gb")
     fields = (secrets.token_urlsafe(24), body.get("chip"), body.get("os"),
