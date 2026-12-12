@@ -72,6 +72,14 @@ def free(con, m: dict, start: str, end: str) -> int:
     return max(0, m["gpus"] - buffer_for(m) - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
 
 
+def no_chip(con) -> Fail:
+    """A refusal that says what to connect when the machine type is unknown."""
+    if not con.execute("SELECT 1 FROM machines LIMIT 1").fetchone():
+        return Fail(404, "No machines are connected yet. Add a laptop from the Machines tab or load a spreadsheet.",
+                    "no_chip")
+    return Fail(404, "That machine is not known here. Pick one from the list.", "no_chip")
+
+
 def shape_of(v) -> int:
     """How many GPUs must sit together on one machine: 1, 2, 4 or 8."""
     if v in (None, ""):
@@ -168,7 +176,7 @@ def allocation_left(con, partner_id: int, chip: str) -> int:
 
 
 def window(start: str | None, periods) -> tuple[str, str]:
-    if not isinstance(periods, int) or not 1 <= periods <= 520:
+    if not isinstance(periods, int) or isinstance(periods, bool) or not 1 <= periods <= 520:
         raise Fail(400, "Say how long the deal runs, as a whole number of periods.", "bad_periods")
     s = period_start(parse(start) or now())
     return iso(s), iso(s + periods * PERIOD)
@@ -251,6 +259,10 @@ def check(body: dict, who: dict | None = Depends(caller)):
     expire(con)
     count = body.get("count") if isinstance(body.get("count"), int) and body["count"] > 0 else 1
     shape = shape_of(body.get("shape"))
+    if not machines(con, str(body.get("chip"))):
+        err = no_chip(con)
+        con.close()
+        raise err
     o = offer(con, str(body.get("chip")), s, e, who["id"] if who else None, shape)
     ok = o["can_offer"] >= count
     alt = None if ok else alternative(con, str(body.get("chip")), count, s, e, who["id"] if who else None, shape)
@@ -380,8 +392,12 @@ def register(body: dict, who: dict | None = Depends(caller)):
     chip, count = str(body.get("chip") or ""), body.get("count")
     if not customer:
         raise Fail(400, "Add the name of the customer this is for.", "no_customer")
-    if not isinstance(count, int) or count < 1:
+    if len(customer) > 200:
+        raise Fail(400, "The customer's name is too long. Keep it under 200 letters.", "long_customer")
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         raise Fail(400, "The number of GPUs must be a whole number, at least 1.", "bad_count")
+    if count > 100000:
+        raise Fail(400, "That is more GPUs than any fleet here has. Check the number.", "bad_count")
     if not who and not str(body.get("seller_name") or "").strip():
         raise Fail(400, "Add the name of the seller registering this.", "no_seller")
     s, e = window(body.get("start"), body.get("periods"))
@@ -389,8 +405,22 @@ def register(body: dict, who: dict | None = Depends(caller)):
         expire(con)
         ms = machines(con, chip)
         if not ms:
-            raise Fail(404, "That machine is not known here.", "no_chip")
+            raise no_chip(con)
         name = label(ms[0])
+        seller = None if who else str(body["seller_name"]).strip()
+        same = con.execute(     # a double click or a second tab: hand back the deal just made instead of a second one
+            "SELECT d.id, h.expires_at, m.reported_name machine, st.name site FROM deals d"
+            " LEFT JOIN holds h ON h.deal_id = d.id"
+            " LEFT JOIN (SELECT ref_id, MIN(machine_id) machine_id FROM placements WHERE kind = 'hold' GROUP BY ref_id) pl"
+            " ON pl.ref_id = d.id LEFT JOIN machines m ON m.id = pl.machine_id LEFT JOIN sites st ON st.id = m.site_id"
+            " WHERE d.status = 'requested' AND d.end_customer_key = ? AND d.chip_id = ? AND d.count = ? AND d.start = ?"
+            " AND d.periods = ? AND COALESCE(d.partner_id, -1) = ? AND COALESCE(d.seller_name, '') = ? AND d.created_at > ?",
+            (customer_key(customer), chip, count, s, body["periods"], who["id"] if who else -1, seller or "",
+             iso(now() - timedelta(seconds=settings.DUPLICATE_WINDOW_S)))).fetchone()
+        if same:
+            return {"deal_id": same["id"], "status": "requested", "duplicate": True,
+                    "hold": {"expires_at": same["expires_at"], "site": same["machine"] or same["site"]},
+                    "message": "This deal was already registered a moment ago. It is the same request, held once."}
         model = str(body.get("model_id") or "").strip() or None
         if model and any(x["agent_token"] for x in ms) and not any(model in jobs.models_of(x) for x in ms):
             raise Fail(400, f"{name} does not have {model}. Pick one of the models it lists.", "no_model")
@@ -524,6 +554,10 @@ def deal_action(deal_id: int, action: str):
                         (iso(now() + timedelta(minutes=settings.HOLD_MINUTES)), deal_id))
         elif action == "sign" and d["status"] == "approved":
             con.execute("UPDATE deals SET status = 'signed', chance = 1 WHERE id = ?", (deal_id,))
+        elif {"approve": "approved", "decline": "declined", "release": "released", "sign": "signed"}.get(action) == d["status"]:
+            return {"deal_id": deal_id, "status": d["status"]}       # pressed twice: already done, nothing more to do
+        elif action not in ("approve", "decline", "release", "extend", "sign"):
+            raise Fail(404, "That is not something the desk can do to a deal.", "bad_action")
         else:
             raise Fail(409, f"This deal is {d['status']}, so that cannot be done.", "wrong_status")
         con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', ?, ?, ?)", (action, f"deal {deal_id}", iso(now())))
