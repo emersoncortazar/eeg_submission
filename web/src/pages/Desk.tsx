@@ -26,7 +26,7 @@ export function Desk() {
   const nameOf = (chip: string) => fleet.data?.machines.find(m => m.chip_id === chip)?.name ?? chip
   const problem = error ?? deals.error ?? people.error ?? fleet.error
 
-  const act = (id: number, a: 'approve' | 'decline') =>
+  const act = (id: number, a: 'approve' | 'decline' | 'release') =>
     dealAction(id, a).then(again, e => setError(e instanceof Error ? e.message : W.errors.generic))
   const copy = (id: number, link: string) =>
     navigator.clipboard.writeText(location.origin + link).then(() => setCopied(id), () => setError(location.origin + link))
@@ -56,10 +56,13 @@ export function Desk() {
               <td>{d.partner ?? d.seller_name}</td>
               <td>{d.end_customer}{d.conflict && <><br /><span className="flag">{D.conflict} {d.conflicts_with?.join(', ')}</span></>}</td>
               <td>{d.count} x {d.chip_name}</td><td>{whenLong(d.start, pm)}</td><td>{length(d.periods, pm)}</td>
-              <td><span className={'status ' + d.status}>{W.deals.status[d.status]}</span></td>
+              <td><span className={'status ' + d.status}>{W.deals.status[d.status]}</span>
+                {d.job && <><br /><small>{d.job.stopping && !['stopped', 'failed'].includes(d.job.status) ? D.job.stopping : D.job[d.job.status]}
+                  {d.model_id ? ` (${d.model_id})` : ''}{d.job.note && d.job.status === 'failed' ? `: ${d.job.note}` : ''}</small></>}</td>
               <td><span className="row">
                 {d.status === 'requested' && <button className="primary" onClick={() => act(d.id, 'approve')}>{D.approve}</button>}
                 {(d.status === 'requested' || d.status === 'approved') && <button onClick={() => act(d.id, 'decline')}>{D.decline}</button>}
+                {(d.status === 'approved' || d.status === 'signed') && <button onClick={() => act(d.id, 'release')}>{D.release}</button>}
               </span></td>
             </tr>
           ))}</tbody>

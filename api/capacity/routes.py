@@ -1,8 +1,8 @@
 """Capacity, partners and deals (Sacha's area). Minimal real versions that start from an empty database.
 
-Not built here: spreadsheet import, the events feed, the buffer, shapes above one machine,
-the nearest alternative on a refusal, and creating a job when a deal is approved.
+Not built here yet: spreadsheet import, the events feed, shapes above one machine, and the fragmented count.
 """
+import math
 import re
 import secrets
 from datetime import datetime, timedelta
@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends
 
 from .. import db, settings
+from ..agents import jobs
 from ..agents.registry import is_up
 from ..common import PERIOD, Fail, caller, desk, iso, not_built, now, parse, partner, period_start
 
@@ -25,9 +26,12 @@ def expire(con) -> None:
                        " WHERE h.released = 0 AND d.status = 'requested' AND h.expires_at < ?", (iso(now()),)).fetchall()
     for r in late:
         release(con, r["deal_id"], "expired")
+    jobs.sweep(con)
 
 
 def release(con, deal_id: int, status: str) -> None:
+    """Gives the GPUs back. If the deal was being served on a real machine, the machine is told to stop."""
+    jobs.stop_serving(con, deal_id, f"deal {status}")
     con.execute("UPDATE deals SET status = ? WHERE id = ?", (status, deal_id))
     con.execute("UPDATE holds SET released = 1 WHERE deal_id = ?", (deal_id,))
     con.execute("DELETE FROM placements WHERE kind = 'hold' AND ref_id = ?", (deal_id,))
@@ -40,10 +44,32 @@ def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
         " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, start))]
 
 
+def buffer_for(m: dict) -> int:
+    """GPUs kept back for failures. None on a team laptop: holding back its one GPU would leave nothing to sell."""
+    if m["agent_token"] or not settings.BUFFER_PERCENT:
+        return 0 if m["agent_token"] else settings.BUFFER_EXTRA
+    return min(m["gpus"], math.ceil(m["gpus"] * settings.BUFFER_PERCENT / 100) + settings.BUFFER_EXTRA)
+
+
 def free(con, m: dict, start: str, end: str) -> int:
     if not is_up(m):
         return 0
-    return max(0, m["gpus"] - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
+    return max(0, m["gpus"] - buffer_for(m) - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
+
+
+def alternative(con, chip: str, count: int, start: str, end: str, partner_id: int | None) -> dict | None:
+    """The nearest thing that can be offered instead: another machine type free for the same time."""
+    if partner_id is not None:
+        chips = [r["chip_id"] for r in con.execute("SELECT chip_id FROM allocations WHERE partner_id = ?", (partner_id,))]
+    else:
+        chips = sorted({m["chip_id"] for m in machines(con)})
+    for c in chips:
+        if c == chip:
+            continue
+        o = offer(con, c, start, end, partner_id)
+        if o["can_offer"] >= count:
+            return {"chip": c, "name": o["name"], "count": o["can_offer"], "site": o.get("best_site")}
+    return None
 
 
 def machines(con, chip: str | None = None) -> list[dict]:
@@ -101,8 +127,9 @@ def capacity(periods: int = 12):
             on = placed(con, m["id"], s, e)
             held = sum(p["gpus"] for p in on if p["status"] == "requested")
             sold = sum(p["gpus"] for p in on if p["status"] != "requested")
+            buf = buffer_for(m)
             cells.append({"period": s, "owned": m["gpus"], "sold": sold, "held": held, "down": 0 if up else m["gpus"],
-                          "buffer": 0, "free": max(0, m["gpus"] - held - sold) if up else 0, "fragmented": 0})
+                          "buffer": buf, "free": max(0, m["gpus"] - buf - held - sold) if up else 0, "fragmented": 0})
         rows.append({"machine_id": m["id"], "site": label(m), "chip": m["reported_chip"] or m["chip_id"],
                      "up": up, "running": m["agent_status"] if up else None, "periods": cells})
     con.close()
@@ -133,11 +160,13 @@ def check(body: dict, who: dict | None = Depends(caller)):
     s, e = window(body.get("start"), body.get("periods"))
     con = db.connect()
     expire(con)
+    count = body.get("count") if isinstance(body.get("count"), int) and body["count"] > 0 else 1
     o = offer(con, str(body.get("chip")), s, e, who["id"] if who else None)
+    ok = o["can_offer"] >= count
+    alt = None if ok else alternative(con, str(body.get("chip")), count, s, e, who["id"] if who else None)
     con.close()
-    ok = o["can_offer"] >= int(body.get("count") or 1)
     return {"ok": ok, "site": o.get("best_site") if ok else None, "earliest": None if ok else o.get("free_from"),
-            "alternative": None}
+            "alternative": alt}
 
 
 @router.post("/import", dependencies=[Depends(desk)])
@@ -228,6 +257,9 @@ def register(body: dict, who: dict | None = Depends(caller)):
         if not ms:
             raise Fail(404, "That machine is not known here.", "no_chip")
         name = label(ms[0])
+        model = str(body.get("model_id") or "").strip() or None
+        if model and any(x["agent_token"] for x in ms) and not any(model in jobs.models_of(x) for x in ms):
+            raise Fail(400, f"{name} does not have {model}. Pick one of the models it lists.", "no_model")
         if who:
             left = allocation_left(con, who["id"], chip)
             if left < count:
@@ -235,19 +267,21 @@ def register(body: dict, who: dict | None = Depends(caller)):
                            else f"{name} is not in what you may sell, or you already hold all of it.", "allocation")
         m = max(ms, key=lambda x: free(con, x, s, e))
         if free(con, m, s, e) < count:
+            alt = alternative(con, chip, count, s, e, who["id"] if who else None)
+            instead = f" {alt['name']} is free for the same time." if alt else ""
             if not any(is_up(x) for x in ms):
-                raise Fail(409, f"{name} is not connected right now.", "down")
+                raise Fail(409, f"{name} is not connected right now.{instead}", "down", alternative=alt)
             ends = [p["end"] for x in ms for p in placed(con, x["id"], s, e)]
             earliest = min(ends) if ends else None
-            raise Fail(409, f"{name} is not free then." + (f" It is free from {clock(earliest)}." if earliest else ""),
-                       "not_enough", earliest=earliest)
+            raise Fail(409, f"{name} is not free then." + (f" It is free from {clock(earliest)}." if earliest else "")
+                       + instead, "not_enough", earliest=earliest, alternative=alt)
         key, expires = customer_key(customer), iso(now() + timedelta(minutes=settings.HOLD_MINUTES))
         deal = con.execute(
             "INSERT INTO deals (brought_by, partner_id, seller_name, end_customer, end_customer_key, chip_id, count,"
-            " shape, start, periods, chance, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'requested',?)",
+            " shape, start, periods, chance, status, created_at, model_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'requested',?,?)",
             ("partner" if who else "seller", who["id"] if who else None, None if who else body["seller_name"].strip(),
              customer, key, chip, count, body.get("shape") or 1, s, body["periods"], settings.CHANCE_REQUESTED,
-             iso(now()))).lastrowid
+             iso(now()), model)).lastrowid
         con.execute("INSERT INTO holds (deal_id, chip_id, count, shape, start, periods, expires_at) VALUES (?,?,?,?,?,?,?)",
                     (deal, chip, count, body.get("shape") or 1, s, body["periods"], expires))
         con.execute("INSERT INTO placements (machine_id, gpus, kind, ref_id, start, end) VALUES (?, ?, 'hold', ?, ?, ?)",
@@ -283,7 +317,11 @@ def deals(who: dict | None = Depends(caller)):
              "chip_name": names.get(r["chip_id"], r["chip_id"]), "count": r["count"], "shape": r["shape"],
              "site": r["machine"], "start": r["start"], "periods": r["periods"], "status": r["status"],
              "created_at": r["created_at"], "hold_expires_at": r["expires_at"] if r["status"] == "requested" else None,
-             "conflict": bool(r["conflict"])}
+             "conflict": bool(r["conflict"]), "model_id": r["model_id"]}
+        j = con.execute("SELECT * FROM jobs WHERE deal_id = ? AND kind = 'serve' ORDER BY id DESC LIMIT 1",
+                        (r["id"],)).fetchone()
+        d["job"] = {"id": j["id"], "status": j["status"], "tokens_per_s": j["tokens_per_s"], "note": j["note"],
+                    "stopping": bool(j["stop_state"])} if j else None
         if not who:      # only the desk sees who brought a deal and what it collides with
             d.update(brought_by=r["brought_by"], partner=r["partner"], seller_name=r["seller_name"], chance=r["chance"],
                      conflicts_with=[x["id"] for x in con.execute(
@@ -292,6 +330,30 @@ def deals(who: dict | None = Depends(caller)):
         out.append(d)
     con.close()
     return {"deals": out}
+
+
+@router.post("/deals/{deal_id}/try")
+def try_it(deal_id: int, body: dict, who: dict | None = Depends(caller)):
+    """Sends one question to the model a deal is serving and waits for the answer (up to TRY_TIMEOUT_S)."""
+    prompt = str(body.get("prompt") or "").strip()
+    if not prompt:
+        raise Fail(400, "Type a question to send.", "no_prompt")
+    con = db.connect()
+    jobs.sweep(con)
+    d = con.execute("SELECT * FROM deals WHERE id = ?", (deal_id,)).fetchone()
+    if not d or (who and d["partner_id"] != who["id"]):
+        con.close()
+        raise Fail(404, "There is no such deal.", "no_deal")
+    serve = jobs.serving_job(con, deal_id)
+    con.close()
+    if not serve:
+        raise Fail(409, "Nothing is running for this deal yet. The model starts after the desk approves.", "not_running")
+    j = jobs.ask(db.connect, deal_id, dict(serve), prompt[:2000])
+    if j["status"] != "stopped":
+        raise Fail(504 if j["note"] == "no answer in time" else 502,
+                   "The machine did not answer." + (f" ({j['note']})" if j["note"] else ""), "no_answer")
+    return {"deal_id": deal_id, "model_id": j["model_id"], "reply": j["reply"],
+            "tokens_per_s": {"value": j["tokens_per_s"], "tag": "measured"}}
 
 
 @router.post("/deals/{deal_id}/{action}", dependencies=[Depends(desk)])
@@ -303,8 +365,11 @@ def deal_action(deal_id: int, action: str):
             raise Fail(404, "There is no such deal.", "no_deal")
         if action == "approve" and d["status"] == "requested":
             con.execute("UPDATE deals SET status = 'approved', chance = ? WHERE id = ?", (settings.CHANCE_APPROVED, deal_id))
+            jobs.start_serving(con, dict(d))      # starts the model when the deal sits on a real machine
         elif action == "decline" and d["status"] in OPEN:
             release(con, deal_id, "declined")
+        elif action == "release" and d["status"] in ("approved", "signed"):
+            release(con, deal_id, "released")
         elif action == "extend" and d["status"] == "requested":
             con.execute("UPDATE holds SET expires_at = ? WHERE deal_id = ?",
                         (iso(now() + timedelta(minutes=settings.HOLD_MINUTES)), deal_id))

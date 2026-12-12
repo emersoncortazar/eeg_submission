@@ -22,8 +22,10 @@ RANGE_Z = 1.28               # the middle 80%
 
 PERIOD_MINUTES = int(os.environ.get("PERIOD_MINUTES", "10"))     # 10080 (a week) for a cloud
 HOLD_MINUTES = int(os.environ.get("HOLD_MINUTES", "5"))          # 2880 (48 hours) for a cloud
-BUFFER_PERCENT = float(os.environ.get("BUFFER_PERCENT", "0"))    # 2 for a cloud; 0 when a machine is one GPU
+BUFFER_PERCENT = float(os.environ.get("BUFFER_PERCENT", "0"))    # 2 for a cloud. Never applied to agent machines
+BUFFER_EXTRA = int(os.environ.get("BUFFER_EXTRA", "0"))          # GPUs kept back on top of the percentage
 HEARTBEAT_TIMEOUT_S = 20     # a machine with no heartbeat for this long is down
+TRY_TIMEOUT_S = int(os.environ.get("TRY_TIMEOUT_S", "90"))      # how long "Try it" waits for the machine's answer
 CONFLICT_WINDOW_DAYS = 90
 CHANCE_REQUESTED = 0.5
 CHANCE_APPROVED = 0.7

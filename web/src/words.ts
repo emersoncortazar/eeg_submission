@@ -77,7 +77,7 @@ export const W = {
   },
   deals: {
     title: 'My deals',
-    status: { requested: 'Waiting for the desk', approved: 'Approved', declined: 'Declined', expired: 'Hold expired', signed: 'Signed' } as Record<string, string>,
+    status: { requested: 'Waiting for the desk', approved: 'Approved', declined: 'Declined', expired: 'Hold expired', signed: 'Signed', released: 'Released' } as Record<string, string>,
     holdLeft: 'left on the hold',
     conflict: 'This customer is already registered. The desk will contact you.',
   },
@@ -98,7 +98,9 @@ export const W = {
   desk: {
     title: 'Desk',
     requests: 'Requests', partners: 'Partners', machines: 'Machines',
-    approve: 'Approve', decline: 'Decline', conflict: 'Same customer as deal',
+    approve: 'Approve', decline: 'Decline', release: 'Release', conflict: 'Same customer as deal',
+    job: { queued: 'Model starting soon', sent: 'Model starting', loading: 'Model loading', running: 'Model running',
+           stopped: 'Model stopped', failed: 'Model failed', stopping: 'Model stopping' } as Record<string, string>,
     addPartner: 'Add a partner', name: 'Name', kind: 'Kind', maySell: 'May sell',
     kinds: { integrator: 'Integrator', software: 'Software company', reseller: 'Reseller' } as Record<string, string>,
     add: 'Add and make a link', copy: 'Copy link', copied: 'Copied',

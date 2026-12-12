@@ -34,13 +34,15 @@ export type MatchRequest = {
 export type Deal = {
   id: number; end_customer: string; chip: string; chip_name: string; count: number; shape: number
   site: string | null; start: string; periods: number
-  status: 'requested' | 'approved' | 'declined' | 'expired' | 'signed'
+  status: 'requested' | 'approved' | 'declined' | 'expired' | 'signed' | 'released'
   conflict: boolean; created_at: string; hold_expires_at: string | null
+  model_id?: string | null
+  job?: { id: number; status: string; tokens_per_s: number | null; note: string | null; stopping: boolean } | null
   brought_by?: string; partner?: string | null; seller_name?: string | null; conflicts_with?: number[]
 }
 export type DealRequest = {
   end_customer: string; chip: string; count: number; shape: number
-  start: string | null; periods: number; seller_name: string | null
+  start: string | null; periods: number; seller_name: string | null; model_id?: string | null
 }
 export type DealCreated = {
   deal_id: number; status: string; hold: { expires_at: string; site: string }; message: string
