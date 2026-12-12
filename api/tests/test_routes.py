@@ -23,7 +23,7 @@ def test_empty_database_answers_everywhere(client):
 def test_only_published_chips_are_loaded(client):
     chips = client.get("/chips").json()["chips"]
     assert {c["id"] for c in chips} == {"T4", "L4", "L40S", "RTXPRO6000", "A100", "H100", "H200", "B200"}
-    assert next(c for c in chips if c["id"] == "B200")["price_per_hour"] is None     # price on request, never made up
+    assert next(c for c in chips if c["id"] == "B200")["price_per_hour"] == 9.86     # lightning.ai/pricing, for each GPU in a machine of 8
 
 
 def test_desk_needs_the_passcode_and_partner_needs_a_link(client):

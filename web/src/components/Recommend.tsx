@@ -1,30 +1,19 @@
 // At the top of the Lightning tab: what the customer needs goes in, and the GPU to sell them comes out, with the reason.
-// The answer is all the server's (POST /match, fleet "lightning_list"). This screen adds only what another cloud lists
-// for the same GPU. It is shown once the server says it can answer (recommend_ready on GET /status).
+// The answer is all the server's (POST /match, fleet "lightning_list"). It is shown once the server says it can answer (recommend_ready on GET /status).
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, match, models as listModels, num, prices as listPrices, readText } from '../api'
+import { ApiError, match, models as listModels, num, readText } from '../api'
 import { SLOTS, missing, read, unsure } from '../ask'
 import type { Need, Slot } from '../ask'
 import { gpus, money } from '../format'
-import type { MatchResult, Option, Prices } from '../types'
+import type { MatchResult, Option } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
 import { useStatus } from './Layout'
 import { toWorkload } from '../workload'
 
 const R = W.sell, M = W.match, T = W.sell.talk
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/** What other clouds list for the same GPUs, for a month of 720 hours. Null unless every GPU in the option has a price there. */
-function elsewhere(o: Option, data: Prices | null): { provider: string; month: number; url: string }[] {
-  const found = [...new Set(data?.prices.map(p => p.provider))].filter(p => p !== 'Lightning')
-  return found.flatMap(provider => {
-    const rows = o.gpus.map(g => ({ g, p: data!.prices.find(p => p.provider === provider && [g.chip, g.chip_id ?? ''].some(c => plain(c) === plain(p.gpu))) }))
-    return rows.every(r => r.p) ? [{ provider, month: 720 * rows.reduce((t, r) => t + r.g.count * r.p!.price_per_hour, 0), url: rows[0].p!.source_url }] : []
-  })
-}
 
 function Fit({ o }: { o: Option }) {
   return <>{o.gpus.map(g => g.fill_pct !== undefined && (
@@ -50,7 +39,6 @@ export function Recommend() {
   const known = useLoad(listModels, [])
   // The two smallest run on our laptops; nobody sizes a data center GPU for them.
   const choices = known.data?.models.filter(m => m.params_billion >= 2) ?? []
-  const others = useLoad<Prices | null>(() => listPrices().catch(() => null), [])
   const asking = missing(need)
   const st = useStatus()
   const log = useRef<HTMLDivElement>(null)
@@ -161,7 +149,6 @@ export function Recommend() {
                 <><p className="cost"><b>{money(best.per_month)}</b> {M.perMonth} <span className="tag">calculated</span></p>
                   {best.per_hour !== null && <p className="muted">{money(best.per_hour, true)} {M.perHour}, {R.onLightning}</p>}</>
               ) : <p className="cost">{W.prices.onRequest}</p>}
-              {elsewhere(best, others.data).map(x => <p key={x.provider} className="muted"><a href={x.url} target="_blank" rel="noreferrer">{x.provider}</a>: {money(x.month)} {M.perMonth}</p>)}
               {saving > 0 && <p className="note"><b>{money(saving)} {R.less}</b> {gpus(result.by_habit!.gpus)}, {R.habit}</p>}
               {best.ms_per_token && <p className="muted">{M.speed}: {num(best.ms_per_token)} ms <span className="tag">{best.ms_per_token.tag}</span><br />{M.restsOn} {best.rests_on}.</p>}
             </div>

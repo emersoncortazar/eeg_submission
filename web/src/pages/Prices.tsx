@@ -1,4 +1,5 @@
-// What each GPU costs on Lightning and other clouds, and its official specs. Every number links to the page it was read from.
+// What each GPU costs on Lightning, and its official specs. Other clouds are left out: this screen is for selling Lightning's own.
+// A GPU with no Lightning price is left out too.
 import { useState } from 'react'
 import { ApiError, chips as listChips, prices as listPrices, refreshPrices } from '../api'
 import { useAtDesk } from '../components/Layout'
@@ -37,9 +38,9 @@ export function Prices({ inside = false }: { inside?: boolean }) {
     finally { setBusy(false) }
   }
 
-  const list: Chip[] = table.data?.chips ?? []
-  const rows = live.data?.prices ?? [], specs = live.data?.specs ?? []
-  const providers = [...new Set([HOME, ...rows.map(r => r.provider)])]
+  const rows = (live.data?.prices ?? []).filter(r => r.provider === HOME), specs = live.data?.specs ?? []
+  const list: Chip[] = (table.data?.chips ?? []).filter(c => c.price_per_hour !== null || rows.some(r => r.gpu === c.id))
+  const providers = [HOME]
   const price = (gpu: string, provider: string) => rows.find(r => r.gpu === gpu && r.provider === provider)
   const spec = (gpu: string, field: string) => specs.find(s => s.gpu === gpu && s.field === field)
   const lowest = (gpu: string) => Math.min(...rows.filter(r => r.gpu === gpu).map(r => r.price_per_hour))

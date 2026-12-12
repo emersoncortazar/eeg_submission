@@ -1,5 +1,5 @@
 {
-  "note": "Single GPU, USD/hour. Dense FP16 or BF16. T4 bandwidth floor 320 GB/s. L4 dense peak 242/2. RTX variant unconfirmed. No single-GPU B200 price.",
+  "note": "Single GPU, USD/hour. Dense FP16 or BF16. T4 bandwidth floor 320 GB/s. L4 dense peak 242/2. RTX variant unconfirmed. B200 is listed only in machines of 8, at 9.86 for each GPU (lightning.ai/pricing, GPU tab, 8).",
   "chips": [
     {
       "id": "T4",
@@ -84,7 +84,8 @@
       "memory_gb": 180,
       "mem_bandwidth_gbps": 8000,
       "compute_tflops": 2250,
-      "price_per_hour": null,
+      "price_per_hour": 9.86,
+      "sold_in": 8,
       "source_url": "https://lightning.ai/docs/platform/train/gpu-roofline-and-sizing",
       "date_read": "2026-12-12",
       "needs_source": false
