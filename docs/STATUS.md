@@ -23,6 +23,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - From the join page, one click downloads a small model into the browser so the laptop can run real jobs with nothing installed. Checked in one browser on Emerson's laptop: download, speed test, a deal approved, "Try it" answered, release.
 - The Desk can load an operator's own spreadsheet (inventory, commitments, arrivals, deals, partners), all or nothing, with each bad row named. Checked with test files only; no real sheet has been loaded.
 - **Send a job** (`/jobs`): questions and training runs are sent to the data center, which places each on the right free machine, queues when all are busy, and retries on another machine when one cannot run it. Checked for real: three questions sent, all answered.
+- One command runs everything from one address: `./serve.sh` (or `serve.ps1` on Windows) installs what is missing, builds the web app, makes `.env` with a new passcode and join code on first run, and starts the server. `start.sh` is still the development runner.
 - `POST /events` records arrivals, contracts starting and ending, and machines going down or coming back; `GET /events` is the feed. Holds expire on a one-minute timer as well as on read. Checked by tests only; no screen shows the feed yet.
 - The Desk starts and stops a built-in training task on any connected machine, a full one or a browser tab. The Board shows it as Training and free again the moment it ends.
 

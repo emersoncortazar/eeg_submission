@@ -2,6 +2,13 @@
 
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
+## December 12, evening: hardening (PR from `sacha/hardening`)
+
+- **`api/main.py`:** two more exception handlers, so a request the server cannot read and an unknown address answer `{ error, code }` like everything else. Screens that read `detail` would now read `error`.
+- **`serve.sh` / `serve.ps1`** at the repo root run everything from one address. Your `start.sh` is unchanged.
+- A double click on Register returns the same deal with `duplicate: true`. Pressing a desk button twice is harmless.
+- **Live site not checked from here:** this machine's network cannot reach vitals-eeg.netlify.app. I checked the web app's code and built bundle instead. Nothing invented showed up as data. Two small things you may want to look at: the join placeholder "For example: Maya's laptop" is an invented name, and `DOWNLOAD_MB = 400` is a rough size (it says "about").
+
 ## December 12, later afternoon: update feed for E52, timer, pools (PR from `sacha/events`)
 
 - **`GET /events?since=<id>`** (desk) returns `{ latest, events }`. For E52, poll it every few seconds and reload the Board and Match options when `latest` moves. Joined machines going quiet or coming back are written to the feed by a one-minute sweep. `POST /events` takes arrivals, contracts and machine down/up for spreadsheet machines.

@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -31,6 +33,21 @@ db.init()
 @app.exception_handler(Fail)
 def fail(_, e: Fail):
     return JSONResponse(e.body, status_code=e.status)
+
+
+@app.exception_handler(RequestValidationError)
+def unreadable(_, e: RequestValidationError):
+    """A request the server could not read (not JSON, a word where a number goes) gets plain words too."""
+    where = next((str(x["loc"][-1]) for x in e.errors() if x.get("loc")), None)
+    return JSONResponse({"error": "The request could not be read" + (f": check '{where}'." if where else "."),
+                         "code": "bad_request"}, status_code=400)
+
+
+@app.exception_handler(StarletteHTTPException)
+def http_error(_, e: StarletteHTTPException):
+    words = {404: "There is nothing at this address.", 405: "This address does not take that kind of request."}
+    return JSONResponse({"error": words.get(e.status_code, str(e.detail)), "code": f"http_{e.status_code}"},
+                        status_code=e.status_code)
 
 
 for r in (matcher_router, capacity_router, agents_router, plan_router):

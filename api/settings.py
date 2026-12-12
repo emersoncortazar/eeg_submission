@@ -37,6 +37,7 @@ EXPIRY_SWEEP_S = int(os.environ.get("EXPIRY_SWEEP_S", "60"))   # how often expir
 USUAL_SHAPE = int(os.environ.get("USUAL_SHAPE", "8"))   # GPUs a usual big request needs on one machine; free GPUs left over are "fragmented"
 # Share of each chip that partners together may hold, in percent; sellers get the rest. Empty: no split (one shared pool).
 PARTNER_POOL_PERCENT = float(os.environ["PARTNER_POOL_PERCENT"]) if os.environ.get("PARTNER_POOL_PERCENT") else None
+DUPLICATE_WINDOW_S = 30   # the same deal from the same person again within this many seconds is a double click
 TRY_TIMEOUT_S = int(os.environ.get("TRY_TIMEOUT_S", "90"))      # how long "Try it" waits for the machine's answer
 CONFLICT_WINDOW_DAYS = 90
 CHANCE_REQUESTED = 0.5
