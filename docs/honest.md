@@ -6,7 +6,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 |---|---|---|
 | measured | Each machine's chip, memory and operating system | Found on the machine by the agent. Anything not found is shown as unknown. |
 | measured | Whether a machine is connected | A heartbeat every 5 seconds. No heartbeat for 20 seconds and it is off the board. |
-| measured | Speeds | Each machine's own speed test: it serves each small model it has with Ollama and reports the median of three requests at two sizes. **Not yet run on a real machine**, only against a stand-in in the tests. No speed is on screen until the matcher uses them. |
+| measured | Speeds | Each machine's own speed test: it serves each small model it has with Ollama and reports the median of three requests at two sizes. Run for real on one laptop so far (see `docs/measurements.md`). No speed is on screen until the matcher uses them. |
 | published | GPU memory sizes and list prices in `data/chips.json` | From Lightning's public price list as recorded in the team plan, read December 11, 2026. **The source link for each row is still missing** (`needs_source`). Memory speed and calculating speed are left empty until looked up. B200 has no public price and shows "price on request". |
 | calculated | Memory a model and its users need | `api/matcher/memory.py`. Six tests from the plan pass. Not yet shown in the product, because the matcher is not built. |
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
