@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS machines (
   -- not in the plan's schema; added so the desk can show them:
   has_nvidia INTEGER DEFAULT 0, models_available TEXT, agent_status TEXT, tokens_per_s REAL,
   via TEXT DEFAULT 'agent',       -- 'agent', or 'browser' for a tab that joined and cannot run jobs
-  source TEXT                     -- 'import' for a machine from the operator's spreadsheet
+  source TEXT,                    -- 'import' for a machine from the operator's spreadsheet
+  specs TEXT, live TEXT           -- JSON: what the machine is, and how hard it is working as of its last heartbeat
 );
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
@@ -31,7 +32,13 @@ CREATE TABLE IF NOT EXISTS jobs (
   kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT,
   seconds INTEGER, steps_per_s REAL,  -- for the built-in training task
   target_ms REAL, reason TEXT,        -- for a job sent to the dispatcher: the speed limit asked for, and why this machine
+  rental_id INTEGER,                  -- a job a renter started on the computer they rented
+  any_model INTEGER DEFAULT 0,        -- 1 when the sender named no model, so another machine may use its own
   tried TEXT                          -- machine ids that already failed this job, so it is not sent there again
+);
+CREATE TABLE IF NOT EXISTS rentals (
+  id INTEGER PRIMARY KEY, token TEXT UNIQUE, machine_id INTEGER, kind TEXT, reason TEXT, note TEXT,
+  tried TEXT, started_at TEXT, ends_at TEXT, ended_at TEXT
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -41,6 +48,7 @@ CREATE TABLE IF NOT EXISTS placements (
   id INTEGER PRIMARY KEY, machine_id INTEGER, gpus INTEGER, kind TEXT,
   ref_id INTEGER, start TEXT, end TEXT
 );
+CREATE INDEX IF NOT EXISTS placements_machine ON placements (machine_id, end);
 CREATE TABLE IF NOT EXISTS partners (
   id INTEGER PRIMARY KEY, name TEXT, kind TEXT, token TEXT UNIQUE
 );
@@ -80,10 +88,11 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT,
 # so a server that is already running keeps its rows.
 ADDED = {
     "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
-                 ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'"), ("source", "TEXT")],
+                 ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'"), ("source", "TEXT"),
+                 ("specs", "TEXT"), ("live", "TEXT")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
-             ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT")],
+             ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT"), ("any_model", "INTEGER DEFAULT 0"), ("rental_id", "INTEGER")],
     "deals": [("model_id", "TEXT"), ("source", "TEXT")],
 }
 

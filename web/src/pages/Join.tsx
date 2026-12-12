@@ -1,15 +1,20 @@
-// Opens from the join link or its QR code. Puts this laptop on the board from its browser in a few
-// seconds. One more click downloads a small model into the browser, so the laptop can run real jobs
-// with nothing installed and no command typed.
+// Opens from the join link or its QR code. One click puts this laptop on the board, downloads a small model
+// into the browser, and tests its speed, so it can run real jobs with nothing installed and no command typed.
+// Someone on a slow connection can join without the download and run training tasks only.
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ApiError, jobNext, jobReport, joinBeat, joinMachine, postMeasurement, serverAddress } from '../api'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { ApiError, jobNext, jobReport, joinBeat, joinLeave, joinMachine, postMeasurement } from '../api'
 import type { AgentJob } from '../api'
-import { joinCommand } from '../join'
+import { screenOn, steady } from '../awake'
+import { chipName } from '../format'
+import { useStatus } from '../components/Layout'
+import { PasteLine } from '../components/PasteLine'
+import { joinLink } from '../join'
 import { BROWSER_MODEL, cannotServe, generate, isLoaded, loadModel, speedTest } from '../serve'
 import { trainTask } from '../train'
-import type { TrainResult } from '../train'
+import { trainOnGpu } from '../trainGpu'
+import type { TrainProgress, TrainResult } from '../train'
 import { W } from '../words'
 
 const J = W.join
@@ -26,25 +31,31 @@ function gpuName(): string | null {
 }
 const system = (): string | null =>
   (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || null
-const isWindows = () => /win/i.test(system() ?? '')
+/** A rounded figure with an upper limit, from Chrome and Edge only. Shown as an estimate, never used to decide what fits. */
+const memoryAbout = () => (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
 
 type Phase = 'none' | 'downloading' | 'testing' | 'ready'
 type Doing = { kind: 'train' | 'serve' | 'busy'; id: number | null; stop: boolean }
 
 export function Join() {
   const [params] = useSearchParams()
+  const go = useNavigate()
+  const needsCode = useStatus()?.join_code_needed !== false
+  const accepted = (useLocation().state as { accepted?: boolean } | null)?.accepted === true   // pressed the button that says what it downloads
   const code = params.get('code') ?? ''
   const [name, setName] = useState(params.get('name') ?? '')
   const [joined, setJoined] = useState<{ id: number; chip: string | null } | null>(null)
+  const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lost, setLost] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [phase, setPhase] = useState<Phase>('none')
   const [progress, setProgress] = useState<{ fraction: number; text: string } | null>(null)
   const [lines, setLines] = useState<string[]>([])
   const [speed, setSpeed] = useState<number | null>(null)          // steps a second while a training task runs
   const [lastTrain, setLastTrain] = useState<TrainResult | null>(null)
   const [serving, setServing] = useState(false)
+  const progressNow = useRef<(TrainProgress & { runs_on: 'gpu' | 'processor' }) | null>(null)   // sent with each heartbeat
+  const lastSpeed = useRef<number | null>(null)            // tokens a second of the latest answer
   const token = useRef<string | null>(null)
   const joinedAs = useRef('')
   const doing = useRef<Doing | null>(null)        // the one thing this tab is doing right now
@@ -57,23 +68,36 @@ export function Join() {
       name: as, join_code: code, via: 'browser', chip, os: system() ? `Browser on ${system()}` : 'Browser',
       memory_gb: null,       // a browser only gives a rounded, capped figure, so it is reported as unknown
       has_nvidia: false, models_available: models,
+      specs: { graphics: chip, cores: navigator.hardwareConcurrency || null, memory_about_gb: memoryAbout() },
     })
     token.current = got.agent_token
     joinedAs.current = as
     setJoined({ id: got.machine_id, chip })
   }
-  const join = (as: string) => { setError(null); return register(as, []).catch(e => setError(e instanceof ApiError ? e.message : W.errors.generic)) }
+  /** Joins, and with the owner's click also gets the model. A reload of this page then comes back by itself. */
+  const join = async (as: string, withModel: boolean) => {
+    if (joining) return
+    setError(null); setJoining(true)
+    try {
+      await register(as, [])
+      go(`${joinLink('', code)}${code ? '&' : '?'}name=${encodeURIComponent(as)}`, { replace: true, state: { accepted: withModel } })
+    } catch (e) {
+      return setError(e instanceof ApiError ? e.message : W.errors.generic)
+    } finally { setJoining(false) }
+    if (withModel) await goReal()
+  }
 
-  // A link that already carries a name joins by itself.
+  // A link that already carries a name joins by itself. It downloads nothing unless the owner pressed the button.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { const n = params.get('name'); if (code && n) void join(n) }, [])
+  useEffect(() => { const n = params.get('name'); if (n) void join(n, accepted) }, [])
 
   const status = () => doing.current?.kind === 'train' ? 'training' : doing.current?.id != null ? 'running' : phase === 'downloading' ? 'loading'
     : phase === 'testing' ? 'testing' : serveJob.current !== null ? 'running' : 'idle'
   const statusRef = useRef(status)
   statusRef.current = status
   const beat = () => {
-    if (token.current) joinBeat(token.current, statusRef.current(), doing.current?.id ?? serveJob.current)
+    if (token.current) joinBeat(token.current, statusRef.current(), doing.current?.id ?? serveJob.current, lastSpeed.current,
+      { ...(isLoaded() ? { runs_on: 'gpu' } : {}), ...progressNow.current, ...(lastSpeed.current ? { model: BROWSER_MODEL } : {}) })
       .then(() => setLost(false), () => setLost(true))
   }
 
@@ -95,12 +119,14 @@ export function Join() {
       beat()
       await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
       try {
-        const got = await trainTask(job.seconds, () => mine.stop, setSpeed)
+        const told = (runs_on: 'gpu' | 'processor') => (p: TrainProgress) => { progressNow.current = { ...p, runs_on }; setSpeed(p.steps_per_s) }
+        const onGpu = await trainOnGpu(job.seconds, () => mine.stop, told('gpu'))
+        const got = onGpu ?? await trainTask(job.seconds, () => mine.stop, told('processor'))
         setLastTrain(got)
         await jobReport(agent, job.id, { status: 'stopped', steps_per_s: got.steps_per_s,
-          note: `in a browser tab on the processor, ${got.steps} steps, error ${got.loss_start} to ${got.loss_end}` })
+          note: `in a browser tab on the ${onGpu ? 'graphics chip' : 'processor'}, ${got.steps} steps, error ${got.loss_start} to ${got.loss_end}` })
       } catch { await fail('The training task failed in the browser.') }
-      finally { doing.current = null; setSpeed(null); beat() }
+      finally { doing.current = null; progressNow.current = null; setSpeed(null); beat() }
     } else if (job.kind === 'serve') {
       if (!isLoaded() || job.model_id !== BROWSER_MODEL) return void fail('That model is not loaded in this browser.')
       await jobReport(agent, job.id, { status: 'loading' }).catch(() => {})
@@ -111,6 +137,7 @@ export function Join() {
       doing.current = { kind: 'busy', id: null, stop: false }
       try {
         const a = await generate(String(job.prompt ?? '').slice(0, TRY_MAX_CHARS), TRY_MAX_TOKENS)
+        lastSpeed.current = +a.tokens_per_s.toFixed(1)
         say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
         await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
       } catch { await fail('The model did not answer.') }
@@ -122,6 +149,7 @@ export function Join() {
       await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
       try {
         const a = await generate(String(job.prompt ?? '').slice(0, 2000), TRY_MAX_TOKENS)
+        lastSpeed.current = +a.tokens_per_s.toFixed(1)
         say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
         await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
       } catch { await fail('The model did not answer.') }
@@ -138,8 +166,15 @@ export function Join() {
       if (job) await handle(agent, job)
     }
     beat()
-    const t = setInterval(beat, 5000), w = setInterval(() => void work(), 2000)
-    return () => { clearInterval(t); clearInterval(w) }
+    const stops = [steady(beat, 5000), steady(() => void work(), 2000), screenOn()]
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()             // the browser asks "Leave site?" before it closes the tab
+    const leave = () => { if (token.current) joinLeave(token.current) }
+    window.addEventListener('beforeunload', warn)
+    window.addEventListener('pagehide', leave)
+    return () => {
+      stops.forEach(stop => stop())
+      window.removeEventListener('beforeunload', warn); window.removeEventListener('pagehide', leave)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [joined])
 
@@ -163,11 +198,9 @@ export function Join() {
     } finally { doing.current = null; beat() }
   }
 
-  const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim()) void join(name.trim()) }
-  const command = joinCommand(serverAddress(), code, name.trim() || J.yourName, isWindows())
-  const copy = () => navigator.clipboard.writeText(command).then(() => setCopied(true), () => setError(command))
+  const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim()) void join(name.trim(), true) }
 
-  if (!code) return <div className="card narrow"><h1>{J.title}</h1><p>{J.noCode}</p></div>
+  if (!code && needsCode) return <div className="card narrow"><h1>{J.title}</h1><p>{J.noCode}</p></div>
   return (
     <div className="join">
       {!joined ? (
@@ -175,7 +208,9 @@ export function Join() {
           <h1>{J.title}</h1>
           <p className="muted">{J.what}</p>
           <label>{J.whose}<input required value={name} onChange={e => setName(e.target.value)} placeholder={J.example} autoFocus /></label>
-          <button className="primary big-button">{J.go}</button>
+          <button className="primary big-button" disabled={joining}>{joining ? J.joining : J.go}</button>
+          <ul className="muted">{J.agree.map(s => <li key={s}>{s}</li>)}</ul>
+          <button type="button" disabled={joining || !name.trim()} onClick={() => void join(name.trim(), false)}>{J.goLight}</button>
           {error && <p className="error" role="alert">{error}</p>}
         </form>
       ) : (
@@ -184,9 +219,9 @@ export function Join() {
             <h1>{lost ? J.lost : J.done}</h1>
             <p><b>{name}</b> {J.is} {joined.id}.</p>
             <dl className="facts">
-              <div><dt>{J.chip}</dt><dd>{joined.chip ?? W.desk.unknown}</dd></div>
+              <div><dt>{J.chip}</dt><dd>{chipName(joined.chip) ?? W.desk.unknown}</dd></div>
               <div><dt>{J.system}</dt><dd>{system() ?? W.desk.unknown}</dd></div>
-              <div><dt>{J.memory}</dt><dd>{W.desk.unknown}</dd></div>
+              <div><dt>{J.memory}</dt><dd>{memoryAbout() ? `${W.now.about} ${memoryAbout()} GB` : W.desk.unknown}</dd></div>
             </dl>
             <p className="task" aria-live="polite">
               {speed !== null ? <><b>{J.training}.</b> {speed.toLocaleString('en-US')} {J.stepsPerS}</>
@@ -222,18 +257,7 @@ export function Join() {
         </>
       )}
 
-      <details className="card">
-        <summary>{J.orCommand}</summary>
-        <ol>
-          <li>{J.step1} <a href="https://ollama.com/download" target="_blank" rel="noreferrer">ollama.com/download</a></li>
-          <li>{J.step2} <code>ollama pull llama3.2:1b</code></li>
-          <li>{J.step3}{isWindows() ? J.inPowerShell : J.inTerminal}</li>
-        </ol>
-        <pre className="command">{command}</pre>
-        <p className="row"><button onClick={copy}>{copied ? W.desk.copied : J.copy}</button>
-          <span className="muted">{J.needsPython}</span></p>
-        <p className="muted">{J.safe}</p>
-      </details>
+      <PasteLine code={code} />
     </div>
   )
 }

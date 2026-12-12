@@ -7,6 +7,15 @@
 - **New: `api/agents/dispatch.py`.** `POST /jobs` sends a question or a training run; the dispatcher chooses the machine, queues, and retries elsewhere on a failure. It adds a job status `waiting` (no machine yet) and three columns on `jobs`: `target_ms`, `reason`, `tried`. `GET /agents/jobs/next` and the job status route now call `dispatch.place()`. Please look it over; it sits on your queue.
 - **A fifth job kind, `answer`.** See the top of `docs/api.md`.
 
+## December 12: choosing a machine now uses all its specs
+
+`choose()` in `api/agents/dispatch.py` now also checks free memory, processor load, and whether the model runs on the graphics chip (those come first). `recommend()` beside it explains every machine, and `GET /recommend` serves it. **`POST /match` for our machines can reuse both**; partner allocation, the time window and the option cards are still the matcher's. Guests now join with one click and nothing to install.
+
+## December 12: machines now report specs and live performance. Restart your agent.
+
+- The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.
+- **Fixed in the agent:** it paused training every second to ask the server whether to stop, so a slow reply slowed the task (76 steps a second instead of 5,055 in one run). It now asks in the background. Training speeds recorded before this may be too low.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: what to do next, in order
@@ -129,3 +138,7 @@ To get the first-hour skeleton running, first versions of your routes were writt
 - Period and hold length are settings: 10 minutes and 5 minutes.
 
 **To run it:** `pip install -r requirements.txt`, then `python -m uvicorn api.main:app --port 8000`, and `python -m pytest api/tests`. To add your laptop: `python tools/agent.py --server <address> --name "Sacha's laptop"`.
+
+## December 12: renting a computer sits on your placements
+
+`api/agents/rent.py` holds a machine with a placement of kind `rental`, counted as sold in `placed()`. Jobs carry `rental_id`, and `dispatch.retry()` leaves those alone because the rental moves itself. Please look it over.

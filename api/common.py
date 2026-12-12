@@ -46,6 +46,14 @@ def desk(x_desk_passcode: str | None = Header(None)) -> None:
         raise Fail(401, "That passcode is not right.", "bad_passcode")
 
 
+def viewer(x_desk_passcode: str | None = Header(None)) -> bool:
+    """For screens that only show things. True for the desk, False for a visitor when the site is open for viewing."""
+    if settings.OPEN_VIEW and settings.DESK_PASSCODE and x_desk_passcode != settings.DESK_PASSCODE:
+        return False
+    desk(x_desk_passcode)
+    return True
+
+
 def partner(x_partner_token: str | None = Header(None)) -> dict:
     con = db.connect()
     row = con.execute("SELECT * FROM partners WHERE token = ?", (x_partner_token or "",)).fetchone()

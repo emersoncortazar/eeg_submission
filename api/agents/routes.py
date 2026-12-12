@@ -6,9 +6,9 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
-from ..common import Fail, desk, iso, now
-from . import dispatch, jobs
-from .registry import is_up, view
+from ..common import Fail, desk, iso, now, viewer
+from . import dispatch, jobs, rent
+from .registry import clean_live, clean_specs, is_up, view
 
 router = APIRouter()
 STATUSES = {"idle", "testing", "loading", "running", "training", "leaving"}
@@ -34,18 +34,19 @@ def register(body: dict):
     mem = body.get("memory_gb")
     fields = (secrets.token_urlsafe(24), body.get("chip"), body.get("os"),
               float(mem) if isinstance(mem, (int, float)) else None, int(bool(body.get("has_nvidia"))),
-              json.dumps([str(x) for x in body.get("models_available") or []]), iso(now()))
+              json.dumps([str(x) for x in body.get("models_available") or []]), iso(now()),
+              clean_specs(body.get("specs")))
     with db.transaction() as con:
         old = con.execute("SELECT id FROM machines WHERE reported_name = ? AND agent_token IS NOT NULL", (name,)).fetchone()
         if old:      # the same machine coming back keeps its row, its measurements and its deals
             mid = old["id"]
             con.execute("UPDATE machines SET agent_token=?, reported_chip=?, reported_os=?, memory_gb=?, has_nvidia=?,"
-                        " models_available=?, last_seen=?, status='up', agent_status='idle', via=? WHERE id=?", (*fields, via, mid))
+                        " models_available=?, last_seen=?, specs=?, live=NULL, tokens_per_s=NULL, status='up', agent_status='idle', via=? WHERE id=?", (*fields, via, mid))
             jobs.restarted(con, mid)      # whatever it had loaded is gone
         else:
             mid = con.execute("INSERT INTO machines (gpus, status, reported_name, agent_token, reported_chip, reported_os,"
-                              " memory_gb, has_nvidia, models_available, last_seen, agent_status, via)"
-                              " VALUES (1, 'up', ?, ?, ?, ?, ?, ?, ?, ?, 'idle', ?)", (name, *fields, via)).lastrowid
+                              " memory_gb, has_nvidia, models_available, last_seen, specs, agent_status, via)"
+                              " VALUES (1, 'up', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'idle', ?)", (name, *fields, via)).lastrowid
             con.execute("UPDATE machines SET chip_id = ? WHERE id = ?", (f"m{mid}", mid))   # each machine is its own type
     return {"machine_id": mid, "agent_token": fields[0]}
 
@@ -57,9 +58,9 @@ def heartbeat(body: dict, m: dict = Depends(agent)):
         raise Fail(400, "That status is not one the server knows.", "bad_status")
     tps = body.get("tokens_per_s")
     con = db.connect()
-    con.execute("UPDATE machines SET last_seen=?, status=?, agent_status=?, tokens_per_s=? WHERE id=?",
+    con.execute("UPDATE machines SET last_seen=?, status=?, agent_status=?, tokens_per_s=?, live=? WHERE id=?",
                 (iso(now()), "down" if status == "leaving" else "up", status,
-                 float(tps) if isinstance(tps, (int, float)) else None, m["id"]))
+                 float(tps) if isinstance(tps, (int, float)) else None, clean_live(body.get("live")), m["id"]))
     con.close()
     return {"ok": True}
 
@@ -68,6 +69,7 @@ def heartbeat(body: dict, m: dict = Depends(agent)):
 def next_job(m: dict = Depends(agent)):
     with db.transaction() as con:      # the write lock makes sure a job is handed out once
         jobs.sweep(con)
+        rent.settle(con)
         dispatch.place(con)            # a machine asking for work is the moment to hand out what is waiting
         return {"job": jobs.next_for(con, m["id"])}
 
@@ -91,10 +93,14 @@ def join_info():
     return {"join_code": settings.JOIN_CODE}
 
 
-@router.get("/machines", dependencies=[Depends(desk)])
+@router.get("/machines", dependencies=[Depends(viewer)])
 def machines():
     con = db.connect()
     counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements WHERE ms_per_token IS NOT NULL GROUP BY chip_id")}
+    tested = {}       # {machine's chip id: {model: tokens a second}} from its own latest speed test, short request
+    for r in con.execute("SELECT chip_id, model_id, ms_per_token FROM measurements WHERE source = 'measured' AND ms_per_token > 0"
+                         " AND source_note LIKE '%short request%' ORDER BY id"):
+        tested.setdefault(r["chip_id"], {})[r["model_id"]] = round(1000 / r["ms_per_token"], 1)
     jobs.sweep(con)
     out = []
     for m in con.execute("SELECT m.*, s.name site_name FROM machines m LEFT JOIN sites s ON s.id = m.site_id"
@@ -105,6 +111,7 @@ def machines():
             " ORDER BY id", (m["id"],))]
         last = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND kind = 'train' AND status IN ('stopped', 'failed')"
                            " ORDER BY id DESC LIMIT 1", (m["id"],)).fetchone()
+        v["tested"] = tested.get(m["chip_id"], {})
         v["last_training"] = jobs.view(dict(last)) if last else None
         out.append(v)
     con.close()
@@ -171,7 +178,17 @@ def send_jobs(body: dict):
     return {"job_ids": ids}
 
 
-@router.get("/jobs", dependencies=[Depends(desk)])
+@router.get("/recommend", dependencies=[Depends(viewer)])
+def recommend(feel: str = "any"):
+    """Which machine a question would go to now, and why not the others. Sends nothing."""
+    con = db.connect()
+    try:
+        return {"last_updated": iso(now()), "machines": dispatch.recommend(con, feel)}
+    finally:
+        con.close()
+
+
+@router.get("/jobs", dependencies=[Depends(viewer)])
 def list_jobs():
     with db.transaction() as con:
         jobs.sweep(con)

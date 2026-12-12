@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import db, settings
 from .agents.registry import is_up
+from .agents.rent import router as rent_router
 from .agents.routes import router as agents_router
 from .capacity.routes import router as capacity_router
 from .common import Fail
@@ -50,7 +51,7 @@ def http_error(_, e: StarletteHTTPException):
                         status_code=e.status_code)
 
 
-for r in (matcher_router, capacity_router, agents_router, plan_router):
+for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router):
     app.include_router(r)
 
 
@@ -68,7 +69,8 @@ def status():
     con.close()
     return {"machines_connected": sum(is_up(m) for m in machines), "published_chips": chips["n"],
             "price_list_read": chips["d"], "period_minutes": settings.PERIOD_MINUTES,
-            "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE)}
+            "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE),
+            "open_view": settings.OPEN_VIEW, "open_rent": settings.OPEN_RENT, "join_code_needed": bool(settings.JOIN_CODE)}
 
 
 # When the web app has been built (cd web && npm run build), serve it from this same address,

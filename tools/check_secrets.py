@@ -16,7 +16,7 @@ BAD_FILES = re.compile(r"(^|/)(\.env(\.local)?|.*\.db|.*\.sqlite3?|.*\.pem|.*\.k
 BAD_TEXT = re.compile(
     r"sk-(ant-)?[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
     r"|xox[bpas]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{30,}"
-    r"|(DESK_PASSCODE|JOIN_CODE|LLM_API_KEY)\s*=\s*(?!os\.|settings\.|[\"']{2}|\$)[^\s#]{4,}")
+    r"|(DESK_PASSCODE|JOIN_CODE|LLM_API_KEY|STRING_API_KEY)\s*=\s*(?!os\.|settings\.|[\"']{2}|\$|\.\*)[^\s#]{4,}")
 ALLOWED = {"api/tests/conftest.py"}          # sets throwaway test values on purpose
 
 
