@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -13,7 +14,16 @@ from .common import Fail
 from .matcher.routes import router as matcher_router
 from .plan.routes import router as plan_router
 
-app = FastAPI(title="Vitals")
+@asynccontextmanager
+async def lifespan(_app):
+    """C16: expired holds are also released on a timer, not only when something is read."""
+    if settings.EXPIRY_SWEEP_S > 0:
+        from .capacity.events import start_sweeper
+        start_sweeper(settings.EXPIRY_SWEEP_S)
+    yield
+
+
+app = FastAPI(title="Vitals", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 db.init()
 

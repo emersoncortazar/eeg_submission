@@ -27,6 +27,10 @@ BUFFER_EXTRA = int(os.environ.get("BUFFER_EXTRA", "0"))          # GPUs kept bac
 HEARTBEAT_TIMEOUT_S = 20     # a machine with no heartbeat for this long is down
 TRAIN_MAX_S = 300             # the longest the built-in training task may run
 TRAIN_GRACE_S = 15            # time allowed for a machine to pick a task up and report back
+EXPIRY_SWEEP_S = int(os.environ.get("EXPIRY_SWEEP_S", "60"))   # how often expired holds are released; 0 turns the timer off
+USUAL_SHAPE = int(os.environ.get("USUAL_SHAPE", "8"))   # GPUs a usual big request needs on one machine; free GPUs left over are "fragmented"
+# Share of each chip that partners together may hold, in percent; sellers get the rest. Empty: no split (one shared pool).
+PARTNER_POOL_PERCENT = float(os.environ["PARTNER_POOL_PERCENT"]) if os.environ.get("PARTNER_POOL_PERCENT") else None
 TRY_TIMEOUT_S = int(os.environ.get("TRY_TIMEOUT_S", "90"))      # how long "Try it" waits for the machine's answer
 CONFLICT_WINDOW_DAYS = 90
 CHANCE_REQUESTED = 0.5

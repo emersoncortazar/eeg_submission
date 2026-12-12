@@ -16,12 +16,14 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
 | entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
 | entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
+| calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
+| setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
 
 ## What is not built
 
 - Working out the options (`POST /match`), for our machines and for Lightning's price list.
 - Reading pasted text with a language model. The five questions are the only input that reaches the server.
-- Price to win, the update feed.
+- Price to win.
 
 ## Things to say plainly
 

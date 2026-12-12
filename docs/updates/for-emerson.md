@@ -2,6 +2,13 @@
 
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
+## December 12, later afternoon: update feed for E52, timer, pools (PR from `sacha/events`)
+
+- **`GET /events?since=<id>`** (desk) returns `{ latest, events }`. For E52, poll it every few seconds and reload the Board and Match options when `latest` moves. Joined machines going quiet or coming back are written to the feed by a one-minute sweep. `POST /events` takes arrivals, contracts and machine down/up for spreadsheet machines.
+- **`api/main.py`** now has a `lifespan` that starts the one-minute sweep (`EXPIRY_SWEEP_S`, 0 turns it off). Tests do not start it.
+- **`/allocable?shape=`** and `/check` with `shape` count whole groups on one machine. `/capacity` cells now carry a real `fragmented` number.
+- **Pools** are off unless `PARTNER_POOL_PERCENT` is set.
+
 ## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
 
 - **Import works** (C6, C29): Desk, Requests tab, "Load a spreadsheet". Template at `GET /template.xlsx` and `data/template.xlsx` (made by `tools/make_template.py` from `api/columns.py`).

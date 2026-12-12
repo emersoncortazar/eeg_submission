@@ -22,7 +22,7 @@ def view(m: dict, measurements: int = 0) -> dict:
             "models_available": json.loads(m["models_available"] or "[]"), "up": up, "last_seen": m["last_seen"],
             "running": m["agent_status"] if up else None, "tokens_per_s": m["tokens_per_s"] if up else None,
             "via": m["via"] or "agent", "measurements": measurements, "operator_price_per_hour": m["operator_price_per_hour"]}
-    if m.get("source") == "import":     # from the operator's spreadsheet: no agent, so nothing it could report
+    if m.get("source") in ("import", "event"):     # from the operator's spreadsheet: no agent, so nothing it could report
         out.update(name=f"{m['chip_id']} at {m.get('site_name') or 'a site'} (machine {m['id']})", chip=m["chip_id"],
                    gpus=m["gpus"], via="import", running=None, available_from=m["available_from"])
     return out
