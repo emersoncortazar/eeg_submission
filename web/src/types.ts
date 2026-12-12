@@ -53,7 +53,7 @@ export type CapacityCell = {
 }
 export type Capacity = {
   last_updated: string; period_minutes: number
-  rows: { machine_id?: number; site: string; chip: string; up?: boolean; via?: 'agent' | 'browser'; running?: string | null; periods: CapacityCell[] }[]
+  rows: { machine_id?: number; site: string; chip: string; up?: boolean; via?: 'agent' | 'browser'; serves?: boolean; running?: string | null; periods: CapacityCell[] }[]
 }
 export type PlanPeriod = { period: string; expected_free: number; low: number; high: number; arrivals: number }
 export type PlanChip = { chip: string; periods: PlanPeriod[]; sell_out_week: string | null }

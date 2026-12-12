@@ -1,15 +1,19 @@
 // Opens from the join link or its QR code. Puts this laptop on the board from its browser in a few
-// seconds, then offers the one command that lets it run real jobs.
+// seconds. One more click downloads a small model into the browser, so the laptop can run real jobs
+// with nothing installed and no command typed.
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ApiError, jobNext, jobReport, joinBeat, joinMachine, serverAddress } from '../api'
+import { ApiError, jobNext, jobReport, joinBeat, joinMachine, postMeasurement, serverAddress } from '../api'
+import type { AgentJob } from '../api'
+import { joinCommand } from '../join'
+import { BROWSER_MODEL, cannotServe, generate, isLoaded, loadModel, speedTest } from '../serve'
 import { trainTask } from '../train'
 import type { TrainResult } from '../train'
-import { joinCommand } from '../join'
 import { W } from '../words'
 
 const J = W.join
+const TRY_MAX_CHARS = 500, TRY_MAX_TOKENS = 200
 
 /** The graphics chip's name as the browser reports it, or null. Never a guess. */
 function gpuName(): string | null {
@@ -24,6 +28,9 @@ const system = (): string | null =>
   (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || null
 const isWindows = () => /win/i.test(system() ?? '')
 
+type Phase = 'none' | 'downloading' | 'testing' | 'ready'
+type Doing = { kind: 'train' | 'serve' | 'busy'; id: number | null; stop: boolean }
+
 export function Join() {
   const [params] = useSearchParams()
   const code = params.get('code') ?? ''
@@ -32,62 +39,118 @@ export function Join() {
   const [error, setError] = useState<string | null>(null)
   const [lost, setLost] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [phase, setPhase] = useState<Phase>('none')
+  const [progress, setProgress] = useState<{ fraction: number; text: string } | null>(null)
+  const [lines, setLines] = useState<string[]>([])
+  const [speed, setSpeed] = useState<number | null>(null)          // steps a second while a training task runs
+  const [lastTrain, setLastTrain] = useState<TrainResult | null>(null)
+  const [serving, setServing] = useState(false)
   const token = useRef<string | null>(null)
-  const [speed, setSpeed] = useState<number | null>(null)          // steps a second while a task runs
-  const [last, setLast] = useState<TrainResult | null>(null)
-  const running = useRef<{ id: number; stop: boolean } | null>(null)
+  const joinedAs = useRef('')
+  const doing = useRef<Doing | null>(null)        // the one thing this tab is doing right now
+  const serveJob = useRef<number | null>(null)    // the deal's serve job while the model is answering for it
+  const say = (line: string) => setLines(l => [...l.slice(-4), line])
 
-  async function join(as: string) {
-    setError(null)
+  async function register(as: string, models: string[]) {
     const chip = gpuName()
-    try {
-      const got = await joinMachine({
-        name: as, join_code: code, via: 'browser', chip, os: system() ? `Browser on ${system()}` : 'Browser',
-        memory_gb: null,       // a browser only gives a rounded, capped figure, so it is reported as unknown
-        has_nvidia: false, models_available: [],
-      })
-      token.current = got.agent_token
-      setJoined({ id: got.machine_id, chip })
-    } catch (e) { setError(e instanceof ApiError ? e.message : W.errors.generic) }
+    const got = await joinMachine({
+      name: as, join_code: code, via: 'browser', chip, os: system() ? `Browser on ${system()}` : 'Browser',
+      memory_gb: null,       // a browser only gives a rounded, capped figure, so it is reported as unknown
+      has_nvidia: false, models_available: models,
+    })
+    token.current = got.agent_token
+    joinedAs.current = as
+    setJoined({ id: got.machine_id, chip })
   }
+  const join = (as: string) => { setError(null); return register(as, []).catch(e => setError(e instanceof ApiError ? e.message : W.errors.generic)) }
 
   // A link that already carries a name joins by itself.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const n = params.get('name'); if (code && n) void join(n) }, [])
 
-  useEffect(() => {
-    if (!joined) return
-    const beat = () => {
-      if (token.current) joinBeat(token.current, running.current ? 'training' : 'idle', running.current?.id ?? null)
-        .then(() => setLost(false), () => setLost(true))
-    }
-    // Ask for work every few seconds. The only work a tab does is the training task written in this page.
-    const work = async () => {
-      const agent = token.current
-      if (!agent) return
-      const job = await jobNext(agent).then(r => r.job, () => null)
-      if (!job) return
-      if (job.kind === 'stop') { if (running.current?.id === job.id) running.current.stop = true; return }
-      if (job.kind !== 'train' || typeof job.seconds !== 'number' || running.current) {
-        void jobReport(agent, job.id, { status: 'failed', note: W.join.cannotServe }).catch(() => {})
-        return
+  const status = () => doing.current?.kind === 'train' ? 'training' : phase === 'downloading' ? 'loading'
+    : phase === 'testing' ? 'testing' : serveJob.current !== null ? 'running' : 'idle'
+  const statusRef = useRef(status)
+  statusRef.current = status
+  const beat = () => {
+    if (token.current) joinBeat(token.current, statusRef.current(), doing.current?.id ?? serveJob.current)
+      .then(() => setLost(false), () => setLost(true))
+  }
+
+  // The only work a tab does: the training task written in this page, and answering with the one model named in serve.ts.
+  async function handle(agent: string, job: AgentJob) {
+    const fail = (note: string) => jobReport(agent, job.id, { status: 'failed', note }).catch(() => {})
+    if (job.kind === 'stop') {
+      if (doing.current?.kind === 'train' && doing.current.id === job.id) doing.current.stop = true
+      else if (serveJob.current === job.id) {
+        serveJob.current = null; setServing(false)
+        await jobReport(agent, job.id, { status: 'stopped' }).catch(() => {})
       }
-      const mine = running.current = { id: job.id, stop: false }
+      return
+    }
+    if (doing.current) return void fail('This laptop is busy with something else.')
+    if (job.kind === 'train' && typeof job.seconds === 'number') {
+      if (serveJob.current !== null) return void fail('This laptop is serving a model.')
+      const mine = doing.current = { kind: 'train', id: job.id, stop: false }
       beat()
       await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
       try {
         const got = await trainTask(job.seconds, () => mine.stop, setSpeed)
-        setLast(got)
+        setLastTrain(got)
         await jobReport(agent, job.id, { status: 'stopped', steps_per_s: got.steps_per_s,
           note: `in a browser tab on the processor, ${got.steps} steps, error ${got.loss_start} to ${got.loss_end}` })
-      } catch {
-        await jobReport(agent, job.id, { status: 'failed', note: 'The training task failed in the browser.' }).catch(() => {})
-      } finally { running.current = null; setSpeed(null); beat() }
+      } catch { await fail('The training task failed in the browser.') }
+      finally { doing.current = null; setSpeed(null); beat() }
+    } else if (job.kind === 'serve') {
+      if (!isLoaded() || job.model_id !== BROWSER_MODEL) return void fail('That model is not loaded in this browser.')
+      await jobReport(agent, job.id, { status: 'loading' }).catch(() => {})
+      serveJob.current = job.id; setServing(true); beat()
+      await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
+    } else if (job.kind === 'try') {
+      if (serveJob.current === null || !isLoaded()) return void fail('Nothing is being served on this laptop.')
+      doing.current = { kind: 'busy', id: null, stop: false }
+      try {
+        const a = await generate(String(job.prompt ?? '').slice(0, TRY_MAX_CHARS), TRY_MAX_TOKENS)
+        say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
+        await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
+      } catch { await fail('The model did not answer.') }
+      finally { doing.current = null }
+    } else await fail('That is not a kind of job a browser tab runs.')
+  }
+
+  useEffect(() => {
+    if (!joined) return
+    const work = async () => {
+      const agent = token.current
+      if (!agent) return
+      const job = await jobNext(agent).then(r => r.job, () => null)
+      if (job) await handle(agent, job)
     }
     beat()
     const t = setInterval(beat, 5000), w = setInterval(() => void work(), 2000)
     return () => { clearInterval(t); clearInterval(w) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [joined])
+
+  /** One click: download the model into this browser, test the laptop's speed, and tell the server it can serve. */
+  async function goReal() {
+    setError(null)
+    const why = await cannotServe()
+    if (why) return setError(why)
+    doing.current = { kind: 'busy', id: null, stop: false }
+    try {
+      setPhase('downloading'); beat()
+      await loadModel((fraction, text) => setProgress({ fraction, text }))
+      setPhase('testing'); setProgress(null); beat()
+      const agent = token.current!
+      await speedTest(row => postMeasurement(agent, row), say)
+      await register(joinedAs.current, [BROWSER_MODEL])      // the same machine, now with a model it can serve
+      setPhase('ready')
+    } catch (e) {
+      setPhase('none'); setProgress(null)
+      setError(e instanceof Error ? e.message : W.errors.generic)
+    } finally { doing.current = null; beat() }
+  }
 
   const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim()) void join(name.trim()) }
   const command = joinCommand(serverAddress(), code, name.trim() || J.yourName, isWindows())
@@ -105,27 +168,51 @@ export function Join() {
           {error && <p className="error" role="alert">{error}</p>}
         </form>
       ) : (
-        <div className="card" role="status">
-          <h1>{lost ? J.lost : J.done}</h1>
-          <p><b>{name}</b> {J.is} {joined.id}.</p>
-          <dl className="facts">
-            <div><dt>{J.chip}</dt><dd>{joined.chip ?? W.desk.unknown}</dd></div>
-            <div><dt>{J.system}</dt><dd>{system() ?? W.desk.unknown}</dd></div>
-            <div><dt>{J.memory}</dt><dd>{W.desk.unknown}</dd></div>
-          </dl>
-          <p className="task" aria-live="polite">
-            {speed !== null ? <><b>{J.training}.</b> {speed.toLocaleString('en-US')} {J.stepsPerS}</> : J.waiting}
-          </p>
-          {last && (
-            <p className="muted">{J.lastRun}: {Math.round(last.steps_per_s).toLocaleString('en-US')} {J.stepsPerS} for {last.seconds} s,
-              {' '}{J.errorWent} {last.loss_start} {J.to} {last.loss_end}.</p>
-          )}
-          <p className="note">{J.keepOpen}</p>
-        </div>
+        <>
+          <div className="card" role="status">
+            <h1>{lost ? J.lost : J.done}</h1>
+            <p><b>{name}</b> {J.is} {joined.id}.</p>
+            <dl className="facts">
+              <div><dt>{J.chip}</dt><dd>{joined.chip ?? W.desk.unknown}</dd></div>
+              <div><dt>{J.system}</dt><dd>{system() ?? W.desk.unknown}</dd></div>
+              <div><dt>{J.memory}</dt><dd>{W.desk.unknown}</dd></div>
+            </dl>
+            <p className="task" aria-live="polite">
+              {speed !== null ? <><b>{J.training}.</b> {speed.toLocaleString('en-US')} {J.stepsPerS}</>
+                : serving ? <b>{J.serving}</b> : J.waiting}
+            </p>
+            {lastTrain && (
+              <p className="muted">{J.lastRun}: {Math.round(lastTrain.steps_per_s).toLocaleString('en-US')} {J.stepsPerS} for {lastTrain.seconds} s,
+                {' '}{J.errorWent} {lastTrain.loss_start} {J.to} {lastTrain.loss_end}.</p>
+            )}
+            <p className="note">{J.keepOpen}</p>
+          </div>
+
+          <div className="card">
+            <h2>{J.realTitle}</h2>
+            {phase === 'none' && (
+              <>
+                <p className="muted">{J.realClickWhat}</p>
+                <button className="primary big-button" onClick={() => void goReal()}>{J.realClick}</button>
+              </>
+            )}
+            {phase === 'downloading' && (
+              <>
+                <p><b>{J.downloading}</b> {progress && `${Math.round(progress.fraction * 100)}%`}</p>
+                <progress value={progress?.fraction ?? 0} max={1} />
+                <p className="muted small">{progress?.text}</p>
+              </>
+            )}
+            {phase === 'testing' && <p><b>{J.testing}</b></p>}
+            {phase === 'ready' && <p><b>{J.ready}</b></p>}
+            {lines.length > 0 && <ul className="muted">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+            {error && <p className="error" role="alert">{error}</p>}
+          </div>
+        </>
       )}
-      <div className="card">
-        <h2>{J.realTitle}</h2>
-        <p className="muted">{J.realWhat}</p>
+
+      <details className="card">
+        <summary>{J.orCommand}</summary>
         <ol>
           <li>{J.step1} <a href="https://ollama.com/download" target="_blank" rel="noreferrer">ollama.com/download</a></li>
           <li>{J.step2} <code>ollama pull llama3.2:1b</code></li>
@@ -135,7 +222,7 @@ export function Join() {
         <p className="row"><button onClick={copy}>{copied ? W.desk.copied : J.copy}</button>
           <span className="muted">{J.needsPython}</span></p>
         <p className="muted">{J.safe}</p>
-      </div>
+      </details>
     </div>
   )
 }

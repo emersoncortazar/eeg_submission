@@ -20,6 +20,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - A partner is added on the desk and gets a link. A deal is registered, held, approved, declined or released.
 - Approving a deal that names a model loads that model on the laptop. "Try it" returns a real answer. Release unloads it.
 - The Board shows every machine, period by period. The Plan shows what is expected to be free.
+- From the join page, one click downloads a small model into the browser so the laptop can run real jobs with nothing installed. **Written and unit-tested on the server side; the in-browser model has not been run yet.**
 - The Desk starts and stops a built-in training task on any connected machine, a full one or a browser tab. The Board shows it as Training and free again the moment it ends.
 
 ## What does not work yet

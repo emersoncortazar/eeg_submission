@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends
 
 from .. import db
-from ..capacity.routes import OPEN, expire, label, machines, placed
+from ..capacity.routes import OPEN, can_serve, expire, label, machines, placed
 from ..agents.registry import is_up
 from ..common import PERIOD, desk, iso, now, period_start
 from .forecast import OpenDeal, expected_free, idle_gpu_weeks, sell_out_week
@@ -19,8 +19,8 @@ def plan(periods: int = 12):
     starts = [iso(first + i * PERIOD) for i in range(periods + 1)]
     chips = []
     for m in machines(con):
-        if m["via"] == "browser":
-            continue          # cannot run a job, so it is not capacity
+        if not can_serve(m):
+            continue          # a browser tab with no model cannot take a deal, so it is not capacity
         up = is_up(m)
         # What is firmly free: the machine minus everything placed on it. Open deals are placed
         # in full, so each one is marked held and only its chance of falling through is added back.

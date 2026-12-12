@@ -122,6 +122,8 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .steps li { margin: 6px 0; }
 .team { text-align: center; }
 .join { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.small { font-size: .8rem; overflow-wrap: anywhere; }
 .task { font-size: 1.1rem; margin: 12px 0 4px; }
 .big-button { font-size: 1.15rem; padding: 12px 28px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0; }

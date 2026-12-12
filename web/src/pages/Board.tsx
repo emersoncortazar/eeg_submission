@@ -7,10 +7,10 @@ import { W } from '../words'
 
 const B = W.board
 /** One word for a one-GPU machine; the number free for anything larger. Colour is never the only signal. */
-function cell(c: CapacityCell, via?: string): [string, string] {
+function cell(c: CapacityCell, trainOnly: boolean): [string, string] {
   if (c.down >= c.owned) return ['off', B.off]
   if ((c.task ?? 0) > 0) return ['busy', B.training]
-  if (via === 'browser') return [c.free > 0 ? 'free' : 'taken', c.free > 0 ? B.trainOnly : B.taken]
+  if (trainOnly) return [c.free > 0 ? 'free' : 'taken', c.free > 0 ? B.trainOnly : B.taken]
   if (c.owned > 1) return [c.free > 0 ? 'free' : 'taken', String(c.free)]
   if (c.free > 0) return ['free', B.free]
   return c.held > 0 ? ['held', B.held] : ['taken', B.taken]
@@ -39,9 +39,9 @@ export function Board() {
           <tbody>{data.rows.map(r => (
             <tr key={r.machine_id ?? r.site + r.chip}>
               <td className="who"><b>{r.site}</b><span className="muted" title={r.chip}>{r.chip}</span>
-                {r.via === 'browser' && <span className="muted">{W.join.viaBrowser}</span>}</td>
+                {r.via === 'browser' && <span className="muted">{r.serves ? W.join.viaBrowserModel : W.join.viaBrowser}</span>}</td>
               {r.periods.map(c => {
-                const [kind, text] = cell(c, r.via)
+                const [kind, text] = cell(c, r.serves === false)
                 return (
                   <td key={c.period}>
                     <button className={'cell ' + kind} aria-label={`${r.site}, ${when(c.period, pm)}: ${text}`}

@@ -24,6 +24,8 @@ What it needs: a host that runs Python, `DESK_PASSCODE`, `JOIN_CODE` and `ALLOWE
 The database file is wiped on each deploy on free hosts, so do not redeploy during the demo.
 Tell Emerson before switching, because every agent has to be restarted with the new address.
 
+**For the matcher: a browser machine can now serve.** Skip a `via = 'browser'` machine only when it has no model. `can_serve(m)` in `api/capacity/routes.py` is the rule. Its model is `qwen2.5:0.5b` (4-bit, in the tab), and its measurements arrive like any other machine's.
+
 **Restart your agent to get the training task.** Your laptop is running the older agent, which refuses a `train` job. Stop it with Ctrl-C and run the one-line command again (it fetches the current file).
 
 **3. Review what was added to your job queue.** A built-in training task was added in `api/agents/jobs.py`,
