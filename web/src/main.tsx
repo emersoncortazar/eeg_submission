@@ -1,10 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { DeskGate, Layout, useStatus } from './components/Layout'
 import { About } from './pages/About'
 import { Board } from './pages/Board'
 import { Desk } from './pages/Desk'
+import { Home } from './pages/Home'
 import { Join } from './pages/Join'
 import { Match } from './pages/Match'
 import { MyDeals } from './pages/MyDeals'
@@ -15,16 +16,6 @@ import './styles.css'
 function Gated() {
   const st = useStatus()
   return <DeskGate><Outlet context={st} /></DeskGate>
-}
-
-function Home() {
-  return (
-    <div className="card narrow">
-      <h1>Vitals</h1>
-      <p>Partners open the link the desk gave them. The team that owns the machines uses the desk, the board and the plan.</p>
-      <p><Link to="/desk">Open the desk</Link></p>
-    </div>
-  )
 }
 
 createRoot(document.getElementById('root')!).render(

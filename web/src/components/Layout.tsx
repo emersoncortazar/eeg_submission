@@ -15,7 +15,8 @@ export function Layout() {
   const { pathname } = useLocation()
   const { data, error } = useLoad(status, [], 5000)
   const partnerSide = pathname.startsWith('/p/')
-  const links = pathname === '/join' ? []      // someone joining a laptop is shown nothing else
+  const publicPage = pathname === '/' || pathname === '/join'
+  const links = publicPage ? []      // someone joining a laptop is shown nothing else
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
     : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/plan', W.nav.plan], ['/about', W.nav.about]]

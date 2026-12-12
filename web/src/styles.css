@@ -110,6 +110,14 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
 .tip { font-size: .82rem; color: var(--muted); min-height: 2.6em; margin: 4px 0 0; }
 
+.home { max-width: 720px; margin: 0 auto; display: grid; gap: 16px; }
+.hero { text-align: center; padding: 28px 8px 8px; }
+.hero h1 { font-size: 2.6rem; margin: 0 0 10px; letter-spacing: -.01em; }
+.lead { font-size: 1.1rem; max-width: 56ch; margin: 0 auto; text-wrap: pretty; }
+.count { font-size: 1.05rem; margin-top: 18px; }
+.count b { font-size: 2rem; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.steps li { margin: 6px 0; }
+.team { text-align: center; }
 .join { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
 .big-button { font-size: 1.15rem; padding: 12px 28px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0; }

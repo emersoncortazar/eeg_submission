@@ -127,5 +127,28 @@ export const W = {
     copyLink: 'Copy the join link', fullTitle: 'To run real jobs, on that laptop',
     viaBrowser: 'Joined from a browser. Cannot run jobs.', noJobs: 'No jobs',
   },
+  home: {
+    title: 'Vitals',
+    lead: 'A live board of real machines. A partner says what their customer needs, the tool picks the smallest machine that is fast enough, holds it, and runs the job on it. Right now the machines are laptops in this room.',
+    oneOn: 'machine on the board right now', manyOn: 'machines on the board right now',
+    joinTitle: 'Add your laptop',
+    joinWhat: 'It takes a few seconds and installs nothing. Your browser reports the laptop, and it stays on the board while the tab is open.',
+    code: 'Join code', go: 'Put my laptop on the board',
+    codeHint: 'The join code is on the screen at our table. Ask anyone on the team.',
+    howTitle: 'What happens',
+    how: [
+      'Your laptop appears on the board with the graphics chip your browser reports.',
+      'Close the tab and it leaves within 20 seconds. That is the whole exit.',
+      'If you want it to do real work, the next page gives one line to run. It then tests its own speed and can be chosen for a job.',
+    ],
+    honest: 'Nothing here is made up. Every machine on the board is a real one that joined, and every number says where it came from.',
+    safeTitle: 'What it can see and do',
+    safe: [
+      'From a browser: the name of your graphics chip and your operating system. Nothing else.',
+      'It cannot read your files, and it cannot run anything on your laptop.',
+      'The one-line version only calls out to our server, opens no ports, and can only load, question and unload a small model from a short list written in the file.',
+    ],
+    about: 'Where every number comes from', team: 'Team sign-in',
+  },
   errors: { generic: 'Something went wrong. Try again.' },
 }
