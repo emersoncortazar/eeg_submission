@@ -142,7 +142,7 @@ def read(body: dict):
         print(f"[read] the language model did not answer: {type(e).__name__}: {e}")
         if type(e).__name__ in ("AuthenticationError", "PermissionDeniedError"):
             _refused_key = settings.LLM_API_KEY      # a wrong key fails every time: stop asking, so the chat does not wait on it
-        raise Fail(502, "The language model could not read that.", "llm_failed")
+        raise Fail(502, "The language model could not read that.", "llm_failed", why=f"{type(e).__name__}: {e}"[:300])
     say = raw.get("say") if isinstance(raw, dict) else None
     return {"fields": clean(raw if isinstance(raw, dict) else {}, models),
             "say": say.strip()[:400] if isinstance(say, str) and say.strip() else None}
