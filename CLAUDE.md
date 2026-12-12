@@ -51,7 +51,7 @@ python tools/agent.py --server http://localhost:8000 --code <JOIN_CODE> --name "
 Things that have already bitten us:
 
 - Each agent machine is its own type, with chip id `m<machine id>`.
-- Any query joining `placements` to `deals` must skip `kind = 'task'`.
+- Any query joining `placements` to `deals` must match only `kind = 'hold'`: tasks and spreadsheet commitments are placements too.
 - Use `can_serve(m)` to decide whether a machine can be offered. Do not test `via` yourself.
 - A browser build with no `VITE_API_URL` talks to the server that served it. The Netlify build needs the server's
   public address baked in; see `docs/hosting.md`.

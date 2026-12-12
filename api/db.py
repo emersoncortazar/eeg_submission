@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS machines (
   memory_gb REAL, last_seen TEXT, operator_price_per_hour REAL,
   -- not in the plan's schema; added so the desk can show them:
   has_nvidia INTEGER DEFAULT 0, models_available TEXT, agent_status TEXT, tokens_per_s REAL,
-  via TEXT DEFAULT 'agent'        -- 'agent', or 'browser' for a tab that joined and cannot run jobs
+  via TEXT DEFAULT 'agent',       -- 'agent', or 'browser' for a tab that joined and cannot run jobs
+  source TEXT                     -- 'import' for a machine from the operator's spreadsheet
 );
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
@@ -52,7 +53,8 @@ CREATE TABLE IF NOT EXISTS deals (
   end_customer TEXT, end_customer_key TEXT, chip_id TEXT, count INTEGER,
   shape INTEGER, site_id INTEGER, start TEXT, periods INTEGER,
   chance REAL DEFAULT 0.5, status TEXT, conflict INTEGER DEFAULT 0, created_at TEXT,
-  model_id TEXT  -- not in the plan's schema; which model an approved deal serves on a real machine
+  model_id TEXT,  -- not in the plan's schema; which model an approved deal serves on a real machine
+  source TEXT     -- 'import' for a deal from the operator's spreadsheet
 );
 CREATE TABLE IF NOT EXISTS holds (
   id INTEGER PRIMARY KEY, deal_id INTEGER, site_id INTEGER, chip_id TEXT,
@@ -78,11 +80,11 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT,
 # so a server that is already running keeps its rows.
 ADDED = {
     "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
-                 ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'")],
+                 ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'"), ("source", "TEXT")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
              ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT")],
-    "deals": [("model_id", "TEXT")],
+    "deals": [("model_id", "TEXT"), ("source", "TEXT")],
 }
 
 

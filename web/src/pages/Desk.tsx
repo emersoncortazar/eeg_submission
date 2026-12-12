@@ -1,8 +1,15 @@
 // A first working desk so the path of a deal can be tried end to end. Sacha owns this screen (C19, C20).
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import type { DeskAction } from '../types'
 import { addPartner, allDeals, dealAction, machines, partners, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
+import { ConflictPair } from '../components/desk/ConflictPair'
+import { EditAllocations } from '../components/desk/EditAllocations'
+import { LoadSheet } from '../components/desk/LoadSheet'
+import { PriceBox } from '../components/desk/PriceBox'
+import { QuickCheck } from '../components/desk/QuickCheck'
+import { SellerDeal } from '../components/desk/SellerDeal'
 import { useStatus } from '../components/Layout'
 import { ago, length, whenLong } from '../format'
 import { useLoad } from '../useLoad'
@@ -24,12 +31,15 @@ export function Desk() {
   const [name, setName] = useState('')
   const [kind, setKind] = useState('integrator')
   const [sell, setSell] = useState<string[]>([])
+  const [editing, setEditing] = useState<number | null>(null)
+  const [pair, setPair] = useState<number[] | null>(null)
+  const [open, setOpen] = useState<'seller' | 'check' | 'sheet' | null>(null)
   const nameOf = (chip: string) => fleet.data?.machines.find(m => m.chip_id === chip)?.name ?? chip
   const problem = error ?? deals.error ?? people.error ?? fleet.error
 
   const [trainFor, setTrainFor] = useState(30)
   const task = (p: Promise<unknown>) => { setError(null); p.then(again, e => setError(e instanceof Error ? e.message : W.errors.generic)) }
-  const act = (id: number, a: 'approve' | 'decline' | 'release') =>
+  const act = (id: number, a: DeskAction) =>
     dealAction(id, a).then(again, e => setError(e instanceof Error ? e.message : W.errors.generic))
   const copy = (id: number, link: string) =>
     navigator.clipboard.writeText(location.origin + link).then(() => setCopied(id), () => setError(location.origin + link))
@@ -51,13 +61,28 @@ export function Desk() {
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
 
+      {tab === 'requests' && (
+        <div className="row" style={{ marginBottom: 12 }}>
+          <button aria-expanded={open === 'seller'} onClick={() => setOpen(o => o === 'seller' ? null : 'seller')}>{D.seller.open}</button>
+          <button aria-expanded={open === 'check'} onClick={() => setOpen(o => o === 'check' ? null : 'check')}>{D.check.open}</button>
+          <button aria-expanded={open === 'sheet'} onClick={() => setOpen(o => o === 'sheet' ? null : 'sheet')}>{D.sheet.open}</button>
+        </div>
+      )}
+      {tab === 'requests' && open === 'seller' && <SellerDeal machines={fleet.data?.machines ?? []} done={again} />}
+      {tab === 'requests' && open === 'check' && <QuickCheck machines={fleet.data?.machines ?? []} />}
+      {tab === 'requests' && open === 'sheet' && <LoadSheet done={again} />}
+      {tab === 'requests' && pair && (
+        <ConflictPair deals={(deals.data?.deals ?? []).filter(d => pair.includes(d.id))} periodMinutes={pm}
+          act={(id, a) => act(id, a)} close={() => setPair(null)} />
+      )}
       {tab === 'requests' && (deals.data?.deals.length === 0 ? <p className="card empty">{W.empty.requests}</p> : (
         <div className="scroll"><table>
           <thead><tr><th>From</th><th>Customer</th><th>On</th><th>Starts</th><th>Length</th><th>Status</th><th></th></tr></thead>
           <tbody>{deals.data?.deals.map(d => (
             <tr key={d.id}>
               <td>{d.partner ?? d.seller_name}</td>
-              <td>{d.end_customer}{d.conflict && <><br /><span className="flag">{D.conflict} {d.conflicts_with?.join(', ')}</span></>}</td>
+              <td>{d.end_customer}{d.conflict && <><br /><span className="flag">{D.conflict} {d.conflicts_with?.join(', ')}</span>{' '}
+                <button onClick={() => setPair([d.id, ...(d.conflicts_with ?? [])])}>{D.pair.compare}</button></>}</td>
               <td>{d.count} x {d.chip_name}</td><td>{whenLong(d.start, pm)}</td><td>{length(d.periods, pm)}</td>
               <td><span className={'status ' + d.status}>{W.deals.status[d.status]}</span>
                 {d.job && <><br /><small>{d.job.stopping && !['stopped', 'failed'].includes(d.job.status) ? D.job.stopping : D.job[d.job.status]}
@@ -65,6 +90,8 @@ export function Desk() {
               <td><span className="row">
                 {d.status === 'requested' && <button className="primary" onClick={() => act(d.id, 'approve')}>{D.approve}</button>}
                 {(d.status === 'requested' || d.status === 'approved') && <button onClick={() => act(d.id, 'decline')}>{D.decline}</button>}
+                {d.status === 'requested' && <button onClick={() => act(d.id, 'extend')}>{D.extend}</button>}
+                {d.status === 'approved' && <button onClick={() => act(d.id, 'sign')}>{D.sign}</button>}
                 {(d.status === 'approved' || d.status === 'signed') && <button onClick={() => act(d.id, 'release')}>{D.release}</button>}
               </span></td>
             </tr>
@@ -101,8 +128,14 @@ export function Desk() {
               <tbody>{people.data?.partners.map(p => (
                 <tr key={p.id}>
                   <td>{p.name}</td><td>{D.kinds[p.kind] ?? p.kind}</td>
-                  <td>{p.allocations.map(a => `${nameOf(a.chip)} (${a.used} of ${a.max_gpus} used)`).join(', ') || 'Nothing yet'}</td>
-                  <td><button onClick={() => copy(p.id, p.link)}>{copied === p.id ? D.copied : D.copy}</button></td>
+                  <td>{editing === p.id
+                    ? <EditAllocations partner={p} machines={fleet.data?.machines ?? []}
+                        done={() => { setEditing(null); again() }} cancel={() => setEditing(null)} />
+                    : p.allocations.map(a => `${nameOf(a.chip)} (${a.used} of ${a.max_gpus} used)`).join(', ') || D.nothingYet}</td>
+                  <td><span className="row">
+                    <button onClick={() => copy(p.id, p.link)}>{copied === p.id ? D.copied : D.copy}</button>
+                    {editing !== p.id && <button onClick={() => setEditing(p.id)}>{D.edit}</button>}
+                  </span></td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -113,14 +146,15 @@ export function Desk() {
       {tab === 'machines' && <AddMachine />}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
-          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.task}</th></tr></thead>
+          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.price}</th><th>{D.task}</th></tr></thead>
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
               <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{m.models_available.length ? W.join.viaBrowserModel : W.join.viaBrowser}</span></>}</td>
               <td className="n">{m.memory_gb === null ? D.unknown : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
-              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
+              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
               <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
+              <td><PriceBox id={m.id} price={m.operator_price_per_hour} onError={setError} /></td>
               <td>{(() => {
                 const job = m.jobs?.[0]
                 if (job?.kind === 'train') return (
@@ -131,7 +165,7 @@ export function Desk() {
                 if (job) return <b>{D.servingNow} {job.model_id}</b>
                 return (
                   <>
-                    {m.up && (
+                    {m.up && m.via !== 'import' && (
                       <span className="row">
                         <button onClick={() => task(startTraining(m.id, trainFor))}>{D.train} {trainFor} {D.seconds}</button>
                         <select aria-label={D.seconds} value={trainFor} onChange={e => setTrainFor(Number(e.target.value))} style={{ width: 'auto' }}>

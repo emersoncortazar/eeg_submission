@@ -154,3 +154,4 @@ label.inline select { width: auto; }
 .check input { width: auto; }
 .switch { display: flex; gap: 4px 28px; flex-wrap: wrap; margin: 0 0 16px; background: var(--card); }
 form.card + .empty, form.card + .scroll { margin-top: 16px; }
+.card + .card, .card + .scroll, section.card + .scroll { margin-top: 12px; }

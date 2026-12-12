@@ -2,6 +2,20 @@
 
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
+## December 12, afternoon: spreadsheet import, template, price box (PR from `sacha/import`)
+
+- **Import works** (C6, C29): Desk, Requests tab, "Load a spreadsheet". Template at `GET /template.xlsx` and `data/template.xlsx` (made by `tools/make_template.py` from `api/columns.py`).
+- **Imported machines are 8-GPU machines at named sites**, so `/capacity` and `/plan` get one row per machine. 36,000 GPUs is 4,500 rows: `/capacity` took 1.5 s and `/plan` 1.0 s on this container. The Board may need to group rows by site if a big sheet is ever loaded. Nothing is loaded unless someone uploads a file.
+- **Placements now join deals only when `kind = 'hold'`**, since commitments are placements too (`kind = 'commitment'`, counted as sold). I changed the joins in `jobs.py` and `plan/routes.py` from `!= 'task'` to `= 'hold'`.
+- **Price per hour** box on the Machines tab (C44). The training button is hidden for imported machines, which have no agent.
+
+## December 12, after the training task: Sacha's items 3 to 6 (PR from `sacha/desk-and-fixes`)
+
+- **3. Training task reviewed.** Every query joining `placements` to deals skips `kind = 'task'`. One fix: a task that never reported back was failed only after twice `TRAIN_GRACE_S`, because the placement's end already includes the grace. It now fails once that end passes.
+- **4. Agent restart.** Re-register fails the machine's open jobs ("machine restarted") and queues the serve again for deals still running, so "Try it" works again after a restart without pressing anything.
+- **5. "Did not fit".** `POST /measurements` takes `ms_per_token: null` with `source_note: "did not fit"`. Kept out of counts. The agent still needs to send it (`tools/agent.py`, where a model fails to load in the self-test).
+- **6. Desk.** New, in `web/src/components/desk/`: register a deal for a seller (C22), extend hold and mark signed buttons (C26), quick check (C30), edit what a partner may sell, and two conflicting deals side by side. The Machines tab was left alone, since you are adding training start and stop there.
+
 ## December 12, late afternoon: Sacha's server part is merged into this branch's structure (PR from `sacha/capacity-api`)
 
 Nothing of yours was replaced. Your routes, shapes and tests stay; the additions sit inside them. All 26 of your tests still pass, plus 11 new ones.

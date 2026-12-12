@@ -7,7 +7,7 @@ import re
 import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from .. import db, settings
 from ..agents import jobs
@@ -44,8 +44,8 @@ def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
     so a machine shows free the moment its task or deal is over.
     """
     return [dict(r) for r in con.execute(
-        "SELECT p.gpus, p.end, CASE WHEN p.kind = 'task' THEN 'task' ELSE d.status END status"
-        " FROM placements p LEFT JOIN deals d ON d.id = p.ref_id AND p.kind != 'task'"
+        "SELECT p.gpus, p.end, CASE p.kind WHEN 'task' THEN 'task' WHEN 'commitment' THEN 'signed' ELSE d.status END status"
+        " FROM placements p LEFT JOIN deals d ON d.id = p.ref_id AND p.kind = 'hold'"
         " WHERE p.machine_id = ? AND p.start < ? AND p.end > ?", (machine_id, end, max(start, iso(now()))))]
 
 
@@ -56,13 +56,18 @@ def buffer_for(m: dict) -> int:
     return min(m["gpus"], math.ceil(m["gpus"] * settings.BUFFER_PERCENT / 100) + settings.BUFFER_EXTRA)
 
 
+def arrived(m: dict, start: str) -> bool:
+    """A machine from the Arrivals sheet counts only from its date."""
+    return not m.get("available_from") or m["available_from"] <= start
+
+
 def can_serve(m: dict) -> bool:
     """A machine that joined from a browser can be offered only once it has a model loaded in its tab."""
     return m["via"] != "browser" or bool(jobs.models_of(m))
 
 
 def free(con, m: dict, start: str, end: str) -> int:
-    if not is_up(m) or not can_serve(m):
+    if not is_up(m) or not can_serve(m) or not arrived(m, start):
         return 0
     return max(0, m["gpus"] - buffer_for(m) - sum(p["gpus"] for p in placed(con, m["id"], start, end)))
 
@@ -83,12 +88,41 @@ def alternative(con, chip: str, count: int, start: str, end: str, partner_id: in
 
 
 def machines(con, chip: str | None = None) -> list[dict]:
-    q = "SELECT * FROM machines" + (" WHERE chip_id = ?" if chip else "") + " ORDER BY id"
+    q = ("SELECT m.*, s.name site_name FROM machines m LEFT JOIN sites s ON s.id = m.site_id"
+         + (" WHERE m.chip_id = ?" if chip else "") + " ORDER BY m.id")
     return [dict(r) for r in con.execute(q, (chip,) if chip else ())]
 
 
 def label(m: dict) -> str:
-    return m["reported_name"] or m["chip_id"]
+    """A joined machine is named by its owner. An imported one is named by its site."""
+    return m["reported_name"] or m.get("site_name") or m["chip_id"]
+
+
+def sites_of(ms: list[dict]) -> dict:
+    """Machines grouped where a deal may be spread: an imported site, or one joined machine on its own."""
+    out: dict = {}
+    for m in ms:
+        out.setdefault(("s", m["site_id"]) if m.get("site_id") else ("m", m["id"]), []).append(m)
+    return out
+
+
+def fit(con, ms: list[dict], count: int, shape: int, start: str, end: str) -> list[tuple[dict, int]] | None:
+    """Places count GPUs, in groups of shape on one machine, on these machines (one site).
+    Fullest machines first, so whole machines stay free for big requests. None if it does not fit."""
+    room = sorted(((m, free(con, m, start, end) // shape * shape) for m in ms), key=lambda x: (x[1], x[0]["id"]))
+    out, left = [], count
+    for m, n in room:
+        if left <= 0:
+            break
+        if n:
+            take = min(n, left)
+            out.append((m, take))
+            left -= take
+    return out if left <= 0 else None
+
+
+def site_free(con, ms: list[dict], shape: int, start: str, end: str) -> int:
+    return sum(free(con, m, start, end) // shape * shape for m in ms)
 
 
 def allocation_left(con, partner_id: int, chip: str) -> int:
@@ -107,15 +141,17 @@ def window(start: str | None, periods) -> tuple[str, str]:
     return iso(s), iso(s + periods * PERIOD)
 
 
-def offer(con, chip: str, start: str, end: str, partner_id: int | None) -> dict:
+def offer(con, chip: str, start: str, end: str, partner_id: int | None, shape: int = 1) -> dict:
     ms = machines(con, chip)
-    best = max(ms, key=lambda m: free(con, m, start, end), default=None)
-    n = free(con, best, start, end) if best else 0
+    groups = list(sites_of(ms).values())
+    best = max(groups, key=lambda g: site_free(con, g, shape, start, end), default=None)
+    n = site_free(con, best, shape, start, end) if best else 0
     if partner_id is not None:
         n = min(n, allocation_left(con, partner_id, chip))
-    out = {"chip": chip, "name": label(best) if best else chip, "can_offer": n}
+    first = best[0] if best else None
+    out = {"chip": chip, "name": (first["reported_name"] or chip) if first else chip, "can_offer": n}
     if n:
-        out["best_site"] = label(best)
+        out["best_site"] = label(first)
     else:
         ends = [p["end"] for m in ms for p in placed(con, m["id"], start, end)]
         if ends and any(is_up(m) for m in ms):
@@ -139,6 +175,10 @@ def capacity(periods: int = 12):
             task = sum(p["gpus"] for p in on if p["status"] == "task")
             sold = sum(p["gpus"] for p in on if p["status"] not in ("requested", "task"))
             buf = buffer_for(m)
+            if not arrived(m, s):        # not here yet: owns nothing in this period
+                cells.append({"period": s, "owned": 0, "sold": 0, "held": 0, "task": 0, "down": 0, "buffer": 0,
+                              "free": 0, "fragmented": 0})
+                continue
             cells.append({"period": s, "owned": m["gpus"], "sold": sold, "held": held, "task": task,
                           "down": 0 if up else m["gpus"], "buffer": buf,
                           "free": max(0, m["gpus"] - buf - held - sold - task) if up else 0, "fragmented": 0})
@@ -181,9 +221,35 @@ def check(body: dict, who: dict | None = Depends(caller)):
             "alternative": alt}
 
 
+@router.get("/template.xlsx")
+def template():
+    """The empty spreadsheet to fill in (C2). Headers only; no rows."""
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    return FileResponse(Path(__file__).resolve().parents[2] / "data" / "template.xlsx", filename="vitals-template.xlsx",
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
 @router.post("/import", dependencies=[Depends(desk)])
-def import_sheet():
-    not_built("Loading a spreadsheet")
+async def import_sheet(request: Request):
+    """The .xlsx file is the request body. Loads all of it or none of it."""
+    from .importer import Undo, load
+    data = await request.body()
+    if not data:
+        raise Fail(400, "Choose a spreadsheet to load. Start from data/template.xlsx.", "no_file")
+    if len(data) > 10_000_000:
+        raise Fail(400, "That file is larger than 10 MB.", "too_big")
+    try:
+        with db.transaction() as con:
+            expire(con)
+            out = load(con, data)
+            if "errors" in out:
+                raise Undo(None)
+    except Undo as u:
+        errors = out["errors"] if u.error is None else [u.error]
+        raise Fail(400, f"Nothing was loaded. {errors[0]['message']}." + (f" {len(errors) - 1} more below." if len(errors) > 1 else ""),
+                   "bad_rows", errors=errors)
+    return {"ok": True, "last_updated": iso(now()), **out}
 
 
 @router.post("/events", dependencies=[Depends(desk)])
@@ -277,8 +343,15 @@ def register(body: dict, who: dict | None = Depends(caller)):
             if left < count:
                 raise Fail(409, f"You can register up to {left} more on {name}." if left
                            else f"{name} is not in what you may sell, or you already hold all of it.", "allocation")
-        m = max(ms, key=lambda x: free(con, x, s, e))
-        if free(con, m, s, e) < count:
+        shape = body.get("shape") if isinstance(body.get("shape"), int) and body["shape"] in (1, 2, 4, 8) else 1
+        if count % shape:
+            raise Fail(400, f"The number of GPUs must be a multiple of {shape}, the number needed together.", "bad_shape")
+        spots = None
+        for group in sorted(sites_of(ms).values(), key=lambda g: -site_free(con, g, shape, s, e)):
+            spots = fit(con, group, count, shape, s, e)
+            if spots:
+                break
+        if not spots:
             alt = alternative(con, chip, count, s, e, who["id"] if who else None)
             instead = f" {alt['name']} is free for the same time." if alt else ""
             if not any(is_up(x) for x in ms):
@@ -292,12 +365,14 @@ def register(body: dict, who: dict | None = Depends(caller)):
             "INSERT INTO deals (brought_by, partner_id, seller_name, end_customer, end_customer_key, chip_id, count,"
             " shape, start, periods, chance, status, created_at, model_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,'requested',?,?)",
             ("partner" if who else "seller", who["id"] if who else None, None if who else body["seller_name"].strip(),
-             customer, key, chip, count, body.get("shape") or 1, s, body["periods"], settings.CHANCE_REQUESTED,
+             customer, key, chip, count, shape, s, body["periods"], settings.CHANCE_REQUESTED,
              iso(now()), model)).lastrowid
-        con.execute("INSERT INTO holds (deal_id, chip_id, count, shape, start, periods, expires_at) VALUES (?,?,?,?,?,?,?)",
-                    (deal, chip, count, body.get("shape") or 1, s, body["periods"], expires))
-        con.execute("INSERT INTO placements (machine_id, gpus, kind, ref_id, start, end) VALUES (?, ?, 'hold', ?, ?, ?)",
-                    (m["id"], count, deal, s, e))
+        m = spots[0][0]
+        con.execute("INSERT INTO holds (deal_id, site_id, chip_id, count, shape, start, periods, expires_at)"
+                    " VALUES (?,?,?,?,?,?,?,?)", (deal, m.get("site_id"), chip, count, shape, s, body["periods"], expires))
+        for x, n in spots:
+            con.execute("INSERT INTO placements (machine_id, gpus, kind, ref_id, start, end) VALUES (?, ?, 'hold', ?, ?, ?)",
+                        (x["id"], n, deal, s, e))
         since = iso(now() - timedelta(days=settings.CONFLICT_WINDOW_DAYS))
         others = [r["id"] for r in con.execute(
             "SELECT id FROM deals WHERE end_customer_key = ? AND id != ? AND created_at > ?"
@@ -318,11 +393,12 @@ def deals(who: dict | None = Depends(caller)):
     con = db.connect()
     expire(con)
     rows = con.execute(
-        "SELECT d.*, h.expires_at, p.name partner, m.reported_name machine FROM deals d"
+        "SELECT d.*, h.expires_at, p.name partner, COALESCE(m.reported_name, st.name) machine FROM deals d"
         " LEFT JOIN holds h ON h.deal_id = d.id LEFT JOIN partners p ON p.id = d.partner_id"
-        " LEFT JOIN placements pl ON pl.ref_id = d.id AND pl.kind = 'hold' LEFT JOIN machines m ON m.id = pl.machine_id"
+        " LEFT JOIN (SELECT ref_id, MIN(machine_id) machine_id FROM placements WHERE kind = 'hold' GROUP BY ref_id) pl"
+        " ON pl.ref_id = d.id LEFT JOIN machines m ON m.id = pl.machine_id LEFT JOIN sites st ON st.id = m.site_id"
         + (" WHERE d.partner_id = ?" if who else "") + " ORDER BY d.id DESC", (who["id"],) if who else ()).fetchall()
-    names = {m["chip_id"]: label(m) for m in machines(con)}
+    names = {m["chip_id"]: m["reported_name"] or m["chip_id"] for m in machines(con)}
     out = []
     for r in rows:
         d = {"id": r["id"], "end_customer": r["end_customer"], "chip": r["chip_id"],

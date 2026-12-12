@@ -70,11 +70,14 @@ MEASURE = ["chip_id", "model_id", "input_tokens", "output_tokens", "batch", "ms_
            "requests_per_s", "source", "source_note"]
 
 
+DID_NOT_FIT = "did not fit"     # source_note of a row with no speed: the model would not load on that machine
+
+
 @router.get("/measurements")
 def measurements():
     con = db.connect()
     rows = [dict(r) for r in con.execute("SELECT * FROM measurements ORDER BY id")]
-    per = [dict(r) for r in con.execute("SELECT chip_id, COUNT(*) count FROM measurements GROUP BY chip_id")]
+    per = [dict(r) for r in con.execute("SELECT chip_id, COUNT(*) count FROM measurements WHERE ms_per_token IS NOT NULL GROUP BY chip_id")]
     con.close()
     return {"measurements": rows, "per_chip": per}
 
@@ -91,8 +94,12 @@ def add_measurement(body: dict, x_agent_token: str | None = Header(None), x_desk
             desk(x_desk_passcode)
             if body.get("source") != "published" or not body.get("source_note"):
                 raise Fail(400, "A result that did not come from a machine needs its published source.", "no_source")
-        if not body.get("chip_id") or not body.get("model_id") or not isinstance(body.get("ms_per_token"), (int, float)):
+        did_not_fit = body.get("ms_per_token") is None and body.get("source_note") == DID_NOT_FIT
+        if not body.get("chip_id") or not body.get("model_id") or not (
+                did_not_fit or isinstance(body.get("ms_per_token"), (int, float))):
             raise Fail(400, "A measurement needs a chip, a model and a time per token.", "bad_measurement")
+        if did_not_fit:     # a model that would not load: kept as a fact, never used as a speed
+            body = {**body, "first_token_s": None, "requests_per_s": None}
         con.execute(f"INSERT INTO measurements ({', '.join(MEASURE)}, date) VALUES (?{',?' * len(MEASURE)})",
                     (*[body.get(k) for k in MEASURE], iso(now())))
     finally:

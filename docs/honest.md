@@ -14,13 +14,14 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | calculated | Memory a model and its users need | `api/matcher/memory.py`. Six tests from the plan pass. Not yet shown in the product, because the matcher is not built. |
 | calculated | What will be free in the coming periods | `api/plan/forecast.py`, from registered deals and each one's chance of closing (0.5 when registered, 0.7 when approved; both are settings we chose). |
 | entered | Partners, what they may sell, deals | Typed in by people using the tool. The database starts empty. |
+| entered | Inventory, commitments, arrivals, deals and partners from a spreadsheet | Only from a file an operator uploads on the desk (`POST /import`). Nothing is loaded otherwise. |
+| entered | A machine's price per hour | Typed in by the operator on the desk. Empty until then. |
 
 ## What is not built
 
 - Working out the options (`POST /match`), for our machines and for Lightning's price list.
-- The server's job queue and "Try it". The agent can run jobs, but the server never sends one yet.
 - Reading pasted text with a language model. The five questions are the only input that reaches the server.
-- Price to win, spreadsheet import, the update feed.
+- Price to win, the update feed.
 
 ## Things to say plainly
 

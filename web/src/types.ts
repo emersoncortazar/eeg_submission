@@ -44,6 +44,11 @@ export type DealRequest = {
   end_customer: string; chip: string; count: number; shape: number
   start: string | null; periods: number; seller_name: string | null; model_id?: string | null
 }
+export type DeskAction = 'approve' | 'decline' | 'release' | 'extend' | 'sign'
+export type CheckResult = {
+  ok: boolean; site: string | null; earliest: string | null
+  alternative: { chip: string; name: string; count: number; site: string | null } | null
+}
 export type DealCreated = {
   deal_id: number; status: string; hold: { expires_at: string; site: string }; message: string
 }
@@ -79,7 +84,7 @@ export type MachineJob = {
 }
 export type Machine = {
   jobs?: MachineJob[]; last_training?: MachineJob | null
-  via?: 'agent' | 'browser'
+  via?: 'agent' | 'browser' | 'import'
   id: number; chip_id: string; name: string; chip: string | null; os: string | null; memory_gb: number | null
   has_nvidia: boolean; models_available: string[]; up: boolean; last_seen: string | null
   running: string | null; tokens_per_s: number | null; measurements: number; operator_price_per_hour: number | null

@@ -21,6 +21,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - Approving a deal that names a model loads that model on the laptop. "Try it" returns a real answer. Release unloads it.
 - The Board shows every machine, period by period. The Plan shows what is expected to be free.
 - From the join page, one click downloads a small model into the browser so the laptop can run real jobs with nothing installed. Checked in one browser on Emerson's laptop: download, speed test, a deal approved, "Try it" answered, release.
+- The Desk can load an operator's own spreadsheet (inventory, commitments, arrivals, deals, partners), all or nothing, with each bad row named. Checked with test files only; no real sheet has been loaded.
 - The Desk starts and stops a built-in training task on any connected machine, a full one or a browser tab. The Board shows it as Training and free again the moment it ends.
 
 ## What does not work yet
