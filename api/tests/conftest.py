@@ -4,6 +4,7 @@ import tempfile
 
 os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["DESK_PASSCODE"] = "test-passcode"
+os.environ["JOIN_CODE"] = "test-join"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

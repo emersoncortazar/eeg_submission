@@ -23,7 +23,7 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 
 - Laptops are not data center GPUs. Nothing measured on them is claimed for one.
 - We have not loaded Lightning's fleet and do not say we have. The Lightning view is sizing and list price only.
-- Access control is prototype-level: a partner link is a random token, and the desk is behind one shared passcode. If `DESK_PASSCODE` is not set, the desk is open.
+- Access control is prototype-level: a partner link is a random token, and the desk is behind one shared passcode. If `DESK_PASSCODE` is not set, the desk is open. A machine joins with one shared join code; if `JOIN_CODE` is not set, any machine may join.
 - 70% of a laptop's memory being usable by a model is an assumption (`LAPTOP_USABLE_MEMORY`, and `USABLE_SHARE` in the agent).
 - "Time until the answer starts" in a measurement is the time to read the prompt once the model is loaded. Speeds are one request after another, with no batching.
 - Stub responses in `web/src/stubs/` are for development only. A production build fails if they are switched on, and they are not included in a build.

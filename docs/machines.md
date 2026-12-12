@@ -28,11 +28,13 @@ curl -O https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffol
 
 ## 3. Run it
 
-Emerson will send the server's address in the team chat. Use your own name for the machine.
+Emerson will send the server's address and the join code in the team chat. Use your own name for the machine.
 
 ```
-python3 agent.py --server <the server's address> --name "Tin's laptop"
+python3 agent.py --server <the server's address> --code <the join code> --name "Tin's laptop"
 ```
+
+You can be on any network, including a phone hotspot. The agent only needs to reach the internet.
 
 On Windows use `python` in place of `python3`. If you cloned the repo, the file is `tools/agent.py`.
 
@@ -61,6 +63,7 @@ Your laptop is now on the Board and under Desk, Machines. Leave the window open.
 | You see | Do this |
 |---|---|
 | `Models ready to serve: none found` | Ollama is not running, or the model is not downloaded. Open Ollama, run `ollama pull llama3.2:1b`, start the agent again. |
+| `The server did not accept the join code` | Check `--code` against the one in the team chat, and start again. |
 | `Cannot reach the server` | Check the address, including `http://` or `https://`. Check you are online. |
 | The chip or memory says `unknown` | That is fine. It reports only what it can find and never guesses. Tell Emerson which system you are on. |
 | The speed test seems stuck | The first load of a model can take a minute. The heartbeat carries on meanwhile. |

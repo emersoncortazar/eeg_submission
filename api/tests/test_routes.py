@@ -38,7 +38,7 @@ def test_unbuilt_routes_say_so(client):
 
 
 def join(client, name="Test machine"):
-    r = client.post("/agents/register", json={"name": name, "os": "TestOS", "chip": "Test chip", "memory_gb": 16.0,
+    r = client.post("/agents/register", json={"name": name, "join_code": "test-join", "os": "TestOS", "chip": "Test chip", "memory_gb": 16.0,
                                               "has_nvidia": False, "models_available": []}).json()
     return r["machine_id"], {"X-Agent-Token": r["agent_token"]}
 
@@ -129,3 +129,10 @@ def test_a_machine_reports_only_its_own_measurements(client):
     row = client.get("/measurements").json()["measurements"][0]
     assert (row["chip_id"], row["source"]) == (f"m{mid}", "measured")
     assert client.post("/measurements", json=body, headers=DESK).json()["code"] == "no_source"
+
+
+def test_a_machine_needs_the_join_code(client):
+    for body in ({"name": "Stranger"}, {"name": "Stranger", "join_code": "wrong"}):
+        r = client.post("/agents/register", json=body)
+        assert r.status_code == 403 and r.json()["code"] == "bad_join_code"
+    assert client.get("/machines", headers=DESK).json()["machines"] == []

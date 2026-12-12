@@ -4,7 +4,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, Header
 
-from .. import db
+from .. import db, settings
 from ..common import Fail, desk, iso, now
 from .registry import view
 
@@ -23,6 +23,8 @@ def agent(x_agent_token: str | None = Header(None)) -> dict:
 
 @router.post("/agents/register")
 def register(body: dict):
+    if settings.JOIN_CODE and not secrets.compare_digest(str(body.get("join_code") or ""), settings.JOIN_CODE):
+        raise Fail(403, "That join code is not right. Ask the team for the current one.", "bad_join_code")
     name = str(body.get("name") or "").strip()
     if not name:
         raise Fail(400, "The machine needs a name.", "no_name")

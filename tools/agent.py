@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Vitals agent. Run it on a machine to add that machine to the fleet.
 
-    python tools/agent.py --server http://localhost:8000 --name "Tin's laptop"
+    python tools/agent.py --server http://localhost:8000 --name "Tin's laptop" --code <join code>
 
 What it does:
   1. Finds this machine's chip and memory and registers with the server.
@@ -204,6 +204,8 @@ class Agent:
         except urllib.error.HTTPError as e:
             if e.code == 401:
                 self.token = None        # the server forgot this machine; register again next time
+            elif e.code == 403:
+                self.say("The server did not accept the join code. Check --code and start again.")
             else:
                 self.say(f"The server answered {e.code}. Trying again.")
         except (OSError, ValueError) as e:
@@ -346,13 +348,14 @@ def main():
     ap = argparse.ArgumentParser(description="Add this machine to the Vitals fleet.")
     ap.add_argument("--server", required=True, help="the server's address, for example http://localhost:8000")
     ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's laptop\"")
+    ap.add_argument("--code", default="", help="the join code the team gave you")
     ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
     ap.add_argument("--skip-test", action="store_true", help="do not run the speed test at the start")
     ap.add_argument("--once", action="store_true", help="register, send one heartbeat, and leave (for checking)")
     args = ap.parse_args()
 
     ollama = Ollama(args.ollama)
-    machine = {"name": args.name, **detect(), "models_available": list(ollama.downloaded())}
+    machine = {"name": args.name, "join_code": args.code, **detect(), "models_available": list(ollama.downloaded())}
     mem = "unknown" if machine["memory_gb"] is None else f"{machine['memory_gb']} GB"
     print(f"This machine: {machine['chip']}, {mem} memory, {machine['os']}")
     print("Models ready to serve:", ", ".join(machine["models_available"]) or "none found")

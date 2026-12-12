@@ -1,5 +1,9 @@
 # For Sacha
 
+## December 12, about 11:40am: machines now need a join code
+
+`POST /agents/register` takes `join_code` and refuses a wrong one with `403 bad_join_code` (setting `JOIN_CODE`). The agent takes `--code`. The server is now reachable from any network; the address and code are in the team chat, not in the repo.
+
 ## December 12, about 11:20am: reply to your two points
 
 1. **No buffer on laptops: agreed.** The branch has one global setting, `BUFFER_PERCENT`, defaulting to 0. Your rule (zero for laptops, on for an imported fleet) is better. Replace mine with it.

@@ -6,6 +6,7 @@ Three people build against this file. If a request or response changes, change t
 
 Read these first. Each is something the plan did not settle, or a route that is not built yet.
 
+- **POST /agents/register** takes one more field, `join_code`. When the server has `JOIN_CODE` set, a wrong or missing code is refused with `403 bad_join_code`.
 - **GET /status** (open) is new. It feeds the "what is connected" line: `{ "machines_connected": 1, "published_chips": 7, "price_list_read": "2026-12-11", "period_minutes": 10, "hold_minutes": 5, "desk_locked": true }`.
 - **A machine that joins through the agent is its own type.** Its chip id is `m<machine id>`, for example `m3`. That id is what goes in `chip` on `POST /deals`, in allocations, and in `chip_id` on measurements. Responses also carry the machine's name for display.
 - **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` and `fragmented` are always 0 for now.

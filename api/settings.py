@@ -30,5 +30,6 @@ CHANCE_APPROVED = 0.7
 
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "vitals.db")
 DESK_PASSCODE = os.environ.get("DESK_PASSCODE", "")
+JOIN_CODE = os.environ.get("JOIN_CODE", "")      # a machine must present this to join; empty means anyone may
 ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
     "ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]

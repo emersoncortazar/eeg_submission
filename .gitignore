@@ -8,3 +8,6 @@ dist
 .netlify
 .pytest_cache
 *.db.old
+*.db-journal
+*.db-wal
+*.db-shm
