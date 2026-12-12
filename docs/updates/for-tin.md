@@ -65,7 +65,7 @@ labelled assumptions and that is honest. Do not add a new efficiency number with
   (Llama 3.1 8B, 20 people, one A100) still pass, or you say why the new answer is right.
 - A new test pins the 70B case, and one checks that doubling the people roughly doubles the GPUs.
 - `docs/honest.md` says in one row how a GPU's capacity is estimated and that it is not measured.
-- All tests pass with: `OPEN_VIEW= OPEN_RENT= STRING_API_KEY= LLM_API_KEY= python -m pytest api/tests`
+- All tests pass with: `OPEN_VIEW= OPEN_RENT= STRING_API_KEY="" LLM_API_KEY="" python -m pytest api/tests`
   (without the blanks, a laptop's own `.env` makes a few tests fail).
 
 ### Task 3. Send the traffic assumption with the answer (20 minutes)
@@ -101,7 +101,7 @@ the three limits the note describes (calculating, reading memory while answering
 check use one request's own prompt. Keep EFF_MEM and EFF_COMPUTE. Add no number without a published source.
 Task 3: add the "traffic" object to the POST /match response for both fleets, with a test and a line in docs/api.md.
 
-Run: OPEN_VIEW= OPEN_RENT= STRING_API_KEY= LLM_API_KEY= python -m pytest api/tests
+Run: OPEN_VIEW= OPEN_RENT= STRING_API_KEY="" LLM_API_KEY="" python -m pytest api/tests
 Report the GPU count for Llama 3.3 70B, 8-bit, 200 people, chat, Normal before and after, and for Llama 3.1 8B with
 20 people. Say plainly anything you did not run.
 
