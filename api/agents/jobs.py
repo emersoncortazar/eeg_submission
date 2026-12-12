@@ -167,6 +167,8 @@ def report(con, machine_id: int, job_id: int, body: dict) -> bool:
     j = con.execute("SELECT * FROM jobs WHERE id = ? AND machine_id = ?", (job_id, machine_id)).fetchone()
     if not j:
         return False
+    if j["status"] in DONE:
+        return True     # already over (time up, returned, given up): a late report must not bring it back to life
     status, tps, sps = body.get("status"), body.get("tokens_per_s"), body.get("steps_per_s")
     if j["kind"] in ("train", "answer"):
         if isinstance(sps, (int, float)):
