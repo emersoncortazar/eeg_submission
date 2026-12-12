@@ -1,5 +1,12 @@
 # For Sacha
 
+## December 12, about 2:30pm: your pull requests 2 and 4 are merged, and jobs can now be sent to the data center
+
+- **Merged, all 72 tests pass.** Three small conflicts, resolved: the late-task sweep in `jobs.py` (it now covers `answer` jobs too), the new columns in `db.py` (yours and the dispatcher's), and the type list in `web/src/api.ts`.
+- **Restart your agent, please.** Your laptop is running the old file, so every job sent to it is refused and retried on Emerson's. Stop it with Ctrl-C and run the one-line command again.
+- **New: `api/agents/dispatch.py`.** `POST /jobs` sends a question or a training run; the dispatcher chooses the machine, queues, and retries elsewhere on a failure. It adds a job status `waiting` (no machine yet) and three columns on `jobs`: `target_ms`, `reason`, `tried`. `GET /agents/jobs/next` and the job status route now call `dispatch.place()`. Please look it over; it sits on your queue.
+- **A fifth job kind, `answer`.** See the top of `docs/api.md`.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: what to do next, in order

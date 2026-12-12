@@ -122,7 +122,7 @@ def sweep(con) -> None:
                         (iso(now()), j[0]))
             free_task(con, j[0])
     late = con.execute("SELECT j.id FROM jobs j JOIN placements p ON p.kind = 'task' AND p.ref_id = j.id"
-                       " WHERE j.kind IN ('train', 'answer') AND j.status NOT IN ('stopped', 'failed') AND p.end < ?",
+                       " WHERE j.kind IN ('train', 'answer') AND j.status NOT IN ('stopped', 'failed', 'waiting') AND p.end < ?",
                        (iso(now()),)).fetchall()     # the placement's end already includes the time allowed to report back
     for r in late:      # a task that never reported back
         con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'no result in time' WHERE id = ?", (iso(now()), r["id"]))

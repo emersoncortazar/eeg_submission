@@ -24,6 +24,7 @@ customer to the GPU they need.
 | Saturday midday | Sacha's **job queue** was merged: approve loads a model, "Try it" answers, release unloads | The demo's "real jobs" step |
 | Saturday early afternoon | A **training task** that any machine can run, started and stopped from the Desk | To show machines going busy and free |
 | Saturday early afternoon | **One click runs a real model inside the browser tab**, with nothing installed | So a laptop does real work without anyone typing a command |
+| Saturday afternoon | **Send a job to the data center.** A dispatcher chooses the machine, queues when all are busy, and retries elsewhere when a machine cannot run it. Sacha's second and third pull requests were merged (agent restart, "did not fit", desk additions, spreadsheet import). | We could say which machine was right for a job but could not actually send it one |
 
 ## What is true now that was not in the plan
 
@@ -37,7 +38,7 @@ Check your assumptions against this list.
    `can_serve(m)` in `api/capacity/routes.py` is the rule. Use it; do not test `via` yourself.
 3. **Each machine is its own type.** Its chip id is `m<machine id>`, such as `m3`. That id goes in `chip` on deals
    and allocations and in `chip_id` on measurements.
-4. **Jobs come in four kinds:** `serve`, `try`, `stop` and `train`. A `train` job has no deal; it takes the machine
+4. **Jobs come in five kinds:** `serve`, `try`, `stop`, `train` and `answer`. `answer` and `train` can be sent to the dispatcher (`POST /jobs`), which picks the machine; until then the job is `waiting` with no machine. A `train` job has no deal; it takes the machine
    with a placement of kind `task`. Every query that joins `placements` to `deals` must skip `kind = 'task'`.
 5. **A machine shows free the moment its task or deal ends,** even inside the current period.
 6. **A machine never runs anything the server sends.** A job can only load, question or unload a model from a fixed
@@ -61,6 +62,7 @@ Check your assumptions against this list.
 - Real jobs: approving a deal that names a model loads it; "Try it" returns a real answer; release unloads it.
   Checked on an agent machine and on a browser tab.
 - Training: start and stop from the Desk on any connected machine; the Board shows it.
+- Sending a job: the "Send a job" screen sends questions or training runs to the data center. Each is placed on the right free machine, waits in line when all are busy, and shows its answer and measured speed. Checked with real questions on a real model.
 - Board and Plan, from the real machines and the real deals.
 
 ## What does not work yet

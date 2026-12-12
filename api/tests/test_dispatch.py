@@ -1,4 +1,6 @@
 """Sending a job to the data center: the right free machine is chosen, a full fleet makes a queue, the queue drains."""
+from api import db
+
 from .conftest import DESK
 
 
@@ -112,3 +114,7 @@ def test_a_job_that_fails_everywhere_is_given_up(client):
     j = jobs(client)[a]
     assert j["status"] == "waiting" and "could not run it" in j["note"]   # waits for a different machine; none will take it twice
     assert take(client, only) is None
+    con = db.connect()                    # time passes: a waiting job must not be given up on as "late"
+    con.execute("UPDATE placements SET end = '2000-01-01T00:00:00Z'")
+    con.close()
+    assert jobs(client)[a]["status"] == "waiting"
