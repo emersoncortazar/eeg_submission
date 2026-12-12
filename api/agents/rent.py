@@ -73,7 +73,8 @@ def add_job(con, r, body: dict) -> int:
     m = dict(con.execute("SELECT * FROM machines WHERE id = ?", (r["machine_id"],)).fetchone())
     model = "built-in training task"
     if kind == "answer":
-        prompt = str(body.get("prompt") or "").strip()[:2000]
+        prompt = body.get("prompt")
+        prompt = prompt.strip()[:2000] if isinstance(prompt, str) else ""
         if not prompt:
             raise Fail(400, "Type something for the model first.", "no_prompt")
         sp = dispatch.speeds(con)
