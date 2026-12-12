@@ -4,12 +4,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { match, num, prices as listPrices } from '../api'
+import { ApiError, match, models as listModels, num, prices as listPrices } from '../api'
 import { gpus, money } from '../format'
 import type { MatchResult, Option, Prices } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
-import { MODELS, toWorkload } from '../workload'
+import { toWorkload } from '../workload'
 
 const R = W.sell, M = W.match
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -41,16 +41,26 @@ export function Recommend() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<MatchResult | null>(null)
+  const known = useLoad(listModels, [])
+  // The two smallest run on our laptops; nobody sizes a data center GPU for them.
+  const choices = known.data?.models.filter(m => m.params_billion >= 2) ?? []
+  const chosen = model || choices[0]?.id || ''
   const others = useLoad<Prices | null>(() => listPrices().catch(() => null), [])
 
   async function ask(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(null)
-    const form = toWorkload({ kind, model_id: model, users, feel, budget: '', periods: 4 })
-    try { setResult(await match('', { fleet: 'lightning_list', form, start: form.start, periods: form.periods })) }
+    const ask = (bits: number) => {
+      const form = toWorkload({ kind, model_id: chosen, users, feel, budget: '', periods: 4 }, bits)
+      return match('', { fleet: 'lightning_list', form, start: form.start, periods: form.periods })
+    }
+    try {
+      // A model too big for one GPU at full size may still fit stored in half the space. The answer then says so.
+      setResult(await ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err }))
+    }
     catch (err) { setResult(null); setError(err instanceof Error ? err.message : W.errors.generic) }
     finally { setBusy(false) }
   }
-  const best = result?.options.find(o => o.available), rest = result?.options.filter(o => o !== best) ?? []
+  const best = result?.options.find(o => o.available !== false), rest = result?.options.filter(o => o !== best && gpus(o.gpus) !== (best && gpus(best.gpus))) ?? []
   const saving = result?.by_habit && best?.per_month != null ? result.by_habit.per_month - best.per_month : 0
 
   return (
@@ -62,8 +72,7 @@ export function Recommend() {
         </div>
         <div className="asks">
           <label>{M.q2}
-            <input required list="sell-models" value={model} onChange={e => setModel(e.target.value)} placeholder={MODELS[0]} />
-            <datalist id="sell-models">{MODELS.map(m => <option key={m} value={m} />)}</datalist></label>
+            <select value={chosen} onChange={e => setModel(e.target.value)}>{choices.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           <label>{R.users}
             <input type="number" required min={1} max={1000000} value={users} onChange={e => setUsers(Number(e.target.value))} /></label>
           <label>{M.q4}
@@ -82,10 +91,11 @@ export function Recommend() {
               <p className="pick">{gpus(best.gpus)}</p>
               <p>{best.reason}</p>
               <Fit o={best} />
+              {result.form.bits < 16 && <p className="note">{R.halved}</p>}
             </div>
             <div>
               {best.per_month !== null ? (
-                <><p className="cost"><b>{money(best.per_month)}</b> {M.perMonth} <span className="tag">published</span></p>
+                <><p className="cost"><b>{money(best.per_month)}</b> {M.perMonth} <span className="tag">calculated</span></p>
                   {best.per_hour !== null && <p className="muted">{money(best.per_hour, true)} {M.perHour}, {R.onLightning}</p>}</>
               ) : <p className="cost">{W.prices.onRequest}</p>}
               {elsewhere(best, others.data).map(x => <p key={x.provider} className="muted"><a href={x.url} target="_blank" rel="noreferrer">{x.provider}</a>: {money(x.month)} {M.perMonth}</p>)}
@@ -97,14 +107,14 @@ export function Recommend() {
           {rest.length > 0 && (
             <><h3>{R.other}</h3>
               <div className="options">{rest.map(o => (
-                <article key={o.label} className={`card option${o.available ? '' : ' off'}`}>
+                <article key={o.label} className={`card option${o.available === false ? ' off' : ''}`}>
                   <p className="muted">{o.label}</p><p className="big">{gpus(o.gpus)}</p>
                   {o.per_month !== null && <p><b>{money(o.per_month)}</b> {M.perMonth}</p>}
                   <p>{o.reason}</p><Math_ lines={o.working ?? []} />
                 </article>
               ))}</div></>
           )}
-          <p className="muted">{M.listNote} <Link to="/">{R.seeItRun}</Link></p>
+          <p className="muted">{R.estimate} <Link to="/">{R.seeItRun}</Link></p>
         </div>
       )}
     </section>

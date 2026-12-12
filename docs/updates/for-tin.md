@@ -17,6 +17,12 @@
 
 The site now has two tabs. Yours is `web/src/pages/Lightning.tsx`, at the comment with your name, above the prices. It is public, so `POST /match` with `fleet: "lightning_list"` should not need a partner token.
 
+## December 12, about 4pm: your matcher is connected to the Lightning tab. Great work
+
+- Added to your files: `GET /models`, five real models in `data/models.json` with sources, sizing without a partner token, `READY`, and `api/matcher/why.py`, which says why the cheaper GPUs were not picked. `pulp` is pinned to 3.3.2 with the `cbcbox` solver: 4 removed names you use.
+- **Please check the speeds. They look too cautious for big models.** One H200 serving Llama 3.3 70B at 8-bit comes out at about 125 answer tokens a second, so 50 people need 6 of them. Serving software is usually reported at several times that. A likely cause: `speed()` makes every prompt in a batch finish before any answer starts, so the 2 second limit keeps batches very small.
+- A model that does not fit on one GPU is refused, so 70B works only at 8-bit. Splitting it over 2, 4 or 8 GPUs (plan section 6.4, "shape") would fix that, if there is time.
+
 ## December 12, about 3:40pm: the screen for your recommendation is ready. Three steps to turn it on
 
 It is `web/src/components/Recommend.tsx`, at the top of the Lightning tab, and it stays hidden until you do this in `api/matcher/routes.py`:

@@ -15,7 +15,8 @@ def test_lightning_list(client, monkeypatch):
     def match():
         return client.post("/match", headers=headers, json=body)
 
-    assert client.post("/match", json=body).status_code == 401
+    assert client.post("/match", json=body).status_code == 200        # sizing is open to anyone
+    assert client.post("/match", json={**body, "fleet": "ours"}).status_code == 401      # our machines are not
     response = match()
     assert response.status_code == 200, response.text
     cards = response.json()["options"]
@@ -38,3 +39,28 @@ def test_lightning_list(client, monkeypatch):
     with db.transaction() as con:
         for table in ("deals", "holds", "placements", "jobs"):
             assert not con.execute(f"SELECT 1 FROM {table}").fetchone()
+
+
+def ask(client, model, users, bits=16, kind="chat"):
+    form = dict(kind=kind, model_id=model, bits=bits, users_at_peak=users, input_tokens=1000, output_tokens=250, context_tokens=4000,
+                first_token_s=2.0, ms_per_token=100.0, budget_per_month=None)
+    return client.post("/match", json=dict(fleet="lightning_list", form=form, start=iso(now()), periods=4))
+
+
+def test_it_says_why_the_cheaper_ones_were_not_picked(client):
+    best = ask(client, "llama-3.1-8b", 20).json()["options"][0]
+    assert [g["chip"] for g in best["gpus"]] == ["A100"]
+    assert "T4 costs less but does not have enough memory" in best["reason"] and "x L4, which costs more" in best["reason"]
+    assert "L40S" not in best["reason"]                 # it costs more, so it needs no explaining
+
+
+def test_a_big_model_fits_only_with_fewer_bits(client):
+    assert ask(client, "llama-3.3-70b", 20).json()["code"] == "no_match"
+    assert ask(client, "llama-3.3-70b", 20, bits=8).json()["options"][0]["gpus"][0]["chip"] == "H200"
+
+
+def test_every_model_offered_has_its_facts_and_a_source(client):
+    models = client.get("/models").json()["models"]
+    assert [m["params_billion"] for m in models] == sorted(m["params_billion"] for m in models) and len(models) >= 7
+    assert all(m["source_url"].startswith("https://") for m in models)
+    assert client.get("/status").json()["recommend_ready"] is True
