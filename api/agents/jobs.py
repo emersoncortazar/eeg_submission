@@ -86,6 +86,28 @@ def stop_tasks(con, machine_id: int, why: str) -> int:
     return n
 
 
+def restarted(con, machine_id: int) -> int:
+    """An agent that registers again has nothing loaded. Its open jobs fail ("machine restarted"), and each
+    deal that was being served is queued again, so the model loads back without anyone pressing a button."""
+    open_jobs = con.execute("SELECT * FROM jobs WHERE machine_id = ? AND status NOT IN ('stopped', 'failed')",
+                            (machine_id,)).fetchall()
+    again = []
+    for j in open_jobs:
+        con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'machine restarted' WHERE id = ?",
+                    (iso(now()), j["id"]))
+        if j["kind"] == "train":
+            free_task(con, j["id"])
+        elif j["kind"] == "serve" and j["stop_state"] == 0 and j["deal_id"] is not None:
+            d = con.execute("SELECT d.status FROM deals d JOIN placements p ON p.ref_id = d.id AND p.kind != 'task'"
+                            " WHERE d.id = ? AND p.end > ?", (j["deal_id"], iso(now()))).fetchone()
+            if d and d["status"] in ("approved", "signed"):
+                again.append(j)
+    for j in again:
+        con.execute("INSERT INTO jobs (deal_id, machine_id, model_id, kind, status, created_at)"
+                    " VALUES (?, ?, ?, 'serve', 'queued', ?)", (j["deal_id"], machine_id, j["model_id"], iso(now())))
+    return len(open_jobs)
+
+
 def sweep(con) -> None:
     """Jobs on a machine that went quiet fail; deals whose time is over stop serving."""
     for j in con.execute("SELECT j.id, m.* FROM jobs j JOIN machines m ON m.id = j.machine_id"
@@ -97,7 +119,7 @@ def sweep(con) -> None:
             free_task(con, j[0])
     late = con.execute("SELECT j.id FROM jobs j JOIN placements p ON p.kind = 'task' AND p.ref_id = j.id"
                        " WHERE j.kind = 'train' AND j.status NOT IN ('stopped', 'failed') AND p.end < ?",
-                       (iso(now() - timedelta(seconds=settings.TRAIN_GRACE_S)),)).fetchall()
+                       (iso(now()),)).fetchall()     # the placement's end already includes TRAIN_GRACE_S
     for r in late:      # a task that never reported back
         con.execute("UPDATE jobs SET status = 'failed', stopped_at = ?, note = 'no result in time' WHERE id = ?", (iso(now()), r["id"]))
     ended = con.execute("SELECT DISTINCT j.deal_id FROM jobs j JOIN placements p ON p.kind != 'task' AND p.ref_id = j.deal_id"

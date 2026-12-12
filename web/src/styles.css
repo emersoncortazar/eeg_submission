@@ -136,3 +136,4 @@ td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-ali
 .check input { width: auto; }
 .switch { display: flex; gap: 4px 28px; flex-wrap: wrap; margin: 0 0 16px; background: var(--card); }
 form.card + .empty, form.card + .scroll { margin-top: 16px; }
+.card + .card, .card + .scroll, section.card + .scroll { margin-top: 12px; }

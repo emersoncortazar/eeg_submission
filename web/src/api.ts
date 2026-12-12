@@ -1,7 +1,8 @@
 // One function per request. Reads VITE_API_URL.
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
-  Capacity, Deal, DealCreated, DealRequest, Machine, MatchRequest, MatchResult, Partner, Plan, PriceToWin, Status,
+  Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
+  PriceToWin, Status,
 } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
@@ -64,11 +65,17 @@ export const registerDeal = (token: string, req: DealRequest) =>
   call<DealCreated>('POST', '/deals', 'deal-created', { token }, req)
 export const myDeals = (token: string) => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { token })
 export const allDeals = () => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { desk: true })
-export const dealAction = (id: number, action: 'approve' | 'decline' | 'release') =>
+export const dealAction = (id: number, action: DeskAction) =>
   call<{ status: string }>('POST', `/deals/${id}/${action}`, null, { desk: true })
 export const partners = () => call<{ partners: Partner[] }>('GET', '/partners', 'partners', { desk: true })
 export const addPartner = (body: { name: string; kind: string; allocations: { chip: string; max_gpus: number }[] }) =>
   call<{ id: number; link: string }>('POST', '/partners', null, { desk: true }, body)
+export const setAllocations = (id: number, allocations: { chip: string; max_gpus: number }[]) =>
+  call<{ ok: boolean }>('PUT', `/partners/${id}/allocations`, null, { desk: true }, { allocations })
+/** A deal registered from the desk on a seller's behalf (C22). */
+export const deskDeal = (req: DealRequest) => call<DealCreated>('POST', '/deals', null, { desk: true }, req)
+export const check = (req: { chip: string; count: number; start: string | null; periods: number }) =>
+  call<CheckResult>('POST', '/check', null, { desk: true }, req)
 export const machines = () => call<{ machines: Machine[] }>('GET', '/machines', 'machines', { desk: true })
 export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', null, { desk: true })
 /** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */

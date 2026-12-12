@@ -107,6 +107,22 @@ export const W = {
     noMachinesToSell: 'Connect a machine first, so there is something they may sell.',
     up: 'Connected', down: 'Not connected', notTested: 'Not yet tested', unknown: 'unknown',
     passcode: 'Passcode', enter: 'Open', passcodeHint: 'This side is for the team that owns the machines.',
+    extend: 'Extend hold', sign: 'Mark signed', edit: 'Edit', save: 'Save', cancel: 'Cancel', gpusLabel: 'GPUs',
+    nothingYet: 'Nothing yet',
+    seller: {
+      title: 'Register a deal for a seller', open: 'Register a deal for a seller',
+      sellerName: 'Seller', customer: 'Customer', machine: 'Machine', count: 'GPUs', start: 'Starts',
+      startNow: 'Leave empty to start now', periods: 'Length, in periods', model: 'Model to run',
+      noModel: 'None (no job)', go: 'Register and hold', held: 'Held until', choose: 'Choose',
+    },
+    check: {
+      title: 'Quick check', open: 'Quick check',
+      what: 'Can we offer this? Nothing is held.', go: 'Check',
+      yes: 'Yes. It can be offered on', no: 'Not free then.', from: 'Free from', instead: 'Free instead:',
+      none: 'Nothing else is free for that time.',
+    },
+    pair: { title: 'Same customer, two deals', close: 'Close', compare: 'Compare',
+            from: 'From', when: 'Registered', on: 'On', status: 'Status' },
   },
   join: {
     title: 'Put this laptop on the board',

@@ -41,6 +41,7 @@ def register(body: dict):
             mid = old["id"]
             con.execute("UPDATE machines SET agent_token=?, reported_chip=?, reported_os=?, memory_gb=?, has_nvidia=?,"
                         " models_available=?, last_seen=?, status='up', agent_status='idle', via=? WHERE id=?", (*fields, via, mid))
+            jobs.restarted(con, mid)      # whatever it had loaded is gone
         else:
             mid = con.execute("INSERT INTO machines (gpus, status, reported_name, agent_token, reported_chip, reported_os,"
                               " memory_gb, has_nvidia, models_available, last_seen, agent_status, via)"
@@ -88,7 +89,7 @@ def join_info():
 @router.get("/machines", dependencies=[Depends(desk)])
 def machines():
     con = db.connect()
-    counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements GROUP BY chip_id")}
+    counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements WHERE ms_per_token IS NOT NULL GROUP BY chip_id")}
     jobs.sweep(con)
     out = []
     for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():

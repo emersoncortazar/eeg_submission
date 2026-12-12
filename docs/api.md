@@ -24,6 +24,8 @@ Read these first. Each is something the plan did not settle, or a route that is 
 - **POST /deals/{id}/try** also works from the desk. A partner can only try its own deals. It waits up to `TRY_TIMEOUT_S` (90) seconds: `409 not_running` before the model runs, `504 no_answer` if the machine does not answer in time.
 - **Refusals from POST /deals** (`not_enough`, `down`) carry `alternative` too, in the same shape as on `/check`, plus `name` for display.
 - **The agent understands a third job kind, `stop`**, which the plan does not have: `{ "job": { "id": 7, "kind": "stop" } }` unloads the model for serve job 7. See `docs/updates/for-sacha.md`.
+- **An agent that registers again** (same name) has its open jobs marked `failed` with note `machine restarted`. Each approved or signed deal it was serving, still inside its time, gets a new `serve` job, so the model loads back by itself.
+- **POST /measurements** accepts `ms_per_token: null` only with `source_note: "did not fit"` (the model would not load on that machine). Such a row is listed by `GET /measurements` but not counted in `per_chip` or in a machine's `measurements` count. A speed lookup must skip rows where `ms_per_token` is null.
 - **POST /check** `alternative` is another machine type that is free for the same time, within the partner's allocation, or null. It adds `name` for display.
 - **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. `POST /match` has no field for answers to follow-up questions; the web app sends them as `answers`. For the Lightning price list the web app sends the term as `periods` like everything else.
 

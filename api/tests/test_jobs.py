@@ -200,3 +200,41 @@ def test_a_partner_sees_only_its_own_deals_and_never_the_desk_fields(client):
     for path in ("/capacity", "/machines", "/partners"):
         assert client.get(path, headers=pa).status_code == 401
     assert client.post(f"/deals/{mine[0]['id']}/approve", headers=pa).status_code == 401
+
+
+def test_an_agent_that_restarts_loads_the_deal_again(client):
+    _, chip, agent = join(client)
+    d = deal(client, chip).json()["deal_id"]
+    client.post(f"/deals/{d}/approve", headers=DESK)
+    first = client.get("/agents/jobs/next", headers=agent).json()["job"]
+    client.post(f"/agents/jobs/{first['id']}/status", json={"status": "running"}, headers=agent)
+    _, _, agent = join(client)                        # same name: the same machine, restarted
+    again = client.get("/agents/jobs/next", headers=agent).json()["job"]
+    assert again["kind"] == "serve" and again["id"] != first["id"] and again["model_id"] == MODEL
+    con = db.connect()
+    old = con.execute("SELECT status, note FROM jobs WHERE id = ?", (first["id"],)).fetchone()
+    con.close()
+    assert (old["status"], old["note"]) == ("failed", "machine restarted")
+
+
+def test_a_restart_after_release_queues_nothing(client):
+    _, chip, agent = join(client)
+    d = deal(client, chip).json()["deal_id"]
+    client.post(f"/deals/{d}/approve", headers=DESK)
+    job = client.get("/agents/jobs/next", headers=agent).json()["job"]
+    client.post(f"/agents/jobs/{job['id']}/status", json={"status": "running"}, headers=agent)
+    client.post(f"/deals/{d}/release", headers=DESK)
+    _, _, agent = join(client)
+    assert client.get("/agents/jobs/next", headers=agent).json() == {"job": None}
+
+
+def test_a_machine_can_say_a_model_did_not_fit(client):
+    _, chip, agent = join(client)
+    r = client.post("/measurements", headers=agent, json={"model_id": "llama3.2:3b", "ms_per_token": None,
+                                                          "source_note": "did not fit"})
+    assert r.json() == {"ok": True}
+    assert client.post("/measurements", headers=agent, json={"model_id": "x", "ms_per_token": None}).status_code == 400
+    got = client.get("/measurements").json()
+    assert got["measurements"][0]["ms_per_token"] is None and got["measurements"][0]["chip_id"] == chip
+    assert got["per_chip"] == []                                    # not counted as a speed
+    assert client.get("/machines", headers=DESK).json()["machines"][0]["measurements"] == 0
