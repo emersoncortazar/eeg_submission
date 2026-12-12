@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Header
 
 from .. import db
 from ..common import Fail, desk, iso, not_built, now, partner
+from .traffic import traffic_summary
 
 router = APIRouter()
 READY = True      # the Lightning tab shows its recommendation screen
@@ -42,6 +43,7 @@ def match(body: dict, x_partner_token: str | None = Header(None)):
     else:
         from .live import live_match
         result = live_match(body, who)
+    result["traffic"] = traffic_summary(result["form"]["users_at_peak"])
     if checked:
         result["assumptions"] = checked["assumptions"] + result["assumptions"]
         result["questions"] = checked["questions"]

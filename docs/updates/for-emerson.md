@@ -1,5 +1,19 @@
 # For Emerson
 
+## December 12, evening. GPU sizing and traffic
+
+The old first-token check made each request wait for every prompt in the batch. The new estimate
+times one prompt and caps total throughput by compute, memory reads and the batches that fit.
+For normal chat with Llama 3.3 70B at 8 bits, the estimate went from 22 to 5 H200s for 200 people
+and from 43 to 10 for 400. Llama 3.1 8B at 16 bits for 20 people still needs one A100 in this estimate.
+
+Both fleets now return `traffic` on a successful `POST /match`. For 200 people sending one request
+every 30 seconds, `requests_per_hour` is 31,200. That already includes 30% spare capacity.
+See section 8.1 of `docs/api.md` for the fields to display. B200 stays in the price list only
+because it is sold in groups of eight.
+
+Checked with offline API tests. No live H200 benchmark or deployed site check.
+
 ## December 12, night: a big-screen page at /screen (from Sacha, NS5)
 
 - **New file `web/src/pages/Screen.tsx`**: full screen, no navigation. A QR code to the site's own address and the live machine count from `GET /status`, read every 5 seconds. If the server can't be reached it says so.

@@ -32,16 +32,17 @@ def speed(chip, model, input_tokens, output_tokens, batch, *,
 
     read_s = (weights_gb + cache_gb) / (bandwidth * settings.EFF_MEM)
 
-    compute_s = 2 * params * batch / (
-        tflops * 1e12 * settings.EFF_COMPUTE
-    )
-
-    step_s = max(read_s, compute_s)
-    first_s = input_tokens * compute_s
+    # With continuous batching, a new prompt joins requests already decoding.
+    # Charge each prompt once, and share the GPU's total compute across all tokens.
+    token_s = 2 * params / (tflops * 1e12 * settings.EFF_COMPUTE)
+    first_s = input_tokens * token_s
+    step_s = max(read_s, batch * token_s)
+    compute_rate = 1 / ((input_tokens + output_tokens) * token_s)
+    decode_rate = batch / (output_tokens * step_s)
 
     return {
         "first_token_s": first_s,
         "ms_per_token": step_s * 1000,
-        "requests_per_s": batch / (first_s + output_tokens * step_s),
+        "requests_per_s": min(compute_rate, decode_rate),
         "tag": "calculated",
     }

@@ -1,6 +1,7 @@
 """The matcher accepts extracted workload facts without contacting a language model."""
 import pytest
 
+from api import settings
 from api.common import iso, now
 from .conftest import DESK
 from .test_parse import request
@@ -17,13 +18,26 @@ def test_parsed_catalog_matches_manual_form(client):
     manual = client.post("/match", json=dict(fleet="lightning_list", form=form))
     assert parsed.status_code == manual.status_code == 200, parsed.text
     result, expected = parsed.json(), manual.json()
-    for key in ("form", "memory", "options"):
+    for key in ("form", "memory", "options", "traffic"):
         assert result[key] == expected[key]
     assert result["questions"] == raw["questions"]
     assert raw["assumptions"][0] in result["assumptions"]
     assert set(expected["assumptions"]) <= set(result["assumptions"])
     both = client.post("/match", json=dict(fleet="lightning_list", form=form, parsed=raw))
     assert both.status_code == 400
+
+
+def test_match_reports_peak_traffic(client, monkeypatch):
+    def traffic(people):
+        body = dict(fleet="lightning_list", parsed=request(users_at_peak=people), start=iso(now()), periods=2)
+        result = client.post("/match", json=body)
+        assert result.status_code == 200, result.text
+        return result.json()["traffic"]
+
+    assert traffic(200) == dict(people=200, seconds_between_requests=30, spare_percent=30, requests_per_hour=31200)
+    monkeypatch.setattr(settings, "SECONDS_BETWEEN_REQUESTS", 60)
+    monkeypatch.setattr(settings, "PEAK_HEADROOM", 1.125)
+    assert traffic(1) == dict(people=1, seconds_between_requests=60, spare_percent=12.5, requests_per_hour=67.5)
 
 
 def test_parsed_budget_still_limits_the_catalog(client):
@@ -85,6 +99,8 @@ def test_parsed_live_match_obeys_measurements_precision_and_allocation(client):
     result = match()
     assert result.status_code == 200, result.text
     assert result.json()["form"]["bits"] == 8
+    assert result.json()["traffic"] == dict(people=1, seconds_between_requests=30,
+                                            spare_percent=30, requests_per_hour=156)
     assert result.json()["options"][0]["gpus"][0]["chip_id"] == chip
     unsupported = match(bits=16)
     assert unsupported.status_code == 400 and unsupported.json()["code"] == "need_form"

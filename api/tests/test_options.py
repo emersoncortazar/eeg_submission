@@ -9,9 +9,10 @@ from api.matcher.workload import Workload
 
 @pytest.fixture
 def example():
+    # Long replies keep the mixed plan and the faster plan distinct under continuous batching.
     work = Workload(
         kind="chat", model_id="open-8b", bits=16, users_at_peak=30,
-        input_tokens=1000, output_tokens=250, context_tokens=4000,
+        input_tokens=1000, output_tokens=1500, context_tokens=4000,
         ms_per_token=100, first_token_s=2,
         start=iso(period_start(now()) + 2 * PERIOD), periods=2,
     )
@@ -27,7 +28,7 @@ def test_three_options_and_busy_alternative(example):
     assert [(r["label"], r["counts"], r["available"]) for r in rows] == [
         ("Recommended", {"A": 1, "B": 3}, True),
         ("Simplest", {"B": 4}, True),
-        ("Faster", {"A": 1, "B": 6}, True),
+        ("Faster", {"A": 1, "B": 5}, True),
         ("Best fit, not free", {"A": 4}, False),
     ]
     assert (work.first_token_s, work.ms_per_token) == (2, 100)
@@ -118,7 +119,7 @@ def test_priced_options(client, example, monkeypatch):
         print(f"{r['label']:<19} ${r['per_hour']:>6.2f} "
               f"${r['per_month']:>10,.2f} ${r['for_term']:>8.2f}")
     assert [(r["per_hour"], r["per_month"], r["for_term"]) for r in rows] == [
-        (11, 7920, 3.67), (12, 8640, 4), (20, 14400, 6.67), (8, 5760, 2.67)
+        (11, 7920, 3.67), (12, 8640, 4), (17, 12240, 5.67), (8, 5760, 2.67)
     ]
     assert rows[-1]["available"] is False
     assert all(r["reason"] for r in rows)
