@@ -39,7 +39,7 @@ main() {
 
   echo
   echo "Join the Vitals data center"
-  echo "Your laptop will answer questions and run short training tasks that our team sends."
+  echo "Your laptop will answer questions and run short training tasks that our team and visitors to the site send."
   echo "It downloads about 550 MB into one folder: $dir"
   echo "We see its chip, memory, speed and how busy it is. We cannot see your files or run anything else."
   echo "It stays awake while this window is open. Close the window to stop."

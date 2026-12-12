@@ -208,7 +208,7 @@ def retry(con, job_id: int, left: bool = False) -> bool:
     """A sent job that failed on one machine goes back in line for another, a few times at most. With left, the machine
     went away in the middle: it may be used again if it comes back, so it counts as a try but is not ruled out."""
     j = con.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-    if not j or j["deal_id"] is not None or j["kind"] not in ("answer", "train") or j["status"] != "failed" or j["stop_state"]:
+    if not j or j["deal_id"] is not None or j["rental_id"] is not None or j["kind"] not in ("answer", "train") or j["status"] != "failed" or j["stop_state"]:
         return False
     tried = json.loads(j["tried"] or "[]") + [0 if left else j["machine_id"]]          # no machine has id 0
     if len(tried) >= settings.SEND_MAX_TRIES:
@@ -224,7 +224,7 @@ def retry(con, job_id: int, left: bool = False) -> bool:
 def recent(con, limit: int = 60) -> list[dict]:
     out = []
     for r in con.execute("SELECT j.*, m.reported_name machine, m.via FROM jobs j LEFT JOIN machines m ON m.id = j.machine_id"
-                         " WHERE j.kind IN ('answer', 'train') AND j.deal_id IS NULL ORDER BY j.id DESC LIMIT ?", (limit,)):
+                         " WHERE j.kind IN ('answer', 'train') AND j.deal_id IS NULL AND j.rental_id IS NULL ORDER BY j.id DESC LIMIT ?", (limit,)):
         out.append({"id": r["id"], "kind": r["kind"], "status": r["status"], "machine": r["machine"], "via": r["via"],
                     "model_id": r["model_id"], "prompt": r["prompt"], "seconds": r["seconds"], "target_ms": r["target_ms"],
                     "reason": r["reason"], "note": r["note"], "reply": r["reply"], "tokens_per_s": r["tokens_per_s"],

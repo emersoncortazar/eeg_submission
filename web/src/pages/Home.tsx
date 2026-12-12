@@ -29,6 +29,7 @@ export function Home() {
         <p className="count" role="status">
           {n === null ? ' ' : <><b>{n}</b> {n === 1 ? H.oneOn : H.manyOn}</>}
         </p>
+        {st?.open_rent && <p><Link className="button primary big-button" to="/rent">{H.rent}</Link></p>}
         {st?.open_view && <p className="row"><Link to="/board">{H.seeBoard}</Link><Link to="/jobs">{H.seeJobs}</Link><Link to="/plan">{W.nav.plan}</Link></p>}
       </section>
 

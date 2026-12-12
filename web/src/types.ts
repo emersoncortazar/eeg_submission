@@ -6,7 +6,7 @@ export type Fleet = 'ours' | 'lightning_list'
 export type Status = {
   machines_connected: number; published_chips: number; price_list_read: string | null
   period_minutes: number; hold_minutes: number; desk_locked: boolean
-  open_view?: boolean; join_code_needed?: boolean
+  open_view?: boolean; open_rent?: boolean; join_code_needed?: boolean
 }
 export type Workload = {
   kind: string; model_id: string; bits: number; users_at_peak: number
@@ -78,6 +78,20 @@ export type SentJob = {
   model_id: string | null; prompt: string | null; seconds: number | null; target_ms: number | null
   reason: string | null; note: string | null; reply: string | null; tokens_per_s: number | null
   steps_per_s: number | null; created_at: string
+}
+/** A published GPU in our own table. A null is a number nobody has looked up yet. */
+export type Chip = {
+  id: string; name: string; memory_gb: number | null; mem_bandwidth_gbps: number | null; compute_tflops: number | null
+  price_per_hour: number | null; source_url: string | null; date_read: string | null
+}
+/** Read from public pages with String. gpu is a chip id. The price is US dollars for one GPU for one hour. */
+export type PriceRow = { gpu: string; provider: string; price_per_hour: number; source_url: string; read_at: string; note?: string | null }
+export type SpecRow = { gpu: string; field: 'memory_gb' | 'mem_bandwidth_gbps' | 'compute_tflops'; value: number; source_url: string; read_at: string }
+export type Prices = { prices: PriceRow[]; specs: SpecRow[]; last_read: string | null }
+export type Rental = {
+  token: string; reason: string; note: string | null; started_at: string; ends_at: string; ended: boolean
+  machine: Pick<Machine, 'name' | 'chip' | 'os' | 'memory_gb' | 'via' | 'up' | 'running'> & { specs: NonNullable<Machine['specs']>; live: Live }
+  jobs: (MachineJob & { prompt: string | null; reply: string | null })[]
 }
 export type MachineJob = {
   id: number; kind: string; status: string; model_id: string | null; seconds: number | null

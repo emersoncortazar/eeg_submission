@@ -138,3 +138,7 @@ To get the first-hour skeleton running, first versions of your routes were writt
 - Period and hold length are settings: 10 minutes and 5 minutes.
 
 **To run it:** `pip install -r requirements.txt`, then `python -m uvicorn api.main:app --port 8000`, and `python -m pytest api/tests`. To add your laptop: `python tools/agent.py --server <address> --name "Sacha's laptop"`.
+
+## December 12: renting a computer sits on your placements
+
+`api/agents/rent.py` holds a machine with a placement of kind `rental`, counted as sold in `placed()`. Jobs carry `rental_id`, and `dispatch.retry()` leaves those alone because the rental moves itself. Please look it over.
