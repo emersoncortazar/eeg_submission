@@ -152,18 +152,20 @@ The numbers above show the shape of a response only. They are not data and must 
 ```json
 // request
 { "name": "Tin's laptop", "os": "<detected>", "chip": "<detected>", "memory_gb": 0.0,
-  "has_nvidia": false, "models_available": ["<names on the agent's fixed list that are downloaded>"] }
+  "has_nvidia": false, "models_available": ["<names on the agent's fixed list that are downloaded>"],
+  "specs": { "processor": "<detected>", "cores": 0, "graphics": "<detected>" } }   // each one left out if not found
 // response
 { "machine_id": 3, "agent_token": "<random>" }
 ```
 
 **POST /agents/heartbeat** (header `X-Agent-Token`) `{ "status": "idle" | "testing" | "loading" | "running" | "leaving", "job_id": null, "tokens_per_s": null }` returns `{ "ok": true }`. A machine with no heartbeat for 20 seconds is marked down.
+The heartbeat may also carry `live`, every field optional: `processor_pct`, `memory_pct`, `gpu_pct`, `gpu_memory_pct`, `gpu_temp_c`; while training `steps_per_s` (over about the last second), `seconds_done`, `seconds_total`, `error`; and `model`, the model behind `tokens_per_s`. Unknown fields and impossible values are dropped.
 
 **GET /agents/jobs/next** (agent token) returns `{ "job": null }` or `{ "job": { "id": 7, "kind": "serve" | "try", "model_id": "<from the fixed list>", "prompt": "<only for try>" } }`, or a stop: `{ "job": { "id": <serve job id>, "kind": "stop" } }`.
 
 **POST /agents/jobs/{id}/status** (agent token) `{ "status": "loading" | "running" | "stopped" | "failed", "tokens_per_s": 0.0, "reply": "<only for try>", "note": "" }`.
 
-**GET /machines** (desk) every connected machine: name, chip, memory, up or down, last seen, what it is running, live speed, measurements count, operator price if typed.
+**GET /machines** (desk) every connected machine: name, chip, memory, up or down, last seen, what it is running, live speed, measurements count, operator price if typed. Also `specs`, `live` (empty when the machine is not connected) and `tested`, `{ "<model>": tokens a second }` from its own latest speed test on the short request.
 
 **POST /deals/{id}/try** (partner) `{ "prompt": "<one line>" }` returns `{ "reply": "...", "tokens_per_s": { "value": 0.0, "tag": "measured" } }` once the agent has answered.
 

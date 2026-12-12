@@ -25,6 +25,8 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - **Send a job** (`/jobs`): questions and training runs are sent to the data center, which places each on the right free machine, queues when all are busy, and retries on another machine when one cannot run it. Checked for real: three questions sent, all answered.
 - The Desk starts and stops a built-in training task on any connected machine, a full one or a browser tab. The Board shows it as Training and free again the moment it ends.
 
+- The Board shows what each connected machine is (graphics chip, processor, memory, cores) and how it is doing now: its speed, its progress, and how busy it is. Needs the current agent; an older one shows its name and chip only.
+
 ## What does not work yet
 
 | Missing | Who | Blocks |

@@ -88,6 +88,16 @@ export const W = {
     updated: 'Updated',
     parts: { owned: 'GPUs', sold: 'Taken by approved deals', held: 'On hold', task: 'Running a task', down: 'Off', buffer: 'Kept in reserve', free: 'Free', fragmented: 'Free but hard to use' } as Record<string, string>,
   },
+  now: {
+    title: 'How each machine is doing', hint: 'Each machine reports what it is once, and how it is doing every 5 seconds.',
+    processor: 'Processor', graphics: 'Graphics chip', memory: 'Memory', cores: 'Processor cores', system: 'System',
+    unknown: 'unknown', none: 'No machine is connected right now.',
+    states: { idle: 'Waiting for work', testing: 'Testing its own speed', loading: 'Loading a model', running: 'Running a model', training: 'Training' } as Record<string, string>,
+    speedNow: 'Speed now', lastAnswer: 'Speed of its last answer', lastRun: 'Last training run', error: 'Error, lower is better', tiny: 'under 0.0001', time: 'Time',
+    steps: 'steps a second', tokens: 'tokens a second', tested: 'of its tested', same: 'of its last run',
+    processorUse: 'Processor in use', memoryUse: 'Memory in use', gpuUse: 'GPU in use', gpuMemoryUse: 'GPU memory in use', heat: 'GPU temperature',
+    noLoad: 'A browser tab cannot see how busy the laptop is.', oldAgent: 'Restart the agent on this machine to see how busy it is.',
+  },
   plan: {
     title: 'What will be free',
     hint: 'What we expect to be free in each coming period, from the deals registered so far. The shaded band is the likely range: 8 times in 10 the real number should land inside it.',

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { capacity } from '../api'
+import { MachinesNow } from '../components/MachinesNow'
 import { ago, when } from '../format'
 import type { CapacityCell } from '../types'
 import { useLoad } from '../useLoad'
@@ -63,6 +64,7 @@ export function Board() {
           <button onClick={() => setPicked(null)}>{W.registerDialog.close}</button>
         </aside>
       )}
+      <MachinesNow />
     </>
   )
 }

@@ -4,6 +4,11 @@
 
 `choose()` in `api/agents/dispatch.py` picks a machine for a job: of the free machines that have a tested model, the slowest one that meets the speed limit, so faster ones stay free. That is the rule in the plan's section 6.13. It is used for jobs sent from the "Send a job" screen. **`POST /match` for our machines should call it, not repeat it.** What `/match` still needs on top: the memory check, the partner's allocation, the deal's time window, and the option cards.
 
+## December 12: machines now report specs and live performance. Restart your agent.
+
+- The Board has a card for each connected machine: specs, speed now against its own tested speed, and how busy it is. Fields are in `docs/api.md` under register, heartbeat and `GET /machines`.
+- **Fixed in the agent:** it paused training every second to ask the server whether to stop, so a slow reply slowed the task (76 steps a second instead of 5,055 in one run). It now asks in the background. Training speeds recorded before this may be too low.
+
 **Read `docs/CATCH_UP.md` first** (five minutes). It says how the project changed today and what is true now. Your agent loads `CLAUDE.md` at the repo root by itself once you pull.
 
 ## December 12, about 12:45pm: the matcher is now the one thing blocking everything

@@ -9,7 +9,7 @@ import type { AgentJob } from '../api'
 import { joinCommand } from '../join'
 import { BROWSER_MODEL, cannotServe, generate, isLoaded, loadModel, speedTest } from '../serve'
 import { trainTask } from '../train'
-import type { TrainResult } from '../train'
+import type { TrainProgress, TrainResult } from '../train'
 import { W } from '../words'
 
 const J = W.join
@@ -45,6 +45,8 @@ export function Join() {
   const [speed, setSpeed] = useState<number | null>(null)          // steps a second while a training task runs
   const [lastTrain, setLastTrain] = useState<TrainResult | null>(null)
   const [serving, setServing] = useState(false)
+  const progressNow = useRef<TrainProgress | null>(null)   // sent with each heartbeat
+  const lastSpeed = useRef<number | null>(null)            // tokens a second of the latest answer
   const token = useRef<string | null>(null)
   const joinedAs = useRef('')
   const doing = useRef<Doing | null>(null)        // the one thing this tab is doing right now
@@ -57,6 +59,7 @@ export function Join() {
       name: as, join_code: code, via: 'browser', chip, os: system() ? `Browser on ${system()}` : 'Browser',
       memory_gb: null,       // a browser only gives a rounded, capped figure, so it is reported as unknown
       has_nvidia: false, models_available: models,
+      specs: { graphics: chip, cores: navigator.hardwareConcurrency || null },
     })
     token.current = got.agent_token
     joinedAs.current = as
@@ -73,7 +76,8 @@ export function Join() {
   const statusRef = useRef(status)
   statusRef.current = status
   const beat = () => {
-    if (token.current) joinBeat(token.current, statusRef.current(), doing.current?.id ?? serveJob.current)
+    if (token.current) joinBeat(token.current, statusRef.current(), doing.current?.id ?? serveJob.current, lastSpeed.current,
+      { ...progressNow.current, ...(lastSpeed.current ? { model: BROWSER_MODEL } : {}) })
       .then(() => setLost(false), () => setLost(true))
   }
 
@@ -95,12 +99,12 @@ export function Join() {
       beat()
       await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
       try {
-        const got = await trainTask(job.seconds, () => mine.stop, setSpeed)
+        const got = await trainTask(job.seconds, () => mine.stop, p => { progressNow.current = p; setSpeed(p.steps_per_s) })
         setLastTrain(got)
         await jobReport(agent, job.id, { status: 'stopped', steps_per_s: got.steps_per_s,
           note: `in a browser tab on the processor, ${got.steps} steps, error ${got.loss_start} to ${got.loss_end}` })
       } catch { await fail('The training task failed in the browser.') }
-      finally { doing.current = null; setSpeed(null); beat() }
+      finally { doing.current = null; progressNow.current = null; setSpeed(null); beat() }
     } else if (job.kind === 'serve') {
       if (!isLoaded() || job.model_id !== BROWSER_MODEL) return void fail('That model is not loaded in this browser.')
       await jobReport(agent, job.id, { status: 'loading' }).catch(() => {})
@@ -111,6 +115,7 @@ export function Join() {
       doing.current = { kind: 'busy', id: null, stop: false }
       try {
         const a = await generate(String(job.prompt ?? '').slice(0, TRY_MAX_CHARS), TRY_MAX_TOKENS)
+        lastSpeed.current = +a.tokens_per_s.toFixed(1)
         say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
         await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
       } catch { await fail('The model did not answer.') }
@@ -122,6 +127,7 @@ export function Join() {
       await jobReport(agent, job.id, { status: 'running' }).catch(() => {})
       try {
         const a = await generate(String(job.prompt ?? '').slice(0, 2000), TRY_MAX_TOKENS)
+        lastSpeed.current = +a.tokens_per_s.toFixed(1)
         say(`${J.answered} ${a.tokens_per_s.toFixed(1)} ${J.tokensPerS}`)
         await jobReport(agent, job.id, { status: 'stopped', reply: a.text, tokens_per_s: +a.tokens_per_s.toFixed(1) })
       } catch { await fail('The model did not answer.') }

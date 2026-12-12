@@ -23,6 +23,7 @@ this machine with at least one model from MODELS downloaded (for example: ollama
 import argparse
 import json
 import math
+import os
 import platform
 import random
 import statistics
@@ -52,12 +53,13 @@ SIZES = [("short", "Reply with one short sentence about the weather.", 32),
 
 # ---------- the training task ----------
 
-def train_task(seconds, should_stop=lambda: False, clock=time.monotonic):
+def train_task(seconds, should_stop=lambda: False, clock=time.monotonic, progress=None):
     """Trains a very small network to fit a curve, for a number of seconds. Returns what it did.
 
     One hidden layer of 16, trained by plain gradient descent on y = sin(3x), in ordinary Python
     with no packages. It runs on the processor, not the graphics chip, so steps a second compare
     machines; they are not a GPU benchmark. The same task is written in the join page for browsers.
+    About once a second, progress gets the speed over the last second, so a slowdown shows at once.
     """
     rng = random.Random(0)
     H, B, LR = 16, 16, 0.05
@@ -67,6 +69,7 @@ def train_task(seconds, should_stop=lambda: False, clock=time.monotonic):
     b2 = 0.0
     losses, steps, start = [], 0, clock()
     end, next_check = start + seconds, start + 1
+    told_at, told_steps = start, 0
     while True:
         gw1, gb1, gw2, gb2, loss = [0.0] * H, [0.0] * H, [0.0] * H, 0.0, 0.0
         for _ in range(B):
@@ -92,6 +95,11 @@ def train_task(seconds, should_stop=lambda: False, clock=time.monotonic):
             break
         if now >= next_check:
             next_check = now + 1
+            if progress:
+                progress({"steps_per_s": round((steps - told_steps) / max(now - told_at, 1e-9), 1),
+                          "seconds_done": round(now - start, 1), "seconds_total": round(seconds, 1),
+                          "error": round(sum(losses[-50:]) / len(losses[-50:]), 4)})
+                told_at, told_steps = now, steps
             if should_stop():
                 break
     took = max(clock() - start, 1e-9)
@@ -162,15 +170,99 @@ def processor():
     return platform.processor() or None
 
 
+def graphics():
+    """The graphics chip's name as Windows records it, or None. Only a name: it says nothing about speed."""
+    if platform.system() != "Windows":
+        return None
+    try:
+        import winreg
+        base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + r"\0000") as k:
+            return str(winreg.QueryValueEx(k, "DriverDesc")[0]).strip() or None
+    except OSError:
+        return None
+
+
+class Gauge:
+    """How hard this machine is working right now. Anything that cannot be read is left out, never guessed."""
+    def __init__(self, has_nvidia=False):
+        self.has_nvidia, self.before = has_nvidia, self.ticks()
+
+    @staticmethod
+    def ticks():
+        """(busy, total) processor time since the machine started, or None."""
+        try:
+            if platform.system() == "Windows":
+                import ctypes
+                idle, kernel, user = (ctypes.c_ulonglong() for _ in range(3))
+                if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+                    return None
+                total = kernel.value + user.value          # Windows counts idle time inside kernel time
+                return total - idle.value, total
+            if platform.system() == "Linux":
+                with open("/proc/stat") as f:
+                    n = [int(x) for x in f.readline().split()[1:9]]
+                return sum(n) - n[3] - n[4], sum(n)
+        except (OSError, ValueError, IndexError, AttributeError):
+            pass
+        return None
+
+    def processor_pct(self):
+        """Share of the whole processor in use since the last reading."""
+        if platform.system() == "Darwin":                  # the second sample is the current one; the first is since boot
+            lines = [x for x in (run(["top", "-l", "2", "-n", "0", "-s", "1"]) or "").splitlines() if x.startswith("CPU usage")]
+            try:
+                return round(100 - float(lines[-1].split(",")[-1].split("%")[0]), 1)
+            except (IndexError, ValueError):
+                return None
+        was, self.before = self.before, self.ticks()
+        if not was or not self.before or self.before[1] <= was[1]:
+            return None
+        return round(100 * (self.before[0] - was[0]) / (self.before[1] - was[1]), 1)
+
+    @staticmethod
+    def memory_pct():
+        try:
+            if platform.system() == "Windows":
+                import ctypes
+                buf = (ctypes.c_ulong * 16)()              # MEMORYSTATUSEX is 64 bytes; the second field is the share in use
+                buf[0] = 64
+                return float(buf[1]) if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(buf)) else None
+            if platform.system() == "Linux":
+                with open("/proc/meminfo") as f:
+                    kb = {x.split(":")[0]: int(x.split()[1]) for x in f}
+                return round(100 * (1 - kb["MemAvailable"] / kb["MemTotal"]), 1)
+            if platform.system() == "Darwin":
+                free = run(["memory_pressure", "-Q"])      # "System-wide memory free percentage: 61%"
+                return 100 - float(free.rsplit(":", 1)[1].strip(" %")) if free else None
+        except (OSError, ValueError, KeyError, IndexError, AttributeError):
+            pass
+        return None
+
+    def read(self):
+        got = {"processor_pct": self.processor_pct(), "memory_pct": self.memory_pct()}
+        if self.has_nvidia:
+            out = run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
+                       "--format=csv,noheader,nounits"])
+            try:
+                busy, used, total, heat = [x.strip() for x in out.splitlines()[0].split(",")]
+                got.update(gpu_pct=float(busy), gpu_memory_pct=round(100 * float(used) / float(total), 1), gpu_temp_c=float(heat))
+            except (AttributeError, IndexError, ValueError, ZeroDivisionError):
+                pass
+        return {k: v for k, v in got.items() if v is not None}
+
+
 def detect():
     """Reports exactly what was found. Anything not found is reported as unknown, never guessed."""
     found = {"os": f"{platform.system()} {platform.release()}".strip() or "unknown",
-             "chip": processor() or "unknown", "memory_gb": memory_gb(), "has_nvidia": False}
+             "chip": processor() or "unknown", "memory_gb": memory_gb(), "has_nvidia": False,
+             "specs": {k: v for k, v in (("processor", processor()), ("cores", os.cpu_count()), ("graphics", graphics())) if v}}
     gpu = run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])
     if gpu:
         try:
             name, mib = [x.strip() for x in gpu.splitlines()[0].split(",")]
             found.update(chip=name, memory_gb=round(int(mib) * 1.048576 / 1000, 1), has_nvidia=True)   # MiB to GB
+            found["specs"]["graphics"] = name
         except ValueError:
             pass      # keep the processor and system memory; do not guess the GPU
     return found
@@ -233,6 +325,9 @@ class Agent:
         self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
         self.waiting = []            # jobs that arrived while a training task was running
         self.stopping = threading.Event()
+        self.gauge = Gauge(machine.get("has_nvidia", False))
+        self.task = {}               # what the current task reports about itself: its speed, time and error
+        self.model = None            # the model behind the latest tokens_per_s
 
     # -- the server --
 
@@ -255,6 +350,8 @@ class Agent:
                 self.register()
             with self.lock:
                 body = dict(self.state)
+                task = dict(self.task)
+            body["live"] = {**self.gauge.read(), **task, **({"model": self.model} if body["tokens_per_s"] else {})}
             self.call("POST", "/agents/heartbeat", body)
             return True
         except urllib.error.HTTPError as e:
@@ -360,6 +457,7 @@ class Agent:
                 reply = self.ollama.generate(self.serving["model"], str(job.get("prompt") or "")[:TRY_MAX_CHARS], TRY_MAX_TOKENS)
                 s = speed(reply)
                 tps = round(s["tokens_per_s"], 1) if s else None
+                self.model = self.serving["model"]
                 self.set(tokens_per_s=tps)
                 self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
             except (OSError, ValueError) as e:
@@ -386,6 +484,8 @@ class Agent:
             reply = self.ollama.generate(model, str(prompt or "")[:ASK_MAX_CHARS], TRY_MAX_TOKENS)
             s = speed(reply)
             tps = round(s["tokens_per_s"], 1) if s else None
+            self.model = model
+            self.set(tokens_per_s=tps)
             self.report(job_id, "stopped", reply=reply.get("response", ""), tokens_per_s=tps)
             self.say(f"Answered job {job_id} with {model}" + (f" at {tps} tokens a second." if tps else "."))
             if not self.serving:
@@ -406,25 +506,33 @@ class Agent:
         self.report(job_id, "running")
         self.say(f"Training for {seconds:.0f} seconds (job {job_id}).")
 
-        def told_to_stop():      # asked about once a second while training
-            try:
-                job = self.call("GET", "/agents/jobs/next").get("job")
-            except (OSError, ValueError):
-                return False
-            if job and job.get("kind") == "stop" and job.get("id") == job_id:
-                return True
-            if job:
-                self.waiting.append(job)
-            return self.stopping.is_set()
+        told, over = threading.Event(), threading.Event()
 
+        def listen():            # beside the training, so a slow answer from the server never slows the task
+            while not over.is_set():
+                try:
+                    job = self.call("GET", "/agents/jobs/next").get("job")
+                except (OSError, ValueError):
+                    job = None
+                if job and job.get("kind") == "stop" and job.get("id") == job_id:
+                    told.set()
+                elif job:
+                    self.waiting.append(job)
+                over.wait(1)
+
+        listener = threading.Thread(target=listen, daemon=True)
+        listener.start()
         try:
-            got = train_task(seconds, told_to_stop)
+            got = train_task(seconds, lambda: told.is_set() or self.stopping.is_set(), progress=lambda p: setattr(self, "task", p))
             note = f"plain Python on the processor, {got['steps']} steps, error {got['loss_start']} to {got['loss_end']}"
             self.report(job_id, "stopped", steps_per_s=got["steps_per_s"], note=note)
             self.say(f"Trained {got['steps']} steps in {got['seconds']} s: {got['steps_per_s']} steps a second.")
         except Exception as e:      # a failed task must not take the agent down
             self.report(job_id, "failed", note=f"The training task failed ({e}).")
         finally:
+            over.set()
+            listener.join()      # a job handed out at the last moment is kept, not lost
+            self.task = {}
             self.set(status="running" if self.serving else "idle", job_id=self.serving["job_id"] if self.serving else None)
 
     def stop_serving(self):
