@@ -41,6 +41,8 @@ CHANCE_APPROVED = 0.7
 
 DATABASE_PATH = os.environ.get("DATABASE_PATH", "vitals.db")
 DESK_PASSCODE = os.environ.get("DESK_PASSCODE", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")     # an Anthropic key. Claude reads what is typed into the recommendation chat; empty turns that off
+LLM_MODEL = os.environ.get("LLM_MODEL", "") or "claude-opus-5-5"
 STRING_API_KEY = os.environ.get("STRING_API_KEY", "")   # reads public pages for the GPU specs; works without one, a few times a day
 PRICES_EVERY_S = 60          # the sources are read at most this often
 OPEN_VIEW = os.environ.get("OPEN_VIEW", "") == "1"   # anyone may look at the Board, Plan and jobs; acting still needs the passcode

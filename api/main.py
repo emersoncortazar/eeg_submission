@@ -13,6 +13,8 @@ from .capacity.routes import router as capacity_router
 from .common import Fail
 from .market.routes import router as market_router
 from .matcher import routes as matcher
+from .matcher import reader
+from .matcher.reader import router as reader_router
 from .matcher.routes import router as matcher_router
 from .plan.routes import router as plan_router
 
@@ -26,7 +28,7 @@ def fail(_, e: Fail):
     return JSONResponse(e.body, status_code=e.status)
 
 
-for r in (matcher_router, capacity_router, agents_router, rent_router, plan_router, market_router):
+for r in (matcher_router, reader_router, capacity_router, agents_router, rent_router, plan_router, market_router):
     app.include_router(r)
 
 
@@ -45,7 +47,7 @@ def status():
     return {"machines_connected": sum(is_up(m) for m in machines), "published_chips": chips["n"],
             "price_list_read": chips["d"], "period_minutes": settings.PERIOD_MINUTES,
             "hold_minutes": settings.HOLD_MINUTES, "desk_locked": bool(settings.DESK_PASSCODE),
-            "recommend_ready": bool(getattr(matcher, "READY", False)),
+            "recommend_ready": bool(getattr(matcher, "READY", False)), "reads_with_model": reader.ready(),
             "open_view": settings.OPEN_VIEW, "open_rent": settings.OPEN_RENT, "join_code_needed": bool(settings.JOIN_CODE)}
 
 

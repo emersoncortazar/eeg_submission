@@ -227,6 +227,21 @@ export const W = {
     memoryUsed: 'Memory used', onLightning: "Lightning's list price", less: 'a month less than', habit: 'a common default.',
     other: 'Other ways to do it', halved: 'The model is stored at 8-bit, half its full size, so it fits. Check that its answers are still good enough.',
     estimate: 'An estimate from published specs and list prices. It does not say what is free. Test before you promise a speed.', none: 'No GPU on the list fits this. Try fewer people or a smaller model.', seeItRun: 'See a job run on a real machine',
+    talk: {
+      hello: 'Tell me what your customer wants to run, in your own words. I will ask for anything I still need.',
+      ask: {
+        kind: 'What will it be used for?', model_id: 'Which model will it run?',
+        users: 'How many people will use it at the same moment?', feel: 'How fast should the answers come?',
+      } as Record<string, string>,
+      slot: { kind: 'Used for', model_id: 'Model', users: 'People at the same moment', feel: 'Speed' } as Record<string, string>,
+      which: 'Which one:', or: 'or',
+      needed: 'Still needed', got: 'Understood:', people: 'people at the same moment', answers: 'answers',
+      missed: 'I could not read that.', missedChange: 'I could not read a change in that. Say, for example, "make it 500 people" or "use the smallest model".',
+      working: 'That is everything I need. Working it out.', done: 'The GPU to sell them is below. To change anything, tell me: for example, "make it 500 people".',
+      failed: 'I could not work that out:', box: 'Type here', boxLabel: 'Your message', send: 'Send', again: 'Start again',
+      you: 'You', us: 'Vitals', how: 'This reads your words by fixed rules, not a language model. The recommendation is calculated by the server.',
+      howModel: 'Claude reads your words and fills the four fields above, nothing more. The recommendation is calculated by the server.',
+    },
   },
   recommend: {
     title: 'Which machine would get it', hint: 'Compared live on graphics chip, free memory, how busy it is, and its own tested speed.',
