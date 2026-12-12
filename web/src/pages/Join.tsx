@@ -260,14 +260,14 @@ export function Join() {
 
       <details className="card">
         <summary>{J.orCommand}</summary>
+        <p>{J.lineWhat}</p>
         <ol>
-          <li>{J.step1} <a href="https://ollama.com/download" target="_blank" rel="noreferrer">ollama.com/download</a></li>
-          <li>{J.step2} <code>ollama pull llama3.2:1b</code></li>
-          <li>{J.step3}{isWindows() ? J.inPowerShell : J.inTerminal}</li>
+          <li>{isWindows() ? J.openPowerShell : J.openTerminal}</li>
+          <li>{J.paste}</li>
+          <li>{J.answer} <b>{code}</b></li>
         </ol>
         <pre className="command">{command}</pre>
-        <p className="row"><button onClick={copy}>{copied ? W.desk.copied : J.copy}</button>
-          <span className="muted">{J.needsPython}</span></p>
+        <p className="row"><button onClick={copy}>{copied ? W.desk.copied : J.copy}</button></p>
         <p className="muted">{J.safe}</p>
       </details>
     </div>

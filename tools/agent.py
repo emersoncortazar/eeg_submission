@@ -26,6 +26,7 @@ import math
 import os
 import platform
 import random
+import signal
 import statistics
 import subprocess
 import sys
@@ -330,6 +331,7 @@ class Agent:
     def __init__(self, server, machine, ollama, say=print):
         self.server, self.machine, self.ollama, self.say = server.rstrip("/"), machine, ollama, say
         self.token = None
+        self.refused = False         # True once the server turns the join code down
         self.lock = threading.Lock()
         self.state = {"status": "idle", "job_id": None, "tokens_per_s": None}
         self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
@@ -369,7 +371,8 @@ class Agent:
             if e.code == 401:
                 self.token = None        # the server forgot this machine; register again next time
             elif e.code == 403:
-                self.say("The server did not accept the join code. Check --code and start again.")
+                self.refused = True
+                self.say("The server did not accept the join code.")
             else:
                 self.say(f"The server answered {e.code}. Trying again.")
         except (OSError, ValueError) as e:
@@ -599,8 +602,16 @@ def main():
     print("Models ready to serve:", ", ".join(machine["models_available"]) or "none found")
 
     agent = Agent(args.server, machine, ollama)
+
+    def closed(*_):              # closing the window leaves as cleanly as Ctrl-C
+        raise KeyboardInterrupt
+    for name in ("SIGHUP", "SIGTERM", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), closed)
     try:
         while not agent.beat():
+            if agent.refused:
+                return 3             # trying the same code again cannot help; the join scripts ask for another
             if args.once:
                 return 1
             time.sleep(BEAT_SECONDS)

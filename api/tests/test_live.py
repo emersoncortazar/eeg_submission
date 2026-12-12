@@ -80,3 +80,17 @@ def test_a_slow_server_does_not_slow_the_training(monkeypatch):
     agent.train(1, 3)
     status, more = reports[-1]
     assert status == "stopped" and more["steps_per_s"] > alone / 2
+
+
+def test_a_wrong_join_code_ends_the_agent_so_the_script_can_ask_again(monkeypatch):
+    import io
+    import urllib.error
+
+    def refuse(method, url, body=None, headers=None, timeout=10):
+        if url.endswith("/agents/register"):
+            raise urllib.error.HTTPError(url, 403, "no", {}, io.BytesIO())
+        raise OSError("nothing here")
+    monkeypatch.setattr(agent_mod, "http", refuse)
+    monkeypatch.setattr("sys.argv", ["agent.py", "--server", "http://unused", "--name", "X", "--code", "wrong"])
+    monkeypatch.setattr(agent_mod.signal, "signal", lambda *_: None)
+    assert agent_mod.main() == 3

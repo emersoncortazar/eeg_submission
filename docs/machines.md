@@ -1,5 +1,15 @@
 # Putting your laptop on the board
 
+## The short line (runs on the laptop, outside the browser)
+
+Windows, in PowerShell: `irm https://vitals-eeg.netlify.app/w | iex`
+Mac or Linux, in Terminal: `curl -sL https://vitals-eeg.netlify.app/m | sh`
+
+It says what it will install, asks "Do you agree?", then asks for a name and the join code. On yes it installs Ollama and a small
+Python if they are missing, downloads `llama3.2:1b`, and joins. It runs in that window only; closing the window, or Ctrl-C, leaves.
+The scripts are `tools/join.ps1` and `tools/join.sh`. The site build puts them at `/w` and `/m` with the server's address filled in.
+Run for real on one Windows laptop that already had Ollama. Installing Ollama from nothing, and a real Mac, are not yet tested.
+
 ## The quick way: a few seconds, nothing installed
 
 Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.
