@@ -231,6 +231,11 @@ h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
 .scales { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 0 0 12px; }
 .scales label { display: block; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px 10px; font-size: .8rem; color: var(--muted); margin: 0; }
 .scales label.has { border-style: solid; border-color: var(--accent); background: var(--wash); }
+.scales .scale { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px 10px; font-size: .8rem; color: var(--muted); }
+.scales .scale.has { border-style: solid; border-color: var(--accent); background: var(--wash); }
+.scales .scale label { border: 0; padding: 0; background: none; }
+.scales .scale .link { font-size: .74rem; margin-top: 4px; }
+.scales .ends span { text-align: center; } .scales .ends span:first-child { text-align: left; } .scales .ends span:last-child { text-align: right; }
 .scales label b { display: block; font-size: 1.02rem; color: var(--ink); margin: 1px 0 4px; }
 .scales label b .tag { margin-left: 6px; font-weight: 400; }
 .scales label:not(.has) b { font-weight: 500; }

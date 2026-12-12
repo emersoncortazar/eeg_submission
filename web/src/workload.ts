@@ -10,7 +10,7 @@ export const PRESETS: Record<string, { input: number; output: number; first: num
   code: { input: 2000, output: 500, first: 2, ms: 50 },
 }
 // Assumption, to confirm with Tin: relaxed allows 1.5 times the preset's time, fast allows half.
-const FEEL: Record<string, number> = { relaxed: 1.5, normal: 1, fast: 0.5 }
+export const FEEL: Record<string, number> = { relaxed: 1.5, normal: 1, fast: 0.5 }
 
 export const blank = { kind: 'chat', model_id: '', users: 1, feel: 'normal', budget: '', periods: 2 }
 
