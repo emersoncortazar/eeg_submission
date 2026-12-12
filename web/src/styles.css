@@ -246,3 +246,15 @@ h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
 .pick { font-size: 2.4rem; font-weight: 700; line-height: 1.15; margin: 2px 0 10px; }
 .cost b { font-size: 1.9rem; }
 @media (max-width: 760px) { .asks, .answer { grid-template-columns: 1fr; } .pick { font-size: 1.9rem; } }
+
+/* /screen: the big screen for the room */
+.big-screen { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw; padding: 4vw; box-sizing: border-box; }
+.big-qr { text-align: center; }
+.big-qr img { width: min(40vw, 70vh); height: auto; background: #fff; padding: 1rem; border-radius: 12px; }
+.big-site { font-size: 2.4vw; font-weight: 600; margin: 1rem 0 0.25rem; }
+.big-count { text-align: center; }
+.big-count h1 { font-size: 3vw; margin: 0 0 1rem; }
+.big-number { font-size: 16vw; line-height: 1; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.big-label { font-size: 2.4vw; margin: 0.5rem 0; }
+.big-down { font-size: 2.4vw; }
+@media (max-width: 800px) { .big-screen { grid-template-columns: 1fr; } .big-site, .big-label, .big-down { font-size: 1.4rem; } .big-number { font-size: 30vw; } .big-count h1 { font-size: 2rem; } }

@@ -15,10 +15,12 @@ services:
         value: "3.13.3"      # what the server has been run and tested on
       - key: DESK_PASSCODE
         sync: false          # typed into Render's dashboard, never committed. Leave empty for no passcode
+      - key: JOIN_CODE
+        sync: false          # without it, anyone who finds the address can add a machine. Leave empty to let anyone join
       - key: LLM_API_KEY
         sync: false          # an Anthropic key, for the recommendation chat. Leave empty to read by fixed rules
       - key: STRING_API_KEY
-        sync: false          # reads the public GPU price pages. Works without one, a few times a day
+        sync: false          # GPU specs through String; without it the free daily allowance runs out (429)
       - key: OPEN_VIEW
         value: "1"
       - key: OPEN_RENT

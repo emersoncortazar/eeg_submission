@@ -14,6 +14,7 @@ import { MyDeals } from './pages/MyDeals'
 import { Plan } from './pages/Plan'
 import { Prices } from './pages/Prices'
 import { Rent } from './pages/Rent'
+import { Screen } from './pages/Screen'
 import './styles.css'
 
 /** Passes the connected status on to the screens behind the passcode. */
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        <Route path="/screen" element={<Screen />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="/p/:token" element={<Match />} />

@@ -125,6 +125,11 @@ def parse_row(sheet, get, chips):
     raise KeyError(sheet)
 
 
+def site_id(con, name: str) -> int:
+    con.execute("INSERT OR IGNORE INTO sites (name) VALUES (?)", (name,))
+    return con.execute("SELECT id FROM sites WHERE name = ?", (name,)).fetchone()["id"]
+
+
 def fail(sheet, row, reason):
     where = f"Row {row} on {sheet}" if row else (sheet or "The file")
     return {"sheet": sheet, "row": row, "reason": reason, "message": f"{where}: {reason}"}
@@ -192,8 +197,7 @@ def load(con, data: bytes) -> dict:
     con.execute("DELETE FROM machines WHERE source = 'import'")
 
     def site(name):
-        con.execute("INSERT OR IGNORE INTO sites (name) VALUES (?)", (name,))
-        return con.execute("SELECT id FROM sites WHERE name = ?", (name,)).fetchone()["id"]
+        return site_id(con, name)
 
     size = {}
     for r in good["Inventory"]:
