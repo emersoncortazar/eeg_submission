@@ -8,15 +8,19 @@ Read these first. Each is something the plan did not settle, or a route that is 
 
 - **GET /status** (open) is new. It feeds the "what is connected" line: `{ "machines_connected": 1, "published_chips": 7, "price_list_read": "2026-12-11", "period_minutes": 10, "hold_minutes": 5, "desk_locked": true }`.
 - **A machine that joins through the agent is its own type.** Its chip id is `m<machine id>`, for example `m3`. That id is what goes in `chip` on `POST /deals`, in allocations, and in `chip_id` on measurements. Responses also carry the machine's name for display.
-- **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` and `fragmented` are always 0 for now.
+- **GET /capacity** rows also carry `machine_id`, `up` and `running`, and the response carries `period_minutes`. `site` holds the machine's name. `buffer` is 0 on machines that joined through the agent, and `ceil(BUFFER_PERCENT% of owned) + BUFFER_EXTRA` on any other machine. `fragmented` is always 0 for now.
 - **GET /deals** rows carry `chip_name` (the machine's name) next to `chip`. Only the desk gets `brought_by`, `partner`, `seller_name`, `chance` and `conflicts_with`.
 - **GET /plan** rows also carry `up`, `idle` and `open_deals`. Numbers keep one decimal place, because half of one machine matters.
 - **POST /measurements** from a machine (agent token) always records that machine as the chip and `measured` as the source, whatever the body says. From the desk it needs `source: "published"` and a `source_note`.
 - **POST /match** answers `501 not_built`. So do `GET /price-to-win`, `POST /import` and `POST /events`.
-- **GET /agents/jobs/next** always answers `{ "job": null }`. The job queue, `POST /agents/jobs/{id}/status` and `POST /deals/{id}/try` are not built.
-- **Approving a deal does not create a job yet.**
+- **POST /deals takes an optional `model_id`** (Added). When the deal lands on a machine that joined through the agent, it must be one of that machine's `models_available`, otherwise `400 no_model`. **Approving** such a deal queues one `serve` job for that model. A deal with no `model_id` is approved without a job.
+- **POST /deals/{id}/release** (desk, Added) gives the GPUs of an approved or signed deal back; its status becomes `released`. Decline, release, and the end of the deal's time stop the model: the agent gets `{ "id": <serve job id>, "kind": "stop" }` once, or, if the agent never picked the job up, the job just stops.
+- **Jobs are handed out once each**, stops first, then questions, then models to load. A job on a machine with no heartbeat for 20 seconds becomes `failed` with note `machine went offline`.
+- **GET /deals** rows carry `model_id` and `job` (`{ id, status, tokens_per_s, note, stopping }` or null). **GET /machines** rows carry `jobs`, the serve jobs still open on that machine.
+- **POST /deals/{id}/try** also works from the desk. A partner can only try its own deals. It waits up to `TRY_TIMEOUT_S` (90) seconds: `409 not_running` before the model runs, `504 no_answer` if the machine does not answer in time.
+- **Refusals from POST /deals** (`not_enough`, `down`) carry `alternative` too, in the same shape as on `/check`, plus `name` for display.
 - **The agent understands a third job kind, `stop`**, which the plan does not have: `{ "job": { "id": 7, "kind": "stop" } }` unloads the model for serve job 7. See `docs/updates/for-sacha.md`.
-- **POST /check** never offers an alternative yet.
+- **POST /check** `alternative` is another machine type that is free for the same time, within the partner's allocation, or null. It adds `name` for display.
 - **Not settled:** `POST /deals` takes one chip, but an option from `/match` can mix two. `POST /match` has no field for answers to follow-up questions; the web app sends them as `answers`. For the Lightning price list the web app sends the term as `periods` like everything else.
 
 ---
@@ -121,7 +125,7 @@ The numbers above show the shape of a response only. They are not data and must 
 ```
 
 **GET /deals** partner token: own deals only. Desk: all, with `conflict` and, for conflicts, `conflicts_with: [deal ids]`.
-**POST /deals/{id}/approve**, **POST /deals/{id}/decline**, **POST /deals/{id}/extend**, **POST /deals/{id}/sign** (desk).
+**POST /deals/{id}/approve**, **POST /deals/{id}/decline**, **POST /deals/{id}/extend**, **POST /deals/{id}/sign**, **POST /deals/{id}/release** (desk).
 
 **POST /events** (desk) `{ kind, payload }` returns `{ "ok": true, "last_updated": "..." }`.
 
@@ -138,7 +142,7 @@ The numbers above show the shape of a response only. They are not data and must 
 
 **POST /agents/heartbeat** (header `X-Agent-Token`) `{ "status": "idle" | "testing" | "loading" | "running" | "leaving", "job_id": null, "tokens_per_s": null }` returns `{ "ok": true }`. A machine with no heartbeat for 20 seconds is marked down.
 
-**GET /agents/jobs/next** (agent token) returns `{ "job": null }` or `{ "job": { "id": 7, "kind": "serve" | "try", "model_id": "<from the fixed list>", "prompt": "<only for try>" } }`.
+**GET /agents/jobs/next** (agent token) returns `{ "job": null }` or `{ "job": { "id": 7, "kind": "serve" | "try", "model_id": "<from the fixed list>", "prompt": "<only for try>" } }`, or a stop: `{ "job": { "id": <serve job id>, "kind": "stop" } }`.
 
 **POST /agents/jobs/{id}/status** (agent token) `{ "status": "loading" | "running" | "stopped" | "failed", "tokens_per_s": 0.0, "reply": "<only for try>", "note": "" }`.
 

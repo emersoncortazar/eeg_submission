@@ -60,7 +60,7 @@ export const registerDeal = (token: string, req: DealRequest) =>
   call<DealCreated>('POST', '/deals', 'deal-created', { token }, req)
 export const myDeals = (token: string) => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { token })
 export const allDeals = () => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { desk: true })
-export const dealAction = (id: number, action: 'approve' | 'decline') =>
+export const dealAction = (id: number, action: 'approve' | 'decline' | 'release') =>
   call<{ status: string }>('POST', `/deals/${id}/${action}`, null, { desk: true })
 export const partners = () => call<{ partners: Partner[] }>('GET', '/partners', 'partners', { desk: true })
 export const addPartner = (body: { name: string; kind: string; allocations: { chip: string; max_gpus: number }[] }) =>

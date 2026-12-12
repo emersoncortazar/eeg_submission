@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header
 
 from .. import db
 from ..common import Fail, desk, iso, now
+from . import jobs
 from .registry import view
 
 router = APIRouter()
@@ -60,18 +61,31 @@ def heartbeat(body: dict, m: dict = Depends(agent)):
 
 @router.get("/agents/jobs/next")
 def next_job(m: dict = Depends(agent)):
-    return {"job": None}      # the job queue is not built yet, so there is never a job
+    with db.transaction() as con:      # the write lock makes sure a job is handed out once
+        return {"job": jobs.next_for(con, m["id"])}
 
 
 @router.post("/agents/jobs/{job_id}/status")
 def job_status(job_id: int, body: dict, m: dict = Depends(agent)):
-    raise Fail(404, "There is no such job.", "no_job")
+    if body.get("status") not in jobs.AGENT_STATUSES:
+        raise Fail(400, "That job status is not one the server knows.", "bad_status")
+    with db.transaction() as con:
+        if not jobs.report(con, m["id"], job_id, body):
+            raise Fail(404, "There is no such job.", "no_job")
+    return {"ok": True}
 
 
 @router.get("/machines", dependencies=[Depends(desk)])
 def machines():
     con = db.connect()
     counts = {r["chip_id"]: r["n"] for r in con.execute("SELECT chip_id, COUNT(*) n FROM measurements GROUP BY chip_id")}
-    out = [view(dict(m), counts.get(m["chip_id"], 0)) for m in con.execute("SELECT * FROM machines ORDER BY id")]
+    jobs.sweep(con)
+    out = []
+    for m in con.execute("SELECT * FROM machines ORDER BY id").fetchall():
+        v = view(dict(m), counts.get(m["chip_id"], 0))
+        v["jobs"] = [jobs.view(dict(j)) for j in con.execute(
+            "SELECT * FROM jobs WHERE machine_id = ? AND kind = 'serve' AND status NOT IN ('stopped', 'failed')"
+            " ORDER BY id", (m["id"],))]
+        out.append(v)
     con.close()
     return {"last_updated": iso(now()), "machines": out}

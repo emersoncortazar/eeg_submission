@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS machines (
 );
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
-  status TEXT, tokens_per_s REAL, started_at TEXT, stopped_at TEXT, note TEXT
+  status TEXT, tokens_per_s REAL, started_at TEXT, stopped_at TEXT, note TEXT,
+  -- not in the plan's schema; added for the job queue:
+  kind TEXT DEFAULT 'serve', prompt TEXT, reply TEXT, stop_state INTEGER DEFAULT 0, created_at TEXT
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -45,7 +47,8 @@ CREATE TABLE IF NOT EXISTS deals (
   id INTEGER PRIMARY KEY, brought_by TEXT, partner_id INTEGER, seller_name TEXT,
   end_customer TEXT, end_customer_key TEXT, chip_id TEXT, count INTEGER,
   shape INTEGER, site_id INTEGER, start TEXT, periods INTEGER,
-  chance REAL DEFAULT 0.5, status TEXT, conflict INTEGER DEFAULT 0, created_at TEXT
+  chance REAL DEFAULT 0.5, status TEXT, conflict INTEGER DEFAULT 0, created_at TEXT,
+  model_id TEXT  -- not in the plan's schema; which model an approved deal serves on a real machine
 );
 CREATE TABLE IF NOT EXISTS holds (
   id INTEGER PRIMARY KEY, deal_id INTEGER, site_id INTEGER, chip_id TEXT,
@@ -67,6 +70,25 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT,
 """
 
 
+# Columns added after the first version. A database file made earlier gets them on startup,
+# so a server that is already running keeps its rows.
+ADDED = {
+    "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
+                 ("tokens_per_s", "REAL")],
+    "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
+             ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT")],
+    "deals": [("model_id", "TEXT")],
+}
+
+
+def migrate(con: sqlite3.Connection) -> None:
+    for table, cols in ADDED.items():
+        have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+        for name, kind in cols:
+            if have and name not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+
+
 def connect() -> sqlite3.Connection:
     con = sqlite3.connect(settings.DATABASE_PATH, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
@@ -84,6 +106,7 @@ def init() -> None:
         old.replace(old.with_name(old.name + ".old"))
         con = connect()
     con.executescript(SCHEMA)
+    migrate(con)
     chips = json.loads((Path(__file__).resolve().parent.parent / "data" / "chips.json").read_text(encoding="utf-8"))["chips"]
     for c in chips:
         con.execute(

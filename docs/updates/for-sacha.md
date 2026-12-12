@@ -40,7 +40,7 @@ To get the first-hour skeleton running, first versions of your routes were writt
 - `GET /capacity`, `GET /allocable`, `POST /check`, and a working Desk with Requests, Partners and Machines tabs.
 
 **Still yours to build:**
-- The job queue (see the section above).
+- ~~The job queue~~ done on `sacha/capacity-api`.
 - The race test: two registrations at once, 50 runs. Only a one-after-the-other test exists.
 - Shapes above one machine, the buffer (set to 0), the fragmented count, and an alternative on refusals and on `/check`.
 - Spreadsheet import and `POST /events`, which answer "not built".
