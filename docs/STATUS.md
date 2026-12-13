@@ -15,7 +15,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 ## What works today
 
-- Lightning sizing uses published NVIDIA NIM group tests where supported and flags estimates from larger requests or GPU specifications. The tests are offline. They do not establish live capacity.
+- Lightning sizing uses our measured L4 and A100 80 GB tests and published NVIDIA NIM group tests where supported and flags estimates from larger requests or GPU specifications. The tests are offline. They do not establish live capacity.
 
 - A laptop joins in a few seconds from a browser, or fully with one line. Three team laptops have joined.
 - A full machine tests its own speed and reports it.
@@ -39,12 +39,13 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - A laptop can also join by pasting one short line, which asks for a name and then runs in its own window with the browser closed (no Ollama, no account; run on one Windows laptop, not yet on a real Mac). See `docs/machines.md`.
 
-- **Rent a computer** (`/rent`): say what to run, and the best free laptop is picked, rented for up to 10 minutes, and runs it. Off for visitors unless `OPEN_RENT=1`.
+- **Laptop quotes** on EEG Demo and `/rent` (local until deployed). Join a laptop and finish its test. Set its rate at `/desk?tab=machines`. Choose a short task, review an estimate and start it. The cheapest eligible laptop wins. An approved substitute must fit at the same or lower rate before the task starts. The receipt uses time held. No payments. Tested with isolated clients and browser fixtures. A live laptop rehearsal is still needed.
+- **Deployment order for the demo**. Coordinate the API deploy first because Render's temporary database resets. Rebuild the web app against that API. Rejoin and retest laptops, then set rates again. Keep `DESK_PASSCODE` configured to restrict rate edits and enable `OPEN_RENT=1` for public rentals. The new client requires the quote endpoint.
 
 - **Two tabs.** EEG Demo (`/`): rent a computer, the laptops right now, add yours. Lightning AI viewer (`/lightning`): GPU prices and specs, and the operator's fleet, empty until a spreadsheet is loaded. Tin's recommendation is at its top (`web/src/components/Recommend.tsx`): what the customer needs goes in; the GPUs, monthly cost and reason come out. The Desk, Plan and Send a job are under "Team sign-in".
 - **Fleet** (`/board`): share of GPUs in use, a table by GPU type, and a map with one square for each machine, filled by how much of it is in use. Select one for its detail. Checked with five laptops and with 4,500 test servers. Laptops gone for ten minutes are left out of the counts.
 
-- The Lightning tab's specs and Azure prices are read from public sources with their links. The desk presses "Check prices now". Lightning's own prices are still typed in.
+- The Lightning table displays the dated catalog with links to hardware sources and identifies Studio rates. A secondary source failure leaves the catalog usable. Refreshing external sources does not update the manually entered Lightning rates.
 
 ## What does not work yet
 

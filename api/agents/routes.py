@@ -25,7 +25,7 @@ def agent(x_agent_token: str | None = Header(None)) -> dict:
 
 
 @router.post("/agents/register")
-def register(body: dict):
+def register(body: dict, x_agent_token: str | None = Header(None)):
     if settings.JOIN_CODE and not secrets.compare_digest(str(body.get("join_code") or ""), settings.JOIN_CODE):
         raise Fail(403, "That join code is not right. Ask the team for the current one.", "bad_join_code")
     name = str(body.get("name") or "").strip()
@@ -40,9 +40,14 @@ def register(body: dict):
               json.dumps([str(x) for x in body.get("models_available") or []]), iso(now()),
               clean_specs(body.get("specs")))
     with db.transaction() as con:
-        old = con.execute("SELECT id FROM machines WHERE reported_name = ? AND agent_token IS NOT NULL", (name,)).fetchone()
+        old = con.execute("SELECT id, agent_token FROM machines WHERE reported_name = ? AND agent_token IS NOT NULL", (name,)).fetchone()
         if old:      # the same machine coming back keeps its row, its measurements and its deals
             mid = old["id"]
+            # A browser tests itself before registering its loaded model. Only a
+            # tab presenting its current token can carry those tests forward.
+            if not secrets.compare_digest(old["agent_token"], x_agent_token or ""):
+                con.execute("UPDATE machines SET test_after_id = (SELECT COALESCE(MAX(id), 0) FROM measurements)"
+                            " WHERE id = ?", (mid,))
             con.execute("UPDATE machines SET agent_token=?, reported_chip=?, reported_os=?, memory_gb=?, has_nvidia=?,"
                         " models_available=?, last_seen=?, specs=?, live=NULL, tokens_per_s=NULL, status='up', agent_status='idle', via=? WHERE id=?", (*fields, via, mid))
             jobs.restarted(con, mid)      # whatever it had loaded is gone

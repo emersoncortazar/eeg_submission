@@ -1,20 +1,21 @@
 """Renting a computer: say what to run, and the best free machine for it is taken, for a few minutes.
 
-The renter never picks a machine. best() does, with the same checks the dispatcher uses. While it is rented nobody else
-gets that machine. If it leaves or cannot run the job, the rental moves to the next best one and the job starts again there.
+Quoted rentals recheck the offer before starting and keep the same rate, model and agent for the session.
+Only legacy, unquoted rentals use best() and automatically retry on another machine after a failure.
 A rental ends when it is returned, when its time is up, or after a few minutes with nothing running.
 
 A job here is the same as any other: a question for a model the machine already has, or the built-in training task.
 """
 import json
 import secrets
+from contextlib import closing
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header
 
 from .. import db, settings
 from ..common import Fail, desk, iso, now, parse
-from . import dispatch, jobs
+from . import dispatch, jobs, offer
 from .registry import is_up, view
 
 router = APIRouter()
@@ -67,6 +68,8 @@ def add_job(con, r, body: dict) -> int:
     kind = body.get("kind")
     if kind not in KINDS:
         raise Fail(400, "Choose a job: a question for a model, or a training run.", "bad_kind")
+    if r["quote"] and kind != r["kind"]:
+        raise Fail(409, "Return this laptop and get a new quote to change tasks.", "quote_kind")
     if con.execute("SELECT 1 FROM jobs WHERE rental_id = ? AND status NOT IN ('stopped', 'failed')", (r["id"],)).fetchone():
         raise Fail(409, "This computer is still running your last job.", "busy")
     prompt = seconds = None
@@ -77,28 +80,44 @@ def add_job(con, r, body: dict) -> int:
         prompt = prompt.strip()[:2000] if isinstance(prompt, str) else ""
         if not prompt:
             raise Fail(400, "Type something for the model first.", "no_prompt")
-        sp = dispatch.speeds(con)
-        have = sorted((sp[(m["chip_id"], x)], x) for x in jobs.models_of(m) if (m["chip_id"], x) in sp)
-        if not have:
-            raise Fail(409, "This computer can train but has no model to answer with. Return it and rent one for questions.", "no_model")
-        model = have[0][1]
+        if r["quote"]:
+            model = json.loads(r["quote"])["model_id"]
+            if model not in jobs.models_of(m) or body.get("model_id", model) != model:
+                raise Fail(409, "Return this laptop and get a new quote to change models.", "quote_model")
+        else:
+            sp = dispatch.speeds(con)
+            have = sorted((sp[(m["chip_id"], x)], x) for x in jobs.models_of(m) if (m["chip_id"], x) in sp)
+            if not have:
+                raise Fail(409, "This computer can train but has no model to answer with. Return it and rent one for questions.", "no_model")
+            model = have[0][1]
     else:
         seconds = body.get("seconds")
         if not isinstance(seconds, int) or isinstance(seconds, bool) or not 5 <= seconds <= settings.RENT_TRAIN_MAX_S:
             raise Fail(400, f"Choose how long to train, from 5 to {settings.RENT_TRAIN_MAX_S} seconds.", "bad_seconds")
+        if r["quote"] and iso(now() + timedelta(seconds=seconds)) > r["ends_at"]:
+            raise Fail(409, "There is too little time left for this run. Get a new quote.", "time_left")
     return con.execute("INSERT INTO jobs (rental_id, machine_id, model_id, kind, prompt, seconds, status, created_at)"
                        " VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)", (r["id"], m["id"], model, kind, prompt, seconds, iso(now()))).lastrowid
 
 
 def finish(con, r, why: str) -> None:
-    """Gives the computer back. Anything still running there is told to stop."""
+    """Gives the computer back. The receipt ends at the deadline even if the next poll comes late."""
+    ended_at = iso(now())
+    if r["quote"]:
+        ended_at = min(ended_at, r["ends_at"])
+        last = con.execute("SELECT status, stopped_at FROM jobs WHERE rental_id = ? ORDER BY id DESC LIMIT 1",
+                           (r["id"],)).fetchone()
+        if last and last["status"] == "stopped" and last["stopped_at"]:
+            idle_at = iso(parse(last["stopped_at"]) + timedelta(seconds=settings.RENT_IDLE_S))
+            ended_at = min(ended_at, idle_at)
     for j in con.execute("SELECT * FROM jobs WHERE rental_id = ? AND status NOT IN ('stopped', 'failed')", (r["id"],)).fetchall():
         if j["status"] != "queued" and j["kind"] == "train":
             con.execute("UPDATE jobs SET stop_state = 1 WHERE id = ? AND stop_state = 0", (j["id"],))
         else:
-            con.execute("UPDATE jobs SET status = 'stopped', stopped_at = ?, note = ? WHERE id = ?", (iso(now()), why, j["id"]))
+            status = "failed" if r["quote"] else "stopped"
+            con.execute("UPDATE jobs SET status = ?, stopped_at = ?, note = ? WHERE id = ?", (status, iso(now()), why, j["id"]))
     con.execute("DELETE FROM placements WHERE kind = 'rental' AND ref_id = ?", (r["id"],))
-    con.execute("UPDATE rentals SET ended_at = ?, note = ? WHERE id = ?", (iso(now()), why, r["id"]))
+    con.execute("UPDATE rentals SET ended_at = ?, note = ? WHERE id = ?", (ended_at, why, r["id"]))
 
 
 def settle(con) -> None:
@@ -110,6 +129,11 @@ def settle(con) -> None:
         m = con.execute("SELECT * FROM machines WHERE id = ?", (r["machine_id"],)).fetchone()
         j = con.execute("SELECT * FROM jobs WHERE rental_id = ? ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
         gone, broke = not is_up(dict(m)), bool(j and j["status"] == "failed")
+        # A machine ID can be reused when another laptop joins with the same name.
+        if r["quote"] and (gone or broke or not offer.same_registration(m, json.loads(r["quote"]))):
+            problem = "The job failed." if broke and not gone else "The laptop disconnected."
+            finish(con, r, problem + " Get a new quote to try again.")
+            continue
         if gone or broke:
             tried = json.loads(r["tried"] or "[]") + [m["id"]]
             kind = j["kind"] if j else r["kind"]
@@ -141,28 +165,54 @@ def find(con, token: str):
 def show(con, token: str) -> dict:
     r = find(con, token)
     v = view(dict(con.execute("SELECT * FROM machines WHERE id = ?", (r["machine_id"],)).fetchone()))
+    if r["quote"] and r["ended_at"]:    # a previous renter cannot watch the next renter's work
+        v.update(live={}, running=None)
     return {"token": r["token"], "reason": r["reason"], "note": r["note"], "started_at": r["started_at"], "ends_at": r["ends_at"],
-            "ended": r["ended_at"] is not None,
+            "ended": r["ended_at"] is not None, "ended_at": r["ended_at"],
+            "quote": json.loads(r["quote"]) if r["quote"] else None,
             "machine": {k: v[k] for k in ("name", "chip", "os", "memory_gb", "via", "up", "running", "specs", "live")},
             "jobs": [{**jobs.view(dict(j)), "prompt": j["prompt"], "reply": j["reply"]} for j in con.execute(
                 "SELECT * FROM jobs WHERE rental_id = ? ORDER BY id DESC", (r["id"],))]}
 
 
+@router.post("/rent/quote", dependencies=[Depends(renter)])
+def quote(body: dict):
+    """Read one consistent snapshot without holding a machine or submitting a prompt."""
+    with closing(db.connect()) as con:
+        con.execute("BEGIN")
+        return offer.preview(con, body)
+
+
+@router.post("/rent/start", dependencies=[Depends(renter)])
+def start(body: dict):
+    """A client using quotes must never start an unquoted job, even against an older server."""
+    if "quote" not in body:
+        raise Fail(400, "Get a quote before renting this laptop.", "bad_quote")
+    return rent(body)
+
+
 @router.post("/rent", dependencies=[Depends(renter)])
 def rent(body: dict):
-    """Takes the best free computer for this job and starts the job on it."""
+    """Recheck availability, take the laptop and queue the job in the same write transaction."""
     if body.get("kind") not in KINDS:
         raise Fail(400, "Choose a job: a question for a model, or a training run.", "bad_kind")
     from ..capacity.routes import expire
     with db.transaction() as con:
         expire(con)
         settle(con)
-        m, _, why = best(con, body["kind"])
-        if not m:
-            raise Fail(409, why, "none_free")
-        token, ends = secrets.token_urlsafe(16), iso(now() + timedelta(minutes=settings.RENT_MINUTES))
-        rid = con.execute("INSERT INTO rentals (token, machine_id, kind, reason, started_at, ends_at) VALUES (?, ?, ?, ?, ?, ?)",
-                          (token, m["id"], body["kind"], why, iso(now()), ends)).lastrowid
+        started = now()
+        ends = iso(started + timedelta(minutes=settings.RENT_MINUTES))
+        terms = None
+        if "quote" in body:
+            m, _, why, terms = offer.reserve(con, body, ends_at=ends)
+        else:
+            m, _, why = best(con, body["kind"])
+            if not m:
+                raise Fail(409, why, "none_free")
+        token = secrets.token_urlsafe(16)
+        rid = con.execute("INSERT INTO rentals (token, machine_id, kind, reason, started_at, ends_at, quote)"
+                          " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                          (token, m["id"], body["kind"], why, iso(started), ends, json.dumps(terms) if terms else None)).lastrowid
         take(con, rid, m, ends)
         add_job(con, find(con, token), body)
         return show(con, token)
@@ -182,10 +232,11 @@ def another(token: str, body: dict):
         jobs.sweep(con)
         settle(con)
         r = find(con, token)
-        if r["ended_at"]:
-            raise Fail(409, "This rental has ended. Rent again to run more.", "ended")
-        add_job(con, r, body)
-        return show(con, token)
+        if not r["ended_at"]:
+            add_job(con, r, body)
+            return show(con, token)
+    # Commit any release in settle() before reporting the expired lease.
+    raise Fail(409, "This rental has ended. Rent again to run more.", "ended")
 
 
 @router.post("/rent/{token}/return")

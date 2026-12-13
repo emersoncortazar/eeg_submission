@@ -1,5 +1,5 @@
 // The EEG Demo tab: the laptops in the room as a small data center. Rent one, watch them work, add yours.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { DeskGate, useAtDesk, useStatus } from '../components/Layout'
@@ -34,6 +34,9 @@ function BrowserJoin({ code, setCode, needsCode }: { code: string; setCode: (c: 
 export function Home() {
   const st = useStatus(), atDesk = useAtDesk()
   const [params] = useSearchParams()
+  useEffect(() => {
+    if (window.location.hash === '#add') document.getElementById('add')?.scrollIntoView()
+  }, [])
   const [code, setCode] = useState(params.get('code') ?? '')
   return (
     <div className="tabpage hig">

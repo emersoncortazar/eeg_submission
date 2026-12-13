@@ -70,7 +70,7 @@ export function Join() {
       memory_gb: null,       // a browser only gives a rounded, capped figure, so it is reported as unknown
       has_nvidia: false, models_available: models,
       specs: { graphics: chip, cores: navigator.hardwareConcurrency || null, memory_about_gb: memoryAbout() },
-    })
+    }, token.current ?? undefined)
     token.current = got.agent_token
     joinedAs.current = as
     setJoined({ id: got.machine_id, chip })

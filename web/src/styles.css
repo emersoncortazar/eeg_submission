@@ -186,7 +186,6 @@ tr.best .muted, tr.best .tag { color: inherit; }
 .small { font-size: .78rem; }
 /* Rent a computer */
 .rent .card { margin-bottom: 12px; }
-.rent .tabs { flex-wrap: wrap; }
 .rent textarea { width: 100%; }
 .rent .speed b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .reply { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--wash); border-radius: 8px; padding: 12px; margin: 8px 0; }
@@ -220,7 +219,7 @@ a.button { display: inline-block; text-decoration: none; border-radius: 8px; pad
 .unit[data-many]:not(.off) { color: var(--ink); background: linear-gradient(to top, var(--use) 0 var(--to-use, 0%), var(--held) 0 var(--to-held, 0%), var(--card) 0); }
 .unit:hover, .unit.picked { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }
 .tip { position: fixed; z-index: 20; transform: translate(-50%, calc(-100% - 8px)); background: var(--ink); color: var(--bg); padding: 6px 10px; border-radius: 6px; font-size: .85rem; pointer-events: none; white-space: nowrap; }
-.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 100vw); background: var(--bg); border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgb(0 0 0 / .14); padding: 14px; overflow-y: auto; z-index: 15; display: flex; flex-direction: column; gap: 10px; }
+.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 100%); background: var(--bg); border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgb(0 0 0 / .14); padding: 14px; overflow-y: auto; z-index: 15; display: flex; flex-direction: column; gap: 10px; }
 .drawer .right { align-self: flex-end; }
 .lead-stat .usebar { flex: none; width: 100%; }
 

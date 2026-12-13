@@ -88,12 +88,30 @@ export type SentJob = {
 export type Chip = {
   id: string; name: string; memory_gb: number | null; mem_bandwidth_gbps: number | null; compute_tflops: number | null
   price_per_hour: number | null; source_url: string | null; date_read: string | null
+  added_by_user?: number; price_note?: string | null; price_source_url?: string | null
 }
 /** Read from public pages with String. gpu is a chip id. The price is US dollars for one GPU for one hour. */
 export type PriceRow = { gpu: string; provider: string; price_per_hour: number; source_url: string; read_at: string; note?: string | null }
 export type SpecRow = { gpu: string; field: 'memory_gb' | 'mem_bandwidth_gbps' | 'compute_tflops'; value: number; source_url: string; read_at: string; note?: string | null }
 export type Prices = { prices: PriceRow[]; specs: SpecRow[]; last_read: string | null; refreshing?: boolean; problems?: string[] }
+export type LaptopSpeed = 'any' | 'relaxed' | 'normal' | 'fast'
+export type LaptopRequest =
+  | { kind: 'answer'; model_id: string | null; feel: LaptopSpeed; sample: 'short' | 'long' }
+  | { kind: 'train'; seconds: number }
+export type LaptopTerms = {
+  machine_id: number; price_per_hour: number; minutes: number; revision: string
+  kind: 'answer' | 'train'; seconds: number | null; model_id: string | null; feel: LaptopSpeed
+  sample: 'short' | 'long' | null
+}
+export type LaptopPreview = {
+  best: null | { name: string; chip: string | null; model_id: string | null; tokens_per_s: number | null; quote: LaptopTerms
+    test: 'short' | 'long' | 'single' | null }
+  alternatives: { name: string; model_id: string | null; price_per_hour: number }[]
+  counts: Partial<Record<'busy' | 'loaded' | 'unpriced' | 'slow' | 'untested' | 'available', number>>
+  models: string[]; minutes: number; idle_seconds: number; limits_ms: Record<LaptopSpeed, number | null>
+}
 export type Rental = {
+  quote?: LaptopTerms | null; ended_at?: string | null
   token: string; reason: string; note: string | null; started_at: string; ends_at: string; ended: boolean
   machine: Pick<Machine, 'name' | 'chip' | 'os' | 'memory_gb' | 'via' | 'up' | 'running'> & { specs: NonNullable<Machine['specs']>; live: Live }
   jobs: (MachineJob & { prompt: string | null; reply: string | null })[]
