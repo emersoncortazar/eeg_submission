@@ -13,17 +13,23 @@ def _list(names: list[str]) -> str:
 def cheaper_ruled_out(w, spec, chips: dict, counts: dict) -> str:
     """Looks at each GPU type that costs less an hour than the cheapest one in the plan."""
     price = {k: c["price_per_hour"] for k, c in chips.items()}
-    floor, total = min(price[k] for k in counts), sum(price[k] * n for k, n in counts.items())
+    each = {k: price[k] / c.get("shape", 1) for k, c in chips.items()}
+    floor = min(each[k] for k in counts)
+    total = sum(price[k] * n for k, n in counts.items())
     small, slow, many = [], [], []
     slices = list(make_slices(w))
     for key, c in sorted(chips.items(), key=lambda x: price[x[0]]):
-        if price[key] >= floor:
+        if each[key] >= floor:
             continue
+        width = c.get("shape", 1)
         rates = [max_throughput(c, spec, s, w) for s in slices]
         if all(r > 0 for r in rates):
             need = ceil(fsum(s.requests_per_s / r for s, r in zip(slices, rates)))
             if need * price[key] > total:
-                many.append(f"{need} x {c['name']}")
+                many.append(f"{need * width} x {c['name']}")
+            continue
+        if "tests" in c:
+            # A missing size or a failed group limit need not mean a single GPU is too slow.
             continue
         one_user = total_memory_gb(spec["params_billion"] * 1e9, w.bits, 1, w.context_tokens, spec["layers"], spec["kv_heads"], spec["head_dim"])
         (slow if fits(c["memory_gb"], one_user) else small).append(c["name"])

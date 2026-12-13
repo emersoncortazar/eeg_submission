@@ -34,12 +34,14 @@ Keep this current. Judges will ask. Every value on the live site is one of four 
 | setting | Buffer for failures | 0 on joined machines. `BUFFER_PERCENT` + `BUFFER_EXTRA` on spreadsheet machines, 0 by default. Meta's RAS keeps about 2%; the number is Lightning's to set. |
 | calculated | Fragmented GPUs | Free GPUs on a machine modulo `USUAL_SHAPE` (8, a setting we chose), or the machine's size if smaller. |
 | setting | Partner and seller pools | Off by default. A share is a business choice for Lightning; nothing is assumed. |
-| calculated | Lightning estimates | The solver uses published specs and single-GPU rates. No stock check, deal or job. |
-| calculated | GPU serving capacity | We estimate continuous batching. Each request waits for its own prompt. Of the batches that fit in memory and meet both time limits, we take the best rate allowed by both token compute and memory reads. This is an estimate from specs and assumed efficiencies, without a hardware benchmark. |
+| published | GPU load tests | [NVIDIA NIM 1.8.0](https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html) for Llama 3.1 8B and 3.3 70B. Match GPU model, memory per GPU, group size and precision. The catalog interprets 8 bits as FP8 and 16 as BF16 for these tests. An 80 GB A100 test cannot stand in for a 40 GB A100. |
+| calculated | Lightning estimates | For each request size and group, use a test with at least as many input and output tokens. Minimize extra tokens, breaking ties by shorter input. We allow at most one context window of extra tokens to avoid charging a short request like a long one. A larger test is a proxy, so the quote labels it calculated. |
+| calculated | Group capacity | Reserve a full requested context for each concurrent request when checking group memory. Of the rows that fit and meet both latency targets, use the highest output tokens/s divided by the tested output length. Traffic already accounts for spare capacity. Buy groups in whole numbers and bill every GPU at its list rate. No stock check or booking. |
+| calculated | Missing tests | Where no suitable size or hardware test exists, the single-GPU model uses continuous batching, memory bandwidth and compute limits. Failed timing and memory checks rule a tested setup out. They do not trigger a formula override. |
 
 ## What is not built
 
-- Measured serving speeds for the data center GPUs. The estimates use the assumptions `EFF_MEM` and `EFF_COMPUTE` and omit queueing delays.
+- Live benchmarks on Lightning hardware. The specification fallback uses assumed efficiencies and omits queueing delays.
 - Reading pasted requests on the partner Match page with a live language model. `POST /match` checks extracted fields and the five-question form uses the same matcher. Tests supply sample extractions directly.
 - Price to win.
 

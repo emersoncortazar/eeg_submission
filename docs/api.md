@@ -80,8 +80,8 @@ Invalid or incomplete extractions and text alone return HTTP 400 with `code: "ne
             "ms_per_token": 100, "first_token_s": 2, "budget_per_month": null,
             "start": "<time>", "periods": 6 },
   "traffic": { "people": 20, "seconds_between_requests": 100, "spare_percent": 15, "requests_per_hour": 720 },
-  "assumptions": [ "Each active user sends one request every 30 seconds.",
-                   "Added 30% headroom for the busiest time." ],
+  "assumptions": [ "Each active user sends one request every 100 seconds.",
+                   "GPUs are sized at 85% of capacity." ],
   "questions": [],
   "memory": { "model_gb": 19.2, "users_gb": 10.5, "total_gb": 29.7, "tag": "calculated" },
   "options": [
@@ -103,6 +103,13 @@ Invalid or incomplete extractions and text alone return HTTP 400 with `code: "ne
 ```
 
 Both fleets return `traffic` on success. `requests_per_hour` is the traffic itself: `people × 3600 / seconds_between_requests`. `seconds_between_requests` is 100: a median 93 seconds between a reply and the person's next message plus a median 7 for the reply, both measured in the ShareChat study. `spare_percent` is 15: GPUs are sized to run at 85% of what they can carry (`CAPACITY_USED`), so the sizing uses `requests_per_hour / 0.85`. Nothing is added to the traffic.
+
+For `fleet="lightning_list"`, each option includes `evidence` with `kind`, `note` and, when a test contributed, `source_url`.
+The kind is `published` only when every assigned request size used an exact test. With a larger test size,
+an estimate from specifications, or both, it is `calculated`. The `working` lines list the selected test sizes,
+precision, concurrency, timings and group rates. A GPU entry's `count` is the number of physical GPUs billed.
+Its `shape` is the number needed together for one copy. Different shapes can have the same `chip_id`.
+Prices sum the physical counts. Stock stays unknown and no reservation is made.
 
 The numbers above show the shape of a response only. They are not data and must not be copied into the product. Real values come from the code, the machines and the published tables.
 

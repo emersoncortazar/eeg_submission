@@ -10,7 +10,7 @@ from decimal import Decimal
 from .. import db
 from ..capacity.routes import allocation_left
 from .availability import available_counts
-from .optimizer import optimize
+from .optimizer import solve
 
 
 def _simplest(work, model, chips, available):
@@ -20,15 +20,15 @@ def _simplest(work, model, chips, available):
         key = chip["id"]
         if available[key] < 1:
             continue
-        plan = optimize(work, model, [chip], available)
+        plan = solve(work, model, [chip], available)
         if plan:
-            cost = plan[key] * Decimal(str(chip["price_per_hour"]))
+            cost = plan.counts[key] * Decimal(str(chip["price_per_hour"]))
             singles.append((cost, key, plan))
     # Break price ties by chip id for a consistent choice.
     return min(singles)[2] if singles else None
 
 
-def build_options(work, model, chips, available, *, allowance=None):
+def build_options(work, model, chips, available, *, allowance=None, include_sources=False):
     """Keep each feasible role and its counts for the explanation and price steps.
 
     available comes from T12. A zero means none of that type can be offered now.
@@ -37,15 +37,18 @@ def build_options(work, model, chips, available, *, allowance=None):
     eligible = [c for c in chips if c["id"] in available]
     options = []
 
-    def add(label, counts, free=True):
-        if counts:
-            options.append({"label": label, "counts": counts, "available": free})
+    def add(label, plan, free=True):
+        if plan:
+            option = {"label": label, "counts": plan.counts, "available": free}
+            if include_sources:
+                option["sources"] = plan.sources
+            options.append(option)
 
-    best = optimize(work, model, eligible, available)
+    best = solve(work, model, eligible, available)
     if best:
         add("Recommended", best)
         # A winner with just one type already wins the single-type comparison.
-        single = best if len(best) == 1 else _simplest(work, model, eligible, available)
+        single = best if len(best.counts) == 1 else _simplest(work, model, eligible, available)
         add("Simplest", single)
 
         # Halve both time limits on a copy. Keep the customer's original request.
@@ -54,14 +57,14 @@ def build_options(work, model, chips, available, *, allowance=None):
             first_token_s=work.first_token_s / 2,
             ms_per_token=work.ms_per_token / 2,
         )
-        add("Faster", optimize(faster, model, eligible, available))
+        add("Faster", solve(faster, model, eligible, available))
 
     # Relax only physical stock. The partner's remaining allowance still applies.
     if allowance is not None and any(
         allowance.get(c["id"], 0) > available[c["id"]] for c in eligible
     ):
-        ideal = optimize(work, model, eligible, allowance)
-        if ideal and any(n > available[k] for k, n in ideal.items()):
+        ideal = solve(work, model, eligible, allowance)
+        if ideal and any(n > available[k] for k, n in ideal.counts.items()):
             add("Best fit, not free", ideal, free=False)
 
     return options

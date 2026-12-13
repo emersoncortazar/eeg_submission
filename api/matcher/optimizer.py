@@ -1,13 +1,24 @@
 from collections import Counter
 from math import ceil, isfinite
+from typing import NamedTuple
 
 import pulp as lp
 
-from .throughput import max_throughput
-from .traffic import make_slices
+from .throughput import capacity_for
+from .traffic import TrafficSlice, make_slices
+
+
+class Plan(NamedTuple):
+    counts: dict[str, int]
+    sources: dict[str, list[tuple[TrafficSlice, dict | None]]]
 
 
 def optimize(work, model, chips, available):
+    plan = solve(work, model, chips, available)
+    return plan.counts if plan else None
+
+
+def solve(work, model, chips, available):
     """Choose the lowest hourly cost that covers every slice."""
 
     buckets = Counter(make_slices(work))
@@ -16,6 +27,7 @@ def optimize(work, model, chips, available):
 
     assigned = {bucket: [] for bucket in buckets}
     allocations = {}
+    choices = {}
     costs = []
 
     for j, chip in enumerate(chips):
@@ -34,11 +46,11 @@ def optimize(work, model, chips, available):
         )
 
         costs.append(price * count)
-        parts = []
+        parts, assigned_here = [], []
 
         for i, (bucket, quantity) in enumerate(buckets.items()):
 
-            rate = max_throughput(chip, model, bucket, work)
+            rate, source = capacity_for(chip, model, bucket, work)
 
             if rate <= 0:
                 continue
@@ -48,6 +60,8 @@ def optimize(work, model, chips, available):
             )
 
             assigned[bucket].append(take)
+            choices[key, bucket] = take, source
+            assigned_here.append(take)
 
             parts.append(
                 take * (bucket.requests_per_s / rate)
@@ -56,6 +70,8 @@ def optimize(work, model, chips, available):
         load = lp.lpSum(parts)
 
         plan += load <= count
+        # A tiny service time can fall below the solver tolerance. Any work still needs a unit.
+        plan += lp.lpSum(assigned_here) <= sum(buckets.values()) * count
 
         allocations[key] = (count, load)
 
@@ -98,4 +114,11 @@ def optimize(work, model, chips, available):
         if needed:
             result[key] = needed
 
-    return result
+    # Explain only the request sizes the optimizer actually assigned to a setup.
+    used = {key: [] for key in result}
+    for (key, bucket), (take, source) in choices.items():
+        if take.value() > 0.5:
+            if key not in used:
+                raise RuntimeError("The solver assigned work without a GPU.")
+            used[key].append((bucket, source))
+    return Plan(result, used)
