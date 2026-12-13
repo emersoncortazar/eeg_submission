@@ -140,6 +140,27 @@ def set_price(machine_id: int, body: dict):
     return {"ok": True, "price_per_hour": price}
 
 
+@router.delete("/machines/{machine_id}", dependencies=[Depends(desk)])
+def remove_machine(machine_id: int):
+    """Takes a machine that has gone away off the board. Refused while it is connected or a deal still names it."""
+    with db.transaction() as con:
+        m = con.execute("SELECT * FROM machines WHERE id = ?", (machine_id,)).fetchone()
+        if not m:
+            raise Fail(404, "There is no such machine.", "no_machine")
+        if m["agent_token"] and is_up(dict(m)):
+            raise Fail(409, "This machine is still connected. Stop it first, then remove it.", "still_connected")
+        if con.execute("SELECT 1 FROM deals WHERE chip_id = ?", (m["chip_id"],)).fetchone():
+            raise Fail(409, "A deal still names this machine. Remove its deals first.", "has_deals")
+        con.execute("DELETE FROM placements WHERE machine_id = ?", (machine_id,))
+        con.execute("DELETE FROM jobs WHERE machine_id = ?", (machine_id,))
+        if m["chip_id"] == f"m{machine_id}":          # a joined machine is its own type; a spreadsheet machine shares a published one
+            con.execute("DELETE FROM measurements WHERE chip_id = ?", (m["chip_id"],))
+            con.execute("DELETE FROM allocations WHERE chip_id = ?", (m["chip_id"],))
+        con.execute("DELETE FROM machines WHERE id = ?", (machine_id,))
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', 'remove', ?, ?)", (f"machine {machine_id}", iso(now())))
+    return {"ok": True}
+
+
 @router.post("/machines/{machine_id}/train", dependencies=[Depends(desk)])
 def train(machine_id: int, body: dict):
     """Starts the built-in training task on one machine. The server chooses when and for how long, never what runs."""

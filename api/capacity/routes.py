@@ -572,3 +572,48 @@ def deal_action(deal_id: int, action: str):
         con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', ?, ?, ?)", (action, f"deal {deal_id}", iso(now())))
         status = con.execute("SELECT status FROM deals WHERE id = ?", (deal_id,)).fetchone()["status"]
     return {"deal_id": deal_id, "status": status}
+
+
+HOLDING = ("requested", "approved", "signed")
+
+
+def forget_deal(con, deal_id: int) -> None:
+    """Removes a finished deal and everything kept for it."""
+    con.execute("DELETE FROM placements WHERE kind = 'hold' AND ref_id = ?", (deal_id,))
+    con.execute("DELETE FROM holds WHERE deal_id = ?", (deal_id,))
+    con.execute("DELETE FROM jobs WHERE deal_id = ?", (deal_id,))
+    con.execute("DELETE FROM deals WHERE id = ?", (deal_id,))
+
+
+@router.delete("/deals/{deal_id}", dependencies=[Depends(desk)])
+def remove_deal(deal_id: int):
+    """Takes a finished deal off the desk. One that still holds a machine must be declined or released first."""
+    with db.transaction() as con:
+        expire(con)
+        d = con.execute("SELECT status FROM deals WHERE id = ?", (deal_id,)).fetchone()
+        if not d:
+            raise Fail(404, "There is no such deal.", "no_deal")
+        if d["status"] in HOLDING:
+            raise Fail(409, "This deal still holds a machine. Decline or release it first.", "still_open")
+        forget_deal(con, deal_id)
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', 'remove', ?, ?)", (f"deal {deal_id}", iso(now())))
+    return {"ok": True}
+
+
+@router.delete("/partners/{partner_id}", dependencies=[Depends(desk)])
+def remove_partner(partner_id: int):
+    """Removes a partner, its link and its finished deals. Refused while one of its deals still holds a machine."""
+    with db.transaction() as con:
+        expire(con)
+        if not con.execute("SELECT 1 FROM partners WHERE id = ?", (partner_id,)).fetchone():
+            raise Fail(404, "There is no such partner.", "no_partner")
+        mine = con.execute("SELECT id, status FROM deals WHERE partner_id = ?", (partner_id,)).fetchall()
+        if any(d["status"] in HOLDING for d in mine):
+            raise Fail(409, "This partner has a deal that still holds a machine. Decline or release it first.", "still_open")
+        for d in mine:
+            forget_deal(con, d["id"])
+        con.execute("DELETE FROM allocations WHERE partner_id = ?", (partner_id,))
+        con.execute("DELETE FROM profiles WHERE partner_id = ?", (partner_id,))
+        con.execute("DELETE FROM partners WHERE id = ?", (partner_id,))
+        con.execute("INSERT INTO audit (who, action, detail, at) VALUES ('desk', 'remove', ?, ?)", (f"partner {partner_id}", iso(now())))
+    return {"ok": True}

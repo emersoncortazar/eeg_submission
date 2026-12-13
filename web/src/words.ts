@@ -138,7 +138,7 @@ export const W = {
     expired: 'Your desk session expired. Enter the current passcode.',
     rejected: 'The desk passcode was rejected. Check with the team and try again.',
     cannotCheck: 'We couldn’t check the passcode. Check your connection and try again.',
-    extend: 'Extend hold', sign: 'Mark signed', edit: 'Edit', save: 'Save', cancel: 'Cancel', gpusLabel: 'GPUs',
+    extend: 'Extend hold', sign: 'Mark signed', remove: 'Remove', edit: 'Edit', save: 'Save', cancel: 'Cancel', gpusLabel: 'GPUs',
     nothingYet: 'Nothing yet',
     seller: {
       title: 'Register a deal for a seller', open: 'Register a deal for a seller',

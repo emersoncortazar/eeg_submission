@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { DeskAction, Machine } from '../types'
-import { addPartner, allDeals, dealAction, machines, partners, startTraining, stopTraining } from '../api'
+import { addPartner, allDeals, dealAction, machines, partners, removeDeal, removeMachine, removePartner, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
 import { ConflictPair } from '../components/desk/ConflictPair'
 import { EditAllocations } from '../components/desk/EditAllocations'
@@ -143,6 +143,7 @@ export function Desk() {
                 {d.status === 'requested' && <button onClick={() => act(d.id, 'extend')}>{D.extend}</button>}
                 {d.status === 'approved' && <button onClick={() => act(d.id, 'sign')}>{D.sign}</button>}
                 {(d.status === 'approved' || d.status === 'signed') && <button onClick={() => act(d.id, 'release')}>{D.release}</button>}
+                {['declined', 'expired', 'released'].includes(d.status) && <button onClick={() => task(removeDeal(d.id))}>{D.remove}</button>}
               </span></td>
             </tr>
           ))}</tbody>
@@ -185,6 +186,7 @@ export function Desk() {
                   <td><span className="row">
                     <button onClick={() => copy(p.id, p.link)}>{copied === p.id ? D.copied : D.copy}</button>
                     {editing !== p.id && <button onClick={() => setEditing(p.id)}>{D.edit}</button>}
+                    {editing !== p.id && <button onClick={() => task(removePartner(p.id))}>{D.remove}</button>}
                   </span></td>
                 </tr>
               ))}</tbody>
@@ -212,7 +214,8 @@ export function Desk() {
                 again()
               }} /></td>
               <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
-                {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
+                {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}
+                {!m.up && m.via !== 'import' && <> <button onClick={() => task(removeMachine(m.id))}>{D.remove}</button></>}</td>
               <td>{m.measurements ? `${m.measurements} ${D.rates.recorded}` : D.notTested}</td>
               <td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{m.models_available.length ? W.join.viaBrowserModel : W.join.viaBrowser}</span></>}</td>
               <td className="n">{m.memory_gb === null ? (m.specs?.memory_about_gb ? `${W.now.about} ${m.specs.memory_about_gb} GB` : D.unknown) : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>

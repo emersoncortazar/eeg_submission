@@ -172,3 +172,53 @@ def test_desk_registers_a_deal_for_a_partner_within_its_allocation(client):
     assert (row["partner"], row["seller_name"]) == ("A", None)
     used = client.get("/partners", headers=DESK).json()["partners"][0]["allocations"][0]
     assert (used["max_gpus"], used["used"]) == (1, 1)
+
+
+def test_desk_removes_finished_deals_and_partners(client):
+    mid, _ = join(client)
+    chip = f"m{mid}"
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    link = {"X-Partner-Token": p["token"]}
+    deal = {"end_customer": "Acme", "chip": chip, "count": 1, "shape": 1, "periods": 2}
+    first = client.post("/deals", json=deal, headers=link).json()["deal_id"]
+
+    assert client.delete(f"/deals/{first}").status_code == 401                               # desk only
+    assert client.delete(f"/deals/{first}", headers=DESK).json()["code"] == "still_open"     # it holds the machine
+    assert client.delete(f"/partners/{p['id']}", headers=DESK).json()["code"] == "still_open"
+    assert client.post(f"/deals/{first}/decline", headers=DESK).json()["status"] == "declined"
+    assert client.delete(f"/deals/{first}", headers=DESK).json() == {"ok": True}
+    assert client.get("/deals", headers=DESK).json()["deals"] == []
+    assert client.delete(f"/deals/{first}", headers=DESK).json()["code"] == "no_deal"
+
+    second = client.post("/deals", json={**deal, "end_customer": "Other"}, headers=link).json()["deal_id"]
+    client.post(f"/deals/{second}/approve", headers=DESK)
+    client.post(f"/deals/{second}/release", headers=DESK)
+    assert client.delete(f"/partners/{p['id']}", headers=DESK).json() == {"ok": True}        # takes its finished deal with it
+    assert client.get("/partners", headers=DESK).json()["partners"] == []
+    assert client.get("/deals", headers=DESK).json()["deals"] == []
+    assert client.get("/deals", headers=link).json()["code"] == "bad_link"                   # the link no longer works
+    assert client.get("/capacity", headers=DESK).json()["rows"][0]["periods"][0]["free"] == 1
+    assert client.delete(f"/partners/{p['id']}", headers=DESK).json()["code"] == "no_partner"
+
+
+def test_desk_removes_a_machine_that_has_gone(client):
+    mid, _ = join(client)
+    chip = f"m{mid}"
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": chip, "max_gpus": 1}]}, headers=DESK).json()
+    deal = client.post("/deals", json={"end_customer": "Acme", "chip": chip, "count": 1, "shape": 1, "periods": 2},
+                       headers={"X-Partner-Token": p["token"]}).json()["deal_id"]
+    client.post(f"/deals/{deal}/decline", headers=DESK)
+
+    assert client.delete(f"/machines/{mid}").status_code == 401
+    assert client.delete(f"/machines/{mid}", headers=DESK).json()["code"] == "still_connected"
+    con = db.connect()       # no heartbeat for more than 20 seconds
+    con.execute("UPDATE machines SET last_seen = ?", (iso(now() - timedelta(seconds=30)),))
+    con.close()
+    assert client.delete(f"/machines/{mid}", headers=DESK).json()["code"] == "has_deals"
+    assert client.delete(f"/deals/{deal}", headers=DESK).json() == {"ok": True}
+    assert client.delete(f"/machines/{mid}", headers=DESK).json() == {"ok": True}
+    assert client.get("/machines", headers=DESK).json()["machines"] == []
+    assert client.get("/capacity", headers=DESK).json()["rows"] == []
+    assert client.get("/partners", headers=DESK).json()["partners"][0]["allocations"] == []
+    assert client.delete(f"/machines/{mid}", headers=DESK).json()["code"] == "no_machine"
+

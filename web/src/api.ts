@@ -90,7 +90,11 @@ export const tryDeal = (token: string, id: number, prompt: string) =>
   call<{ reply: string; tokens_per_s: unknown }>('POST', `/deals/${id}/try`, null, { token }, { prompt })
 export const dealAction = (id: number, action: DeskAction) =>
   call<{ status: string }>('POST', `/deals/${id}/${action}`, null, { desk: true })
+/** Takes a finished deal off the desk. Refused while the deal still holds a machine. */
+export const removeDeal = (id: number) => call<{ ok: boolean }>('DELETE', `/deals/${id}`, null, { desk: true })
 export const partners = () => call<{ partners: Partner[] }>('GET', '/partners', 'partners', { desk: true })
+/** Removes a partner, its link and its finished deals. */
+export const removePartner = (id: number) => call<{ ok: boolean }>('DELETE', `/partners/${id}`, null, { desk: true })
 export const addPartner = (body: { name: string; kind: string; allocations: { chip: string; max_gpus: number }[] }) =>
   call<{ id: number; link: string }>('POST', '/partners', null, { desk: true }, body)
 export const setAllocations = (id: number, allocations: { chip: string; max_gpus: number }[]) =>
@@ -121,6 +125,8 @@ export async function importSheet(file: File) {
   return data as { loaded: { machines: number; commitments: number; deals: number; partners: number } }
 }
 export const machines = () => call<{ machines: Machine[] }>('GET', '/machines', 'machines', { desk: true })
+/** Takes a machine that has gone away off the board. Refused while it is connected or a deal names it. */
+export const removeMachine = (id: number) => call<{ ok: boolean }>('DELETE', `/machines/${id}`, null, { desk: true })
 export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', null, { desk: true })
 /** Present the current token when a tab finishes its speed test and adds a model. */
 export const joinMachine = (body: Record<string, unknown>, agent?: string) =>
