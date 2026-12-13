@@ -1,4 +1,4 @@
-"""Regression test for the partner demo. Only the laptops are simulated."""
+"""Regression test for the partner demo. Only the machines are simulated."""
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,7 +20,7 @@ def test_match_to_release(client, monkeypatch, model):
         assert r.status_code == 200, (path, r.text)
         return r.json()
 
-    def laptop(name, ms):
+    def machine(name, ms):
         reg = post("/agents/register", {}, name=name, join_code="test-join",
                    memory_gb=16, models_available=[model])
         agent = {"X-Agent-Token": reg["agent_token"]}
@@ -28,8 +28,8 @@ def test_match_to_release(client, monkeypatch, model):
              ms_per_token=ms, input_tokens=1000, first_token_s=0.2)
         return f"m{reg['machine_id']}", agent
 
-    first, agent = laptop("Test laptop A", 30)
-    second, other = laptop("Test laptop B", 15)
+    first, agent = machine("Test machine A", 30)
+    second, other = machine("Test machine B", 15)
 
     def partner(name):
         allocations = [dict(chip=k, max_gpus=1) for k in (first, second)]

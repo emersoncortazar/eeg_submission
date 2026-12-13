@@ -16,7 +16,7 @@ named machines, and a hold with an expiry is written, so two partners can never 
 **The failure buffer follows Meta's.** Meta's region-wide allocator, RAS (Newell et al., SOSP 2021), keeps one shared
 pool of about 2% of a region's servers to replace random failures, plus buffers inside each reservation for correlated
 failures. Vitals keeps a buffer of a set percentage of each machine type plus a fixed extra (`BUFFER_PERCENT`,
-`BUFFER_EXTRA`), and none at all on a team laptop, where holding back the one GPU would leave nothing to sell. The
+`BUFFER_EXTRA`), and none at all on a team machine, where holding back the one GPU would leave nothing to sell. The
 correlated-failure part of RAS is not built.
 
 Sources:
@@ -38,8 +38,8 @@ Vitals counts by shape, machine by machine, and shows the leftovers that no usua
 also holds what a partner registers, so the count is right for the next person, and it shows the desk when two parties
 chase the same customer.
 
-**"Does it work on a real fleet, or only on laptops?"**
+**"Does it work on a real fleet, or only on machines?"**
 The same routes take an operator's spreadsheet of sites, machines, commitments and arrivals (`POST /import`), and live
 updates afterwards (`POST /events`). We timed a 36,000-GPU sheet: loading took 0.06 s, what a partner can offer 0.1 s,
 registering a deal 0.06 s. We have not loaded Lightning's real fleet and do not claim we have. This weekend the machines
-are laptops in the room, and approving a deal runs a real model on one.
+are machines in the room, and approving a deal runs a real model on one.

@@ -88,8 +88,8 @@ def test_fragmented_counts_free_gpus_a_whole_machine_request_cannot_use(client):
     assert (cell["free"], cell["fragmented"]) == (5, 5)
     reg = client.post("/agents/register", json={"name": "Test machine", "join_code": "test-join", "models_available": ["x"]}).json()
     client.post("/agents/heartbeat", json={"status": "idle"}, headers={"X-Agent-Token": reg["agent_token"]})
-    laptop = [r for r in client.get("/capacity", headers=DESK).json()["rows"] if r["chip"] != "H100"][0]
-    assert laptop["periods"][0]["fragmented"] == 0
+    machine = [r for r in client.get("/capacity", headers=DESK).json()["rows"] if r["chip"] != "H100"][0]
+    assert machine["periods"][0]["fragmented"] == 0
 
 
 def test_a_partner_pool_keeps_a_share_for_sellers(client, monkeypatch):

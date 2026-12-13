@@ -44,7 +44,7 @@ def test_two_tabs_on_one_rental_start_only_one_job(client):
     assert sorted(got).count(200) == 1
 
 
-def test_a_laptop_closed_mid_job_with_nowhere_to_go_ends_the_rental_plainly(client):
+def test_a_machine_closed_mid_job_with_nowhere_to_go_ends_the_rental_plainly(client):
     agent = join(client, "Only", "m", 10.0)
     r = client.post("/rent", json={"kind": "answer", "prompt": "q"}).json()
     take(client, agent)

@@ -7,7 +7,7 @@ plan and handoff files are out of date. Then read your person's note in `docs/up
 
 ## What this is
 
-Vitals: a live board of real machines for a hackathon (EEG/HACK, December 11 to 13, 2026). A laptop joins, a partner
+Vitals: a live board of real machines for a hackathon (EEG/HACK, December 11 to 13, 2026). A machine joins, a partner
 registers a deal that holds a machine, the desk approves it, and the job runs on that machine for real.
 Three people own it: Tin (the matcher), Sacha (capacity, deals, the job queue, the desk, hosting), Emerson (the web
 app, the agent, joining, the plan, the submission). Ask your person whose area a change is in before you make it.
@@ -26,9 +26,9 @@ app, the agent, joining, the plan, the submission). Ask your person whose area a
    moment". No formulas outside "Show the math". Every number has a unit and a tag.
 6. **Never commit a secret:** `.env`, a database file, a key, the join code, the desk passcode.
 7. **Never invent a hardware number.** Leave it empty and mark `needs_source`.
-8. **Ask your person before anything that leaves the laptop:** pushing to a shared branch, deploying, changing the
+8. **Ask your person before anything that leaves the machine:** pushing to a shared branch, deploying, changing the
    Netlify site or the server's address, sending anything to Monica.
-9. **Do not rebuild what was cut:** invented data, a simulator, pooling laptops into one GPU, moving a running job
+9. **Do not rebuild what was cut:** invented data, a simulator, pooling machines into one GPU, moving a running job
    between machines, a second chat box, the String, Whop and consumer tracks. Do not remove the recommendation chat.
 10. **Say what you did not verify.** Do not report something as working unless you ran it.
 
@@ -46,7 +46,7 @@ app, the agent, joining, the plan, the submission). Ask your person whose area a
 pip install -r requirements.txt
 python -m uvicorn api.main:app --port 8000          # reads .env from the repo root
 cd web && npm install && npm run dev                # http://localhost:5173
-python tools/agent.py --server http://localhost:8000 --code <JOIN_CODE> --name "My laptop"
+python tools/agent.py --server http://localhost:8000 --code <JOIN_CODE> --name "My machine"
 ```
 
 Things that have already bitten us:

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vitals: add this Mac or Linux laptop to the data center. Run it with:  curl -sL https://vitals-eeg.netlify.app/m | sh
+# Vitals: add this Mac or Linux machine to the data center. Run it with:  curl -sL https://vitals-eeg.netlify.app/m | sh
 # It says what it does and asks for a name before it downloads anything. Everything goes in one folder. No account, no
 # password, nothing that starts by itself. It runs in this window only.
 main() {
@@ -39,15 +39,15 @@ main() {
 
   echo
   echo "Join the Vitals data center"
-  echo "Your laptop will answer questions and run short training tasks that our team and visitors to the site send."
+  echo "Your machine will answer questions and run short training tasks that our team and visitors to the site send."
   echo "It downloads about 550 MB into one folder: $dir"
   echo "We see its chip, memory, speed and how busy it is. We cannot see your files or run anything else."
   echo "It stays awake while this window is open. Close the window to stop."
   echo
-  ask "To agree and join, type a name for this laptop (or close this window):"; name="$answer"
+  ask "To agree and join, type a name for this machine (or close this window):"; name="$answer"
   # Pasting the join line a second time lands here. A command is not a name: ask again.
   while printf "%s" "$name" | grep -qiE "curl |https?://|\||irm |iex"; do
-    ask "That looks like the command, not a name. Type a name, for example Maya's laptop:"; name="$answer"
+    ask "That looks like the command, not a name. Type a name, for example Maya's machine:"; name="$answer"
   done
   [ -n "$name" ] || { echo "No name, so nothing was downloaded."; exit 0; }
 
@@ -82,6 +82,6 @@ main() {
     ask "Join code:"; code="$(printf '%s' "$answer" | tr -d '[:space:]')"
     [ -n "$code" ] || break
   done
-  echo "This laptop has left. To remove everything, delete $dir"
+  echo "This machine has left. To remove everything, delete $dir"
 }
 main

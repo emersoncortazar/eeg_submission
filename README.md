@@ -12,8 +12,8 @@ promised, so a GPU can be sold twice, or a customer is put on the wrong one. Vit
 Built at EEG/HACK, December 11 to 13, 2026, by Tin (matcher), Sacha (capacity, deals, job queue, desk) and Emerson
 (web app, agent, plan).
 
-**Nothing in it is invented.** The database starts empty. This weekend the fleet is our own laptops, each running a small
-agent; at Lightning it would be the real fleet, loaded through the same routes. Every number on screen is measured,
+**Nothing in it is invented.** The database starts empty. This weekend the fleet is eight GPUs of five kinds that we rent by
+the hour, each running a small agent; at Lightning it would be the real fleet, loaded through the same routes. Every number on screen is measured,
 published with a source, calculated by a shown formula, or typed in by a person ([docs/honest.md](docs/honest.md)).
 
 Judges: [docs/judges.md](docs/judges.md) answers the ten questions we expect. Site: https://vitals-eeg.netlify.app
@@ -38,8 +38,7 @@ flowchart LR
     MK[market/<br/>prices and specs]
   end
   subgraph Machines
-    L1[Laptop with agent<br/>tools/agent.py + Ollama]
-    L2[Laptop in a browser tab<br/>WebLLM]
+    L1[GPU server with agent<br/>tools/agent.py + Ollama]
   end
   SRC[(Azure price feed<br/>Wikipedia via String)]
 
@@ -48,7 +47,6 @@ flowchart LR
   B --> CA
   CA -- approve --> JQ
   L1 -- register, heartbeat, take jobs --> JQ
-  L2 -- register, heartbeat, take jobs --> JQ
   MK --> SRC
 ```
 
@@ -56,7 +54,7 @@ A deal's life: the partner describes the workload, the matcher offers machines t
 is **held** for a few minutes), the desk **approves**, the server queues a `serve` job, the machine loads the model,
 "Try it" gets a real answer, and **release** unloads it. Machines only ever dial out to the server, and they only accept
 five job kinds (`serve`, `try`, `stop`, `train`, `answer`). A job can never carry code or a command, which is what makes
-it safe for strangers' laptops to join.
+it safe to let machines we do not control join.
 
 ## Run it
 
@@ -76,11 +74,11 @@ Open http://localhost:8000 (the server also serves the built web app; try `/heal
 ## Add a machine
 
 ```
-python tools/agent.py --server http://localhost:8000 --code <JOIN_CODE> --name "My laptop"
+python tools/agent.py --server http://localhost:8000 --code <JOIN_CODE> --name "My machine"
 ```
 
 It finds the machine's chip and memory, registers, tests its own speed on the models it has, and sends a heartbeat
-every 5 seconds. Or open `/join` on the site and add the laptop from a browser tab, with nothing installed.
+every 5 seconds.
 
 ## Settings
 
@@ -104,7 +102,7 @@ address), `STRING_API_KEY` (GPU specs; without it the free daily allowance runs 
 | `api/agents/` | Sacha and Emerson: machines joining, the job queue, dispatch, renting a computer |
 | `api/market/` | GPU prices (Azure) and specs (Wikipedia through String), each with its source |
 | `web/` | Emerson: the screens; every label is in `web/src/words.ts` |
-| `tools/agent.py` | the agent a laptop runs |
+| `tools/agent.py` | the agent a machine runs |
 | `docs/api.md` | the contract between the web app and the server |
 | `docs/honest.md` | where every number comes from, and what is not built |
 | `docs/CATCH_UP.md` | how the project changed during the weekend; read it first if you're joining |

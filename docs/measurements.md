@@ -14,7 +14,7 @@ server with its date. This file records the conditions, so a number can be trace
 
 ## December 12, 2026, about 11:02am New York time
 
-- **Machine:** Emerson's laptop. Snapdragon X 10-core X1P64100, 16.8 GB memory, Windows 11.
+- **Machine:** Emerson's machine. Snapdragon X 10-core X1P64100, 16.8 GB memory, Windows 11.
 - **Software:** Ollama 0.40.22. Model `llama3.2:1b` (1.2 billion parameters, 8-bit, 1.32 GB download).
 - **Run from a local development server, so these rows are not in the live database.** They will be measured again when the agent joins the deployed server.
 
@@ -25,7 +25,7 @@ server with its date. This file records the conditions, so a number can be trace
 
 ## December 12, 2026, about 1:20pm New York time: a model served from a browser tab
 
-- **Machine:** the same laptop (Snapdragon X, Adreno X1-85 graphics), joined from a browser tab in the Claude desktop app's built-in browser (Chromium).
+- **Machine:** the same machine (Snapdragon X, Adreno X1-85 graphics), joined from a browser tab in the Claude desktop app's built-in browser (Chromium).
 - **Software:** WebLLM 0.2.89 on WebGPU. Model Qwen2.5 0.5B Instruct, 4-bit. Nothing installed.
 - **Same test as above:** a warm-up, then three requests at each of two sizes; the median of each.
 - These rows are in the live database, under the machine "Emerson's browser tab".

@@ -1,6 +1,6 @@
-# Putting your laptop on the board
+# Putting your machine on the board
 
-## The short line (runs on the laptop, outside the browser)
+## The short line (runs on the machine, outside the browser)
 
 Windows, in PowerShell: `irm https://vitals-eeg.netlify.app/w | iex`
 Mac or Linux, in Terminal: `curl -sL https://vitals-eeg.netlify.app/m | sh`
@@ -9,16 +9,16 @@ It says what it does and asks for a name; typing one is the agreement. It then d
 Qwen2.5 0.5B (4-bit), about 550 MB, into one folder, checks each against its published fingerprint, and joins. No account, no Ollama,
 no administrator. It runs in that window only; closing the window, or Ctrl-C, leaves. It asks for a join code only if the server needs one.
 The scripts are `tools/join.ps1` and `tools/join.sh`. The site build puts them at `/w` and `/m` with the server's address filled in.
-Run from an empty folder on one Windows laptop: joined in under a minute and answered correctly. Not yet run on a real Mac.
+Run from an empty folder on one Windows machine: joined in under a minute and answered correctly. Not yet run on a real Mac.
 
 ## The quick way: a few seconds, nothing installed
 
-Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose laptop it is and press Join.
+Open the join link, or scan its QR code. Both are on the Desk under Machines. Type whose machine it is and press Join.
 
-The laptop is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can run the small training task the desk sends, in its tab. It cannot serve a model**, and it is never offered to a partner. 
+The machine is on the board straight away, with the graphics chip its browser reports. It stays while the tab is open and in front, and leaves within 20 seconds of closing it. **From a browser it can run the small training task the desk sends, in its tab. It cannot serve a model**, and it is never offered to a partner. 
 **One more click makes it a machine that runs real jobs, still with nothing installed.** On the join page, press
-"Let this laptop run real jobs". The browser downloads a small model (about 400 MB, once) into its own storage,
-tests the laptop's speed on its graphics chip, and tells the server it can serve. It can then be offered to a
+"Let this machine run real jobs". The browser downloads a small model (about 400 MB, once) into its own storage,
+tests the machine's speed on its graphics chip, and tells the server it can serve. It can then be offered to a
 partner, load for a deal and answer "Try it", all inside the tab. It needs a browser that can use the graphics
 chip this way (WebGPU): Chrome and Edge do. The tab must stay open and in front.
 
@@ -31,13 +31,13 @@ With Ollama and the model already installed (steps 1 below), it is one line. It 
 macOS and Linux:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python3 - --server <the server's address> --code <the join code> --name "Tin's laptop"
+curl -fsSL https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python3 - --server <the server's address> --code <the join code> --name "Tin's machine"
 ```
 
 Windows, in PowerShell:
 
 ```
-irm https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python - --server <the server's address> --code <the join code> --name "Tin's laptop"
+irm https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffold/first-hour/tools/agent.py | python - --server <the server's address> --code <the join code> --name "Tin's machine"
 ```
 
 The join page and the Desk show this line with the address and code already filled in. The steps below are the same thing, one at a time.
@@ -46,7 +46,7 @@ About ten minutes, most of it one download. You need Python 3.9 or later. Nothin
 
 ## 1. Install Ollama and one model
 
-Ollama is the software that serves a small model on your laptop.
+Ollama is the software that serves a small model on your machine.
 
 | System | How |
 |---|---|
@@ -73,7 +73,7 @@ curl -O https://raw.githubusercontent.com/emersoncortazar/eeg_submission/scaffol
 Emerson will send the server's address and the join code in the team chat. Use your own name for the machine.
 
 ```
-python3 agent.py --server <the server's address> --code <the join code> --name "Tin's laptop"
+python3 agent.py --server <the server's address> --code <the join code> --name "Tin's machine"
 ```
 
 You can be on any network, including a phone hotspot. The agent only needs to reach the internet.
@@ -92,11 +92,11 @@ llama3.2:1b, long: <a number> tokens a second.
 Speed test done. 2 results sent.
 ```
 
-Your laptop is now on the Board and under Desk, Machines. Leave the window open.
+Your machine is now on the Board and under Desk, Machines. Leave the window open.
 
 ## Keeping it on the board
 
-- **Do not let the laptop sleep.** No heartbeat for 20 seconds and it is off the board. Plug it in and turn off sleep for the day. Closing the lid on purpose is part of the demo.
+- **Do not let the machine sleep.** No heartbeat for 20 seconds and it is off the board. Plug it in and turn off sleep for the day. Closing the lid on purpose is part of the demo.
 - **Ctrl-C** takes it off cleanly and unloads the model.
 - Running the command again with the same name brings the same machine back. It keeps its speed tests and its deals.
 
@@ -110,11 +110,11 @@ Your laptop is now on the Board and under Desk, Machines. Leave the window open.
 | The chip or memory says `unknown` | That is fine. It reports only what it can find and never guesses. Tell Emerson which system you are on. |
 | The speed test seems stuck | The first load of a model can take a minute. The heartbeat carries on meanwhile. |
 
-## What the agent can and cannot do on your laptop
+## What the agent can and cannot do on your machine
 
-- It only calls out to the server. It opens no ports, and the server cannot connect to your laptop.
+- It only calls out to the server. It opens no ports, and the server cannot connect to your machine.
 - It serves only models from a short list written inside the file. A job naming anything else is refused.
 - It never runs a command, a script or a download that the server sends. The only things a job can do are load, question and unload one of those models.
 - It reads your chip name, memory size and operating system, and nothing else.
 
-More models, if your laptop has room (optional): `llama3.2:3b`, `qwen2.5:1.5b`, `gemma2:2b`. The agent tests whichever of its listed models you have downloaded.
+More models, if your machine has room (optional): `llama3.2:3b`, `qwen2.5:1.5b`, `gemma2:2b`. The agent tests whichever of its listed models you have downloaded.

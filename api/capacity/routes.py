@@ -50,7 +50,7 @@ def placed(con, machine_id: int, start: str, end: str) -> list[dict]:
 
 
 def buffer_for(m: dict) -> int:
-    """GPUs kept back for failures. None on a team laptop: holding back its one GPU would leave nothing to sell."""
+    """GPUs kept back for failures. None on a team machine: holding back its one GPU would leave nothing to sell."""
     if m["agent_token"] or not settings.BUFFER_PERCENT:
         return 0 if m["agent_token"] else settings.BUFFER_EXTRA
     return min(m["gpus"], math.ceil(m["gpus"] * settings.BUFFER_PERCENT / 100) + settings.BUFFER_EXTRA)
@@ -75,7 +75,7 @@ def free(con, m: dict, start: str, end: str) -> int:
 def no_chip(con) -> Fail:
     """A refusal that says what to connect when the machine type is unknown."""
     if not con.execute("SELECT 1 FROM machines LIMIT 1").fetchone():
-        return Fail(404, "No machines are connected yet. Add a laptop from the Machines tab or load a spreadsheet.",
+        return Fail(404, "No machines are connected yet. Add a machine from the Machines tab or load a spreadsheet.",
                     "no_chip")
     return Fail(404, "That machine is not known here. Pick one from the list.", "no_chip")
 
@@ -145,7 +145,7 @@ def fit(con, ms: list[dict], count: int, shape: int, start: str, end: str) -> li
 
 def fragmented(m: dict, free_gpus: int) -> int:
     """C31: free GPUs on a machine that a usual request (USUAL_SHAPE together, or the whole machine if smaller)
-    cannot use. A one-GPU laptop is never fragmented."""
+    cannot use. A one-GPU machine is never fragmented."""
     return free_gpus % max(1, min(settings.USUAL_SHAPE, m["gpus"]))
 
 

@@ -16,7 +16,7 @@ We went back to the research in the handoff and to NVIDIA's published load tests
   fix the number; do those first.
 
 The formula flaw described below is real and is in the handoff itself (section 6.5), so it was built as written.
-Task 6 in the plan is that repair. Everything else below still stands: rejoin your laptop, do not deploy, open a
+Task 6 in the plan is that repair. Everything else below still stands: rejoin your machine, do not deploy, open a
 pull request, and the same test command.
 
 **For your AI agent, in place of the block at the bottom of the older note:**
@@ -55,17 +55,17 @@ estimate from the same published specs is 5 to 7. Task 2 is the one that matters
 - The form at the top of the Lightning tab is now a chat (`web/src/components/Recommend.tsx`, `web/src/ask.ts`). It
   fills the same four fields and calls `POST /match` exactly as before. `POST /read` (`api/matcher/reader.py`) has
   Claude fill the fields from a typed message. Neither changes your math.
-- **The server is on Render now:** https://vitals-api-o9uq.onrender.com. Emerson's laptop no longer runs it.
+- **The server is on Render now:** https://vitals-api-o9uq.onrender.com. Emerson's machine no longer runs it.
   **Do not deploy it and do not ask anyone to: a deploy wipes the database.** Emerson deploys by hand.
 - One line was added to `api/matcher/lightning.py`: a GPU with `"sold_in": 8` in `data/chips.json` is priced in the
   table but left out of sizing. That is the B200, $9.86 an hour for each GPU, listed only in machines of 8.
 - Azure is gone from the screen. The price table shows Lightning's prices only.
 
-### Task 1. Put your laptop on the new server (5 minutes)
+### Task 1. Put your machine on the new server (5 minutes)
 
-Open https://vitals-eeg.netlify.app, copy the one line under "Add your laptop", and run it. There is no join code
+Open https://vitals-eeg.netlify.app, copy the one line under "Add your machine", and run it. There is no join code
 and no passcode now. Your old agent points at an address that no longer serves the site; stop it first.
-Done when your laptop shows on the EEG Demo tab.
+Done when your machine shows on the EEG Demo tab.
 
 ### Task 2. Fix why each GPU is sized so low (the main task)
 
@@ -110,7 +110,7 @@ labelled assumptions and that is honest. Do not add a new efficiency number with
 - A new test pins the 70B case, and one checks that doubling the people roughly doubles the GPUs.
 - `docs/honest.md` says in one row how a GPU's capacity is estimated and that it is not measured.
 - All tests pass with: `OPEN_VIEW= OPEN_RENT= STRING_API_KEY="" LLM_API_KEY="" python -m pytest api/tests`
-  (without the blanks, a laptop's own `.env` makes a few tests fail).
+  (without the blanks, a machine's own `.env` makes a few tests fail).
 
 ### Task 3. Send the traffic assumption with the answer (20 minutes)
 
@@ -195,14 +195,14 @@ the model loads, "Try it" answers. What is missing is the step that produces opt
 
 - **Suggested split, to agree with Sacha:** Sacha takes `fleet: "ours"` (it is mostly capacity and measurements, which are his),
   you take `fleet: "lightning_list"` (published chips, list prices, the optimizer). Say in the team chat if you would rather keep both.
-- **Two measured machines exist now** (Emerson's and Sacha's laptops, `llama3.2:1b`), so matching on our machines can be tested for real.
+- **Two measured machines exist now** (Emerson's and Sacha's machines, `llama3.2:1b`), so matching on our machines can be tested for real.
 - **Please return the model in each option** for our machines, so the screen can send `model_id` with the deal.
-- **A browser tab can now serve a model** (`qwen2.5:0.5b`, 4-bit, WebLLM). On the join page press "Let this laptop run real jobs" (about 400 MB, once). No install. So your MacBook can do real jobs without Ollama.
-- **Your laptop is on the board from a browser only.** For it to run jobs: install Ollama, `ollama pull llama3.2:1b`, then the
+- **A browser tab can now serve a model** (`qwen2.5:0.5b`, 4-bit, WebLLM). On the join page press "Let this machine run real jobs" (about 400 MB, once). No install. So your MacBook can do real jobs without Ollama.
+- **Your machine is on the board from a browser only.** For it to run jobs: install Ollama, `ollama pull llama3.2:1b`, then the
   one line on the join page. Steps in `docs/machines.md`.
 - **Still yours:** `data/models.json`, the agent's model list (T45), and the source links in `data/chips.json`.
 
-## December 12: put your laptop on the board
+## December 12: put your machine on the board
 
 Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.
 

@@ -1,4 +1,4 @@
-# One way to host the server so every laptop can reach it (plan section 4.4, option 1).
+# One way to host the server so every machine can reach it (plan section 4.4, option 1).
 # Running since December 12 at https://vitals-api-o9uq.onrender.com (docs/hosting.md).
 # The database file is wiped on each deploy: machines come back on their next heartbeat,
 # but partners and deals are lost. Do not redeploy during the demo or the recording.

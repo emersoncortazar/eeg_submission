@@ -60,7 +60,7 @@ def live_match(body, who):
             continue
         if mid not in jobs.models_of(m) or dispatch.unfit(m, mid):
             continue
-        share = 1 if m["has_nvidia"] else settings.LAPTOP_USABLE_MEMORY
+        share = 1 if m["has_nvidia"] else settings.MACHINE_USABLE_MEMORY
         room = dispatch.free_gb(m)
         if m["memory_gb"] is not None and not fits(m["memory_gb"] * share, total):
             continue
@@ -118,6 +118,6 @@ def live_match(body, who):
     return dict(form=asdict(w) | {"bits": bits}, memory=memory, options=options, by_habit=None, questions=[],
                 assumptions=[f"Using the team's {bits}-bit setting for this model.",
                              "Prompt time is estimated from the latest speed test."],
-                working=[f"Assumed usable share of shared memory is {settings.LAPTOP_USABLE_MEMORY:.0%}.",
+                working=[f"Assumed usable share of shared memory is {settings.MACHINE_USABLE_MEMORY:.0%}.",
                          f"Assume one request every {settings.SECONDS_BETWEEN_REQUESTS} seconds per user.",
                          f"Machines sized to run at {settings.CAPACITY_USED:.0%} of what they can carry."])

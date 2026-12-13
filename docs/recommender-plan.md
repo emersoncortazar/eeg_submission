@@ -31,7 +31,7 @@ The handoff (section 15) named the right papers. The build used one of them.
 | Mélange: split traffic by request size, pick the cheapest mix of GPU types | Section 6.7, the optimizer | **Yes.** This part is sound. |
 | GenZ: speed from published specs, 2% to 6% error against real hardware | Task T22, "if it installs in 45 minutes" | No. A simpler formula was written instead. |
 | LLM-Pilot: IBM's published load tests, usable as real measurements | "Source of possible published measurements" | No. |
-| Correcting calculated speeds from measured ones | Section 6.8, task T23 | Only for our own laptops. |
+| Correcting calculated speeds from measured ones | Section 6.8, task T23 | Only for our own machines. |
 | BurstGPT: how much busier the busiest time is | Task T37 | No. A flat 30% is used. |
 | A model too big for one GPU split across 2, 4 or 8 | Section 6.4, "shape" | No. A 70B model is refused at 16-bit. |
 | Training and fine-tuning as kinds of work | Section 6.12, task T34 | No. |
@@ -84,7 +84,7 @@ This is what NVIDIA's sizing guide, Azure's capacity calculator, Mélange and LL
 | NVIDIA's published NIM load tests: full sweeps from 1 to 250 requests at once, five request sizes | Llama 3.1 8B on 1 H100, 1 H200, 1 L40S. Llama 3.3 70B on 2 H100, 2 H200, 4 H100, 8 A100 | published, with the link |
 | TensorRT-LLM and MLPerf results | Upper limits for H100, H200, B200 | published, "an upper limit" |
 | Our formula, corrected against the rows above | Everything else: T4, L4, A100 alone, Mistral, Qwen | calculated, "not measured on this GPU" |
-| Our own laptops' self-tests | Our machines | measured |
+| Our own machines' self-tests | Our machines | measured |
 
 The corrected formula is the GenZ form the handoff asked for: one step takes the longer of the memory time and the
 calculating time, with an efficiency of about 0.55 on one H100 (GenZ measured 0.55; the NIM rows give 0.52 and 0.56,

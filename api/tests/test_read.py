@@ -33,7 +33,7 @@ def test_returns_only_what_the_form_can_hold(client, monkeypatch):
     assert r.status_code == 200
     assert r.json() == {"fields": {"kind": "chat", "users": 200}, "say": "Fine."}
     assert seen["asking"] == "kind" and seen["need"] == {"feel": "fast"}
-    assert "qwen2.5:0.5b" not in seen["models"] and "llama-3.3-70b" in seen["models"]     # laptop models are not offered
+    assert "qwen2.5:0.5b" not in seen["models"] and "llama-3.3-70b" in seen["models"]     # machine models are not offered
     assert client.get("/status").json()["reads_with_model"] is True
 
 

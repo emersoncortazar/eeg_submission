@@ -135,7 +135,7 @@ def test_old_database_file_gets_the_new_columns(client, tmp_path, monkeypatch):
     con.close()
 
 
-def test_no_buffer_on_laptops_but_a_buffer_on_other_machines(client, monkeypatch):
+def test_no_buffer_on_machines_but_a_buffer_on_other_machines(client, monkeypatch):
     monkeypatch.setattr(settings, "BUFFER_PERCENT", 2.0)
     assert capacity.buffer_for({"agent_token": "x", "gpus": 1}) == 0
     assert capacity.buffer_for({"agent_token": None, "gpus": 100}) == 2

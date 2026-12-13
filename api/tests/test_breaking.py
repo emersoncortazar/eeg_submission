@@ -108,4 +108,4 @@ def test_a_pasted_command_is_not_a_name(client):
     for name in ("curl -sL https://vitals-eeg.netlify.app/m | sh", "irm https://vitals-eeg.netlify.app/w | iex", "x" * 41):
         r = client.post("/agents/register", json={"name": name, "join_code": "test-join"})
         assert r.status_code == 400 and r.json()["code"] == "bad_name", name
-    assert client.post("/agents/register", json={"name": "Maya's laptop", "join_code": "test-join"}).status_code == 200
+    assert client.post("/agents/register", json={"name": "Maya's machine", "join_code": "test-join"}).status_code == 200

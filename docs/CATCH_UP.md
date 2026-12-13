@@ -6,10 +6,10 @@ and the code in the repo win.
 
 ## The product in one paragraph
 
-Vitals is a live board of real machines. A laptop joins in a few seconds. A partner says what their customer needs,
+Vitals is a live board of real machines. A machine joins in a few seconds. A partner says what their customer needs,
 is shown the right machine for it from what is free and theirs to sell, and registers a deal, which holds the machine.
 The desk approves it, and the job then runs on that machine for real. The plan shows what will be free ahead.
-This weekend the machines are laptops in the room. At Lightning they would be Lightning's fleet, loaded through the
+This weekend the machines are machines in the room. At Lightning they would be Lightning's fleet, loaded through the
 same routes. Monica's two asks are unchanged: share what is available across sellers and partners, and match a
 customer to the GPU they need.
 
@@ -18,12 +18,12 @@ customer to the GPU they need.
 | When | What changed | Why |
 |---|---|---|
 | Friday night, plan v1 | A generated 36,000-GPU fleet, invented partners and deals, a "sample data" banner, a simulator | The first idea of a demo |
-| Saturday morning, handoff v2 | **Nothing invented.** The database starts empty. The fleet is our own laptops, each running an agent. Approving a deal runs a real job. Periods are ten minutes and holds are five, so a whole deal can be watched. The String track was dropped. | A fake thing working on a fake thing impresses nobody |
-| Saturday late morning | The server got a **public address** and a **join code** | The venue Wi-Fi blocks laptops from talking to each other, and real fleets do not connect that way anyway: each machine dials out to one fixed address |
-| Saturday midday | **Join from a browser** in a few seconds, by link or QR code. A public home page at vitals-eeg.netlify.app. | So anyone at the hackathon can add a laptop without installing anything |
+| Saturday morning, handoff v2 | **Nothing invented.** The database starts empty. The fleet is our own machines, each running an agent. Approving a deal runs a real job. Periods are ten minutes and holds are five, so a whole deal can be watched. The String track was dropped. | A fake thing working on a fake thing impresses nobody |
+| Saturday late morning | The server got a **public address** and a **join code** | The venue Wi-Fi blocks machines from talking to each other, and real fleets do not connect that way anyway: each machine dials out to one fixed address |
+| Saturday midday | **Join from a browser** in a few seconds, by link or QR code. A public home page at vitals-eeg.netlify.app. | So anyone at the hackathon can add a machine without installing anything |
 | Saturday midday | Sacha's **job queue** was merged: approve loads a model, "Try it" answers, release unloads | The demo's "real jobs" step |
 | Saturday early afternoon | A **training task** that any machine can run, started and stopped from the Desk | To show machines going busy and free |
-| Saturday early afternoon | **One click runs a real model inside the browser tab**, with nothing installed | So a laptop does real work without anyone typing a command |
+| Saturday early afternoon | **One click runs a real model inside the browser tab**, with nothing installed | So a machine does real work without anyone typing a command |
 | Saturday afternoon | **Send a job to the data center.** A dispatcher chooses the machine, queues when all are busy, and retries elsewhere when a machine cannot run it. Sacha's second and third pull requests were merged (agent restart, "did not fit", desk additions, spreadsheet import). | We could say which machine was right for a job but could not actually send it one |
 
 ## What is true now that was not in the plan
@@ -52,11 +52,11 @@ Check your assumptions against this list.
    a build, and a build with them switched on fails.
 10. **Speeds are not all comparable.** Agent machines measure `llama3.2:1b` at 8-bit in Ollama. Browser machines
     measure `qwen2.5:0.5b` at 4-bit in WebLLM. Training steps a second are plain Python on an agent and JavaScript
-    in a browser, about sixty times apart on the same laptop. Compare like with like. `docs/honest.md` has the detail.
+    in a browser, about sixty times apart on the same machine. Compare like with like. `docs/honest.md` has the detail.
 
 ## What works today
 
-- Joining: by browser link or QR in seconds, or with one line for the full agent. Three team laptops have joined.
+- Joining: by browser link or QR in seconds, or with one line for the full agent. Three team machines have joined.
 - Speed tests: each serving machine measures itself and reports it.
 - Partners and deals: add a partner, register a deal with a hold, approve, decline, release, conflicts, expiry.
 - Real jobs: approving a deal that names a model loads it; "Try it" returns a real answer; release unloads it.
@@ -73,7 +73,7 @@ Check your assumptions against this list.
 | The match form sending the model with the deal | Emerson, after the matcher | Approve-to-run from the screen |
 | "Try it" button on My deals | Emerson | The route works; the screen has no button |
 | Reading pasted text with a language model | Team picks a provider, then Emerson | The paste box says to use the five questions |
-| A hosted server | Sacha | The server is on Emerson's laptop behind a tunnel. If it sleeps, everything stops. |
+| A hosted server | Sacha | The server is on Emerson's machine behind a tunnel. If it sleeps, everything stops. |
 | Deploy on push | Emerson | The Netlify site is deployed by hand |
 
 ## Where to look
@@ -83,7 +83,7 @@ Check your assumptions against this list.
 | Your next tasks | The shared checklist (link in the team chat) and your note in `docs/updates/` |
 | Every request and each difference from the plan | `docs/api.md`, the list at the top |
 | Addresses, what runs where, how to redeploy | `docs/STATUS.md`, `docs/hosting.md` |
-| How to add a laptop | `docs/machines.md` |
+| How to add a machine | `docs/machines.md` |
 | Where every number comes from, and what is not built | `docs/honest.md` |
 | Measurements so far | `docs/measurements.md` |
 | The demo | `docs/demo.md`, `docs/demo-script.md` |

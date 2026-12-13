@@ -1,7 +1,7 @@
 // A first working desk so the path of a deal can be tried end to end. Sacha owns this screen (C19, C20).
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import type { DeskAction, Machine } from '../types'
 import { addPartner, allDeals, dealAction, machines, partners, removeDeal, removeMachine, removePartner, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
@@ -43,7 +43,6 @@ function LaptopSetup({ rows }: { rows: Machine[] }) {
         <div><span className="muted">{R.tests}</span>
           <strong>{error ? R.testError : !data ? R.checking : data.models.join(', ') || R.noTest}</strong>
         </div>
-        <Link to={noTests ? '/rent?task=train' : '/rent'} className="right">{noTests ? R.tryTraining : R.tryQuote}</Link>
       </div>
       {noTests && <div className="setup-help">
         {setup.testing && <p>{R.working}</p>}

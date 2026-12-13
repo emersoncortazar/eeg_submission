@@ -1,4 +1,4 @@
-"""Only a free, priced laptop that fits the task can win the quote."""
+"""Only a free, priced machine that fits the task can win the quote."""
 from contextlib import closing
 from datetime import timedelta
 
@@ -66,7 +66,7 @@ def test_latest_local_single_request_by_size_not_published_speed(client):
 
 
 def test_load_memory_and_upcoming_commitments_are_checked_at_start(client):
-    agent = join(client, "Laptop", MODEL, 20)
+    agent = join(client, "Machine", MODEL, 20)
     price(client, 1, 0.2)
     terms = preview(client)["best"]["quote"]
     for live in ({"processor_pct": 100}, {"memory_pct": 99}):
@@ -105,10 +105,10 @@ def test_switch_requires_consent_same_model_and_no_price_increase(client):
 
 
 def test_reusing_a_name_does_not_revalidate_an_old_offer(client):
-    join(client, "Laptop", MODEL, 25)
+    join(client, "Machine", MODEL, 25)
     price(client, 1, 0.20)
     terms = preview(client)["best"]["quote"]
-    replacement = join(client, "Laptop", MODEL, 25)
+    replacement = join(client, "Machine", MODEL, 25)
     assert start(client, terms, True).status_code == 409 and take(client, replacement) is None
 
 
@@ -128,7 +128,7 @@ def test_simple_training_needs_no_text_model(client):
     {"kind": "answer", "sample": "unknown"}, {"kind": "train", "seconds": True},
     {"kind": "train", "seconds": 61}, {"kind": "train", "seconds": 5, "model_id": OTHER},
 ])
-def test_invalid_task_is_rejected_before_looking_for_a_laptop(client, need):
+def test_invalid_task_is_rejected_before_looking_for_a_machine(client, need):
     assert client.post("/rent/quote", headers=DESK, json=need).status_code == 400
 
 

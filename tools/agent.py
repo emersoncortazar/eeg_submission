@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Vitals agent. Run it on a machine to add that machine to the fleet.
 
-    python tools/agent.py --server http://localhost:8000 --name "Tin's laptop" --code <join code>
+    python tools/agent.py --server http://localhost:8000 --name "Tin's machine" --code <join code>
 
 What it does:
   1. Finds this machine's chip and memory and registers with the server.
@@ -40,7 +40,7 @@ import urllib.request
 # The only models this agent is willing to serve. A starting list for the team to confirm (task T45).
 MODELS = ["llama3.2:1b", "llama3.2:3b", "qwen2.5:0.5b", "qwen2.5:1.5b", "gemma2:2b", "phi3:mini"]
 BEAT_SECONDS = 5
-USABLE_SHARE = 0.70      # assumption: share of a laptop's memory a model can use (no separate GPU memory)
+USABLE_SHARE = 0.70      # assumption: share of a machine's memory a model can use (no separate GPU memory)
 RUNS = 3                 # each speed is the median of this many requests
 TRY_MAX_CHARS = 500      # "Try it" is one line, not a conversation
 TRY_MAX_TOKENS = 200
@@ -321,14 +321,14 @@ class Ollama:
 
 
 class Llama:
-    """llama.cpp's own small server, for a laptop that joined with the pasted line. It serves one model file, on this
+    """llama.cpp's own small server, for a machine that joined with the pasted line. It serves one model file, on this
     machine only, and answers in the same shape as Ollama above so the rest of the agent does not need to know which it is."""
     NAME = "llama.cpp"
 
     def __init__(self, program, model_file, model, port=11435):
         self.program, self.file, self.model, self.port = program, model_file, model, port
         self.address, self.log, self.process = f"http://127.0.0.1:{port}", model_file + ".log", None
-        self.key = secrets.token_urlsafe(24)     # without it, any web page open on this laptop could use the model
+        self.key = secrets.token_urlsafe(24)     # without it, any web page open on this machine could use the model
         self.where = None                        # "gpu" or "processor", once one of them has answered correctly
 
     def downloaded(self):
@@ -358,7 +358,7 @@ class Llama:
             except (OSError, ValueError, KeyError):
                 pass
             self.close()
-        raise OSError("the model did not answer correctly on this laptop; see " + self.log)
+        raise OSError("the model did not answer correctly on this machine; see " + self.log)
 
     def start(self, where):
         with open(self.log, "wb") as log:
@@ -702,7 +702,7 @@ class Agent:
 def main():
     ap = argparse.ArgumentParser(description="Add this machine to the Vitals fleet.")
     ap.add_argument("--server", required=True, help="the server's address, for example http://localhost:8000")
-    ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's laptop\"")
+    ap.add_argument("--name", required=True, help="what to call this machine, for example \"Tin's machine\"")
     ap.add_argument("--code", default="", help="the join code the team gave you")
     ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
     ap.add_argument("--llama", nargs=3, metavar=("PROGRAM", "FILE", "MODEL"),

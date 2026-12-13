@@ -1,18 +1,18 @@
 # For Emerson
 
-## Laptop comparisons in the demo
+## Machine comparisons in the demo
 
-EEG Demo stays focused on the board and joining. Open `/rent?task=train` with two or more idle, priced laptops. Change the duration and check the estimates.
+EEG Demo stays focused on the board and joining. Open `/rent?task=train` with two or more idle, priced machines. Change the duration and check the estimates.
 The first row is the recommendation. The other rates are comparisons only. If the suggested machine
-becomes busy before booking, review the new offer. Question uses a laptop with a current model test.
+becomes busy before booking, review the new offer. Question uses a machine with a current model test.
 If no text task fits and training is available, the preview button switches tasks without starting a rental.
 
-This change only needs the web build. Leave Render running so it keeps the laptop rates and tests.
+This change only needs the web build. Leave Render running so it keeps the machine rates and tests.
 
 ## December 12. Desk access and rejoining
 
 The web build includes the updated agent. A Netlify rebuild is enough for these changes.
-Once a laptop is idle and free of holds, its owner can stop the previous agent and use the join instructions
+Once a machine is idle and free of holds, its owner can stop the previous agent and use the join instructions
 with the same name. Wait for “Speed test done.” A fresh registration now schedules another test when idle.
 The open Desk allows public edits. If the team wants restricted editing, coordinate the server configuration
 separately because redeploying Render resets the demo data.
@@ -52,7 +52,7 @@ Tin's Match update uses null for unknown Lightning stock. Please review the card
 - **`api/main.py`:** two more exception handlers, so a request the server cannot read and an unknown address answer `{ error, code }` like everything else. Screens that read `detail` would now read `error`.
 - **`serve.sh` / `serve.ps1`** at the repo root run everything from one address. Your `start.sh` is unchanged.
 - A double click on Register returns the same deal with `duplicate: true`. Pressing a desk button twice is harmless.
-- **Live site not checked from here:** this machine's network cannot reach vitals-eeg.netlify.app. I checked the web app's code and built bundle instead. Nothing invented showed up as data. Two small things you may want to look at: the join placeholder "For example: Maya's laptop" is an invented name, and `DOWNLOAD_MB = 400` is a rough size (it says "about").
+- **Live site not checked from here:** this machine's network cannot reach vitals-eeg.netlify.app. I checked the web app's code and built bundle instead. Nothing invented showed up as data. Two small things you may want to look at: the join placeholder "For example: Maya's machine" is an invented name, and `DOWNLOAD_MB = 400` is a rough size (it says "about").
 
 ## December 12, later afternoon: update feed for E52, timer, pools (PR from `sacha/events`)
 
@@ -87,7 +87,7 @@ Nothing of yours was replaced. Your routes, shapes and tests stay; the additions
 - Every job is handed out once. A machine silent for 20 seconds fails its open jobs ("machine went offline").
 
 **Things on your side that this needs:**
-- **The match form should send `model_id` on `POST /deals`** (for a laptop, one of the machine's `models_available`). Without it a deal is approved with no job, as before. `DealRequest` in `web/src/types.ts` has the optional field now.
+- **The match form should send `model_id` on `POST /deals`** (for a machine, one of the machine's `models_available`). Without it a deal is approved with no job, as before. `DealRequest` in `web/src/types.ts` has the optional field now.
 - **"Server error when the agent registers":** a likely cause is a `vitals.db` made before `has_nvidia`, `models_available`, `agent_status` and `tokens_per_s` were added to `machines`. `CREATE TABLE IF NOT EXISTS` does not add columns to an existing table, so the insert fails. `db.init()` now adds missing columns on startup and keeps the rows. Not checked against your actual file: restart the server on this branch and try again, or look at the traceback in the server window.
 - **Desk:** a Release button on approved and signed deals, and the model's state under each deal's status. Small edits to `Desk.tsx`, `api.ts`, `types.ts`, `words.ts`.
 
@@ -112,7 +112,7 @@ so here is what changed, display only:
   are gone, and Sign out sits at the right of the header. The changes are in `Layout.tsx` and `styles.css`.
 - Later still (Sacha): the header now has two views, **Client view** (EEG Demo, Lightning AI viewer) and **Sales desk view**
   (Desk, GPUs = /board, Send a job, Plan). Which one is lit comes from the page you are on; /about keeps the last one.
-  "Add a laptop or a GPU" (the paste line, now "Mac or Linux" for rented GPU servers, the browser join and "What it can
+  "Add a machine or a GPU" (the paste line, now "Mac or Linux" for rented GPU servers, the browser join and "What it can
   see and do") moved from the EEG Demo page into a footer on every page, opened by /#add. The Board's machine cards show
   the whole name on two lines, so 15 machines called "Rented GPU 1..15" can be told apart.
 - Sacha, still later on December 13: the **EEG Demo tab is gone**. The client view is now a single tab, **Get GPUs** (`/`, and

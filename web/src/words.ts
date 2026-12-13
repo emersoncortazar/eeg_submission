@@ -231,8 +231,8 @@ export const W = {
     ],
   },
   lightning: {
-    title: 'Find and reserve GPUs', tab: 'Get GPUs',
-    lead: 'Tell us what you want to run. We recommend a GPU setup from Lightning AI’s price list and show what it costs. The GPUs below are live: reserve one and run on it now.',
+    title: 'Find the right GPUs', tab: 'Get GPUs',
+    lead: 'Tell us what you want to run. We recommend a GPU setup from Lightning AI’s price list and show what it costs. The GPUs below are live.',
     reserve: 'Reserve a GPU now', reserveWhat: 'Reserving holds a free GPU at its hourly rate while you use it. This demo takes no payment.',
     reserveLocked: 'Reserving needs the team passcode during the demo.',
     connecting: 'Waiting for the GPU estimator to connect. This page retries automatically.', unavailable: 'GPU estimates are unavailable right now. You can still check the price list below.',

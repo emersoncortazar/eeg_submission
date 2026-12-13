@@ -1,4 +1,4 @@
-# Vitals: add this Windows laptop to the data center. Run it with:  irm https://vitals-eeg.netlify.app/w | iex
+# Vitals: add this Windows machine to the data center. Run it with:  irm https://vitals-eeg.netlify.app/w | iex
 # It says what it does and asks for a name before it downloads anything. Everything goes in one folder. No account, no
 # administrator, nothing that starts by itself. It runs in this window only.
 & {
@@ -40,15 +40,15 @@
   try {
     Write-Host ''
     Write-Host 'Join the Vitals data center' -ForegroundColor Cyan
-    Write-Host 'Your laptop will answer questions and run short training tasks that our team and visitors to the site send.'
+    Write-Host 'Your machine will answer questions and run short training tasks that our team and visitors to the site send.'
     Write-Host "It downloads about 550 MB into one folder: $dir"
     Write-Host 'We see its chip, memory, speed and how busy it is. We cannot see your files or run anything else.'
     Write-Host 'It stays awake while this window is open. Close the window to stop.'
     Write-Host ''
-    $name = "$(Read-Host 'To agree and join, type a name for this laptop (or close this window)')".Trim() -replace '"', ''
+    $name = "$(Read-Host 'To agree and join, type a name for this machine (or close this window)')".Trim() -replace '"', ''
     # Pasting the join line a second time lands here. A command is not a name: ask again.
     while ($name -match 'curl |https?://|\||irm |iex') {
-      $name = "$(Read-Host "That looks like the command, not a name. Type a name, for example Maya's laptop")".Trim() -replace '"', ''
+      $name = "$(Read-Host "That looks like the command, not a name. Type a name, for example Maya's machine")".Trim() -replace '"', ''
     }
     if (-not $name) { Write-Host 'No name, so nothing was downloaded.'; return }
 
@@ -77,6 +77,6 @@
       if (-not $code) { break }
     }
     if ($awake) { [void]$awake::SetThreadExecutionState([uint32]2147483648) }
-    Write-Host "This laptop has left. To remove everything, delete $dir"
+    Write-Host "This machine has left. To remove everything, delete $dir"
   } catch { Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Yellow }
 }

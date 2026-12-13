@@ -1,6 +1,6 @@
 """T13. Compare plans for priced GPU inventory before formatting the cards.
 
-These are internal candidates. Live laptop placement uses the dispatcher.
+These are internal candidates. Live machine placement uses the dispatcher.
 A count here is a quote, never a reservation.
 """
 from contextlib import closing

@@ -31,7 +31,7 @@ export function Layout() {
   // The two views and the add-a-machine footer show everywhere but a partner's link and joining.
   const showTeam = !partnerSide && pathname !== '/join'
   // Two views, so it is clear who sees what: what a client sees, and the sales desk's own screens.
-  const clientPaths = ['/', '/lightning', '/prices', '/rent']   // one client tab; /lightning shows the same page
+  const clientPaths = ['/', '/lightning', '/prices']   // one client tab; /lightning shows the same page
   const deskPaths = ['/desk', '/jobs', '/plan', '/board']
   const view: 'client' | 'sales' = deskPaths.includes(pathname) ? 'sales'
     : clientPaths.includes(pathname) ? 'client' : lastView.read() === 'sales' ? 'sales' : 'client'

@@ -125,7 +125,7 @@ def test_a_spreadsheet_machine_is_never_sent_a_job(client):
     send(client, book(Inventory=[["Test site", "H100", 1, 8]]))
     j = client.post("/jobs", json={"kind": "train", "seconds": 10}, headers=DESK).json()["job_ids"][0]
     assert jobs(client)[j]["machine"] is None          # waits: the only machine has no agent
-    agent = join(client, "Laptop")
+    agent = join(client, "Machine")
     client.post("/agents/heartbeat", json={"status": "idle"}, headers=agent)
     assert take(client, agent)["kind"] == "train"
 

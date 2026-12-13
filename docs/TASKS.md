@@ -6,7 +6,7 @@ read that once, then work from this file.
 
 ## Where we are
 
-- The site is live at https://vitals-eeg.netlify.app and the server is on Render. Nothing depends on a laptop.
+- The site is live at https://vitals-eeg.netlify.app and the server is on Render. Nothing depends on a machine.
 - The recommendation is a chat. Claude fills four fields; the server works out the GPUs and the price.
 - **The estimate is still wrong.** Tin's fix this evening took Llama 3.3 70B for 200 people from 22 H200 to 5.
   NVIDIA's published test says 2. The remaining gap is that we still calculate from spec sheets where a
@@ -20,7 +20,7 @@ read that once, then work from this file.
 1. **A number a GPU seller would believe.** The big answers rest on published measurements, and the card says which.
 2. **A recommendation, not only a count.** It says how the traffic was worked out, whether to buy on demand or
    reserve, and what it could not size.
-3. **A demo that cannot fall over.** Hosted, rehearsed, three laptops joined, a recorded video as the fallback.
+3. **A demo that cannot fall over.** Hosted, rehearsed, three machines joined, a recorded video as the fallback.
 
 ## How the work is split
 
@@ -89,7 +89,7 @@ If a field is not built yet, leave it out. The screen shows what it gets.
 | ID | Task | Done when | Size | Needs | Status |
 |---|---|---|---|---|---|
 | **S1** | **Do first.** `data/benchmarks.json` from NVIDIA's NIM tables, version 1.8.0: every row for Llama 3.1 8B (1 H100, 1 H200, 1 L40S) and Llama 3.3 70B (2 H100, 2 H200, 4 H100, 8 A100), all request sizes, 8-bit and 16-bit. Page: https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/performance.html | A test loads the file; every row has a link and a date; spot check: 70B, 2 H200, 1,000/1,000, 100 at once is 332.18 ms, 30.22 ms, 3,273.32 | 60 min | nothing | to do |
-| S2 | Put your laptop on the new server: one line from the site. No code needed | It shows on the EEG Demo tab and answers a rented question | 5 min | nothing | to do |
+| S2 | Put your machine on the new server: one line from the site. No code needed | It shows on the EEG Demo tab and answers a rented question | 5 min | nothing | to do |
 | **S3** | **The main one.** In `api/matcher/throughput.py`, when a benchmark row matches the model, GPU and precision, a GPU setup's capacity is the most requests a second whose first-token and per-token times are within the customer's limits. Pick the nearest request size at or above the customer's. Tin's formula stays for when nothing matches | Llama 3.3 70B, 8-bit, 200 at once, Normal still gives 2 to 4 H200 (it gives 2 since E2 and E3), and now says it rests on the published test. Llama 3.1 8B, 20 people gives one GPU | 90 min | S1 | to do |
 | **S4** | Send `evidence` on every option, and `range` when the answer is not from a measurement (shapes above) | In `docs/api.md` section 8.1, with a test | 30 min | S3 | to do |
 | **S5** | A model with no benchmark: scale the nearest measured model by size, `(measured size / this size) ^ 0.9`, and give the range from 0.86 to 0.96. Memory is still checked by the formula. The rule and its limits are in `docs/recommender-plan.md` | Mistral 7B, Qwen 14B, Qwen 32B and Qwen 72B answers have `evidence.kind: "scaled"` and a `range` | 60 min | S3 | to do |
@@ -111,16 +111,16 @@ If a field is not built yet, leave it out. The screen shows what it gets.
 | **E3** | Room to spare: run at 85% of capacity (Vidur) in place of adding 30% to the traffic | One setting; one line in "Show the math"; `traffic.spare_percent` is true | 30 min | nothing | done: 85% |
 | **E4** | The answer card shows, without opening anything: "Sized for about N requests an hour", what the speed rests on with its link, and the range when there is one | Visible on the live site for a published answer and a scaled one | 45 min | shapes above | done; shows "calculated" until S4 sends `evidence` |
 | **E5** | "Team sign-in" no longer signs anyone in. Rename it, and check every screen behind it still makes sense with no passcode | No screen mentions a passcode or a code | 30 min | nothing | to do |
-| **E6** | Deploys. After each batch of merges: Render "Deploy latest commit", wait, open the site, send one chat message, check the price table and the laptops came back | A short checklist at the top of `docs/hosting.md`, followed each time | 15 min each | merges | ongoing |
+| **E6** | Deploys. After each batch of merges: Render "Deploy latest commit", wait, open the site, send one chat message, check the price table and the machines came back | A short checklist at the top of `docs/hosting.md`, followed each time | 15 min each | merges | ongoing |
 | E7 | People in a day as well as people at the same moment. Requests a second at the busy hour = daily users x requests each / working seconds x 1.7 (the busy-hour factor for chat in Azure's 2024 trace, https://arxiv.org/abs/2408.00741). The chat asks whichever the person knows | Both ways in give the same GPUs for the same traffic; `traffic.from` says which | 75 min | E2 | to do |
 | E8 | How long it runs. New `api/matcher/terms.py` and `data/terms.json` (each line with a link: Lightning's "up to 80% off" for interruptible; reserving pays above about 55% to 75% busy on a one-year term). From hours a day and months: under about 55% busy say on demand, above 75% say reserve, restartable batch work says interruptible. No reserved price unless Monica gives one. The chat asks; the card says which and why | `terms` on the answer; shown on the live site | 90 min | nothing | to do |
 | E9 | The chat's first question becomes the kind of work: serving, a batch job, fine-tuning, something else. For a kind we cannot size, it says so and lists what the seller should ask the customer | No dead end; nothing invented | 45 min | nothing | to do |
 | E10 | The chat notes the customer's other cloud and where the GPUs must be, and prints them on the card as "to confirm with Lightning". No math on them | The two notes appear on the card | 30 min | nothing | to do |
 | E11 | Keep the free Render server awake: a GitHub Action every 10 minutes that opens `/health` | The server answers in under 2 seconds after 30 idle minutes | 20 min | nothing | to do |
-| **E12** | The demo script for what exists now: the chat, the evidence line, a job on a real laptop, the hosted server. Three minutes | `docs/demo-script.md` rewritten; read aloud once against the live site | 45 min | E4 | to do |
-| **E13** | Rehearse on the hosted setup with the laptops joined. Then freeze: no merges after it | One clean run, timed | 30 min | S2, S3 | to do |
+| **E12** | The demo script for what exists now: the chat, the evidence line, a job on a real machine, the hosted server. Three minutes | `docs/demo-script.md` rewritten; read aloud once against the live site | 45 min | E4 | to do |
+| **E13** | Rehearse on the hosted setup with the machines joined. Then freeze: no merges after it | One clean run, timed | 30 min | S2, S3 | to do |
 | **E14** | Record the video and submit | Submitted | 60 min | E13 | to do |
-| E15 | Keep `docs/STATUS.md`, `docs/honest.md`, `docs/CATCH_UP.md` and `README.md` true. They still describe the form, the passcode and the laptop server in places | A teammate's agent reading them would not undo today's work | 30 min | nothing | to do |
+| E15 | Keep `docs/STATUS.md`, `docs/honest.md`, `docs/CATCH_UP.md` and `README.md` true. They still describe the form, the passcode and the machine server in places | A teammate's agent reading them would not undo today's work | 30 min | nothing | to do |
 | E16 | Review Sacha's design pull request (#27) once S11 is done | Merged or sent back with reasons | 20 min | S11 | to do |
 
 ---

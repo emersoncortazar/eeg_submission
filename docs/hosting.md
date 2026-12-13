@@ -6,10 +6,10 @@ Written December 12, 2026. Update it when any of this changes.
 |---|---|---|
 | Web app | Netlify, project `vitals-eeg`, https://vitals-eeg.netlify.app | Reconnected to GitHub on December 13 (Sacha): a push to `scaffold/first-hour` should build it. The Netlify build needs `VITE_API_URL=https://vitals-api-o9uq.onrender.com` in its environment variables. |
 | Language-model function | Netlify, with the web app | Deployed, but it answers "not set up" until a provider and key are chosen. |
-| Server | Render, service `vitals-api`, https://vitals-api-o9uq.onrender.com | Since the evening of December 12. Free plan: it sleeps after about 15 minutes with no requests, and the next request then waits up to a minute. A connected laptop's heartbeat keeps it awake. |
-| Database | One file on the Render server | Not committed. **Wiped on every deploy**, so partners, deals and prices start empty; laptops come back by themselves. Press "Check prices now" after a deploy. |
+| Server | Render, service `vitals-api`, https://vitals-api-o9uq.onrender.com | Since the evening of December 12. Free plan: it sleeps after about 15 minutes with no requests, and the next request then waits up to a minute. A connected machine's heartbeat keeps it awake. |
+| Database | One file on the Render server | Not committed. **Wiped on every deploy**, so partners, deals and prices start empty; machines come back by themselves. Press "Check prices now" after a deploy. |
 
-Emerson's laptop no longer runs the server. The old tunnel address is retired; a laptop still pointed at it must join again from the site.
+Emerson's machine no longer runs the server. The old tunnel address is retired; a machine still pointed at it must join again from the site.
 
 ## Access
 

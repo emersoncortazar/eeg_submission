@@ -8,7 +8,7 @@ def test_match_form(client):
                 input_tokens=1000, output_tokens=250, context_tokens=4000,
                 ms_per_token=100, first_token_s=2, start=iso(now()), periods=2)
     body = dict(fleet="ours", form=form, start=form["start"], periods=2)
-    reg = client.post("/agents/register", json=dict(name="Test laptop", join_code="test-join",
+    reg = client.post("/agents/register", json=dict(name="Test machine", join_code="test-join",
                       memory_gb=16, models_available=[model])).json()
     chip = f"m{reg['machine_id']}"
     agent = {"X-Agent-Token": reg["agent_token"]}

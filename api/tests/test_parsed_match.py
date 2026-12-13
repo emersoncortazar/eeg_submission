@@ -81,7 +81,7 @@ def test_text_needs_extraction_and_private_fleet_checks_auth_first(client):
 
 def test_parsed_live_match_obeys_measurements_precision_and_allocation(client):
     model = "llama3.2:1b"
-    reg = client.post("/agents/register", json=dict(name="Test laptop", join_code="test-join",
+    reg = client.post("/agents/register", json=dict(name="Test machine", join_code="test-join",
                       memory_gb=16, models_available=[model])).json()
     chip = f"m{reg['machine_id']}"
     partner = client.post("/partners", headers=DESK, json={

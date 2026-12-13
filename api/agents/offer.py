@@ -1,8 +1,8 @@
 """Read-only quotes and the matching check made again under the rental write lock.
 
-The scarce resource here is one joined laptop for the session. Rank only by its
+The scarce resource here is one joined machine for the session. Rank only by its
 operator's rate after checking the job. Never scale a cloud GPU benchmark into a
-laptop measurement or compare training steps between Python and a browser.
+machine measurement or compare training steps between Python and a browser.
 """
 import hashlib
 import hmac
@@ -31,7 +31,7 @@ def _request(body):
         sample = None
     else:
         if model is not None and (not isinstance(model, str) or not model.strip() or len(model) > 200):
-            raise Fail(400, "Choose a model on a connected laptop.", "bad_model")
+            raise Fail(400, "Choose a model on a connected machine.", "bad_model")
         if not isinstance(feel, str) or feel not in dispatch.TARGET_MS:
             raise Fail(400, "Choose a speed for the answer.", "bad_feel")
         if sample not in ("short", "long"):
@@ -148,8 +148,8 @@ def preview(con, body):
 def reserve(con, body, *, ends_at):
     """Never accept an offered price as authoritative. No changes to the rental yet."""
     q = body.get("quote")
-    bad = Fail(400, "Request a new laptop quote first.", "bad_quote")
-    changed = Fail(409, "That laptop or rate changed. Review the new recommendation before renting.", "quote_changed")
+    bad = Fail(400, "Request a new machine quote first.", "bad_quote")
+    changed = Fail(409, "That machine or rate changed. Review the new recommendation before renting.", "quote_changed")
     if not isinstance(q, dict) or type(q.get("machine_id")) is not int or not isinstance(q.get("revision"), str):
         raise bad
     request = _request(q)
@@ -171,7 +171,7 @@ def reserve(con, body, *, ends_at):
             continue
         if m["operator_price_per_hour"] > q["price_per_hour"]:
             break
-        reason = ("We switched before starting to another eligible laptop at the same or a lower rate."
-                  if switched else "This laptop met your requirements at the rate you approved or less.")
+        reason = ("We switched before starting to another eligible machine at the same or a lower rate."
+                  if switched else "This machine met your requirements at the rate you approved or less.")
         return m, row["model_id"], reason, row["quote"]
     raise changed

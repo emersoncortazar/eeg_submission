@@ -12,7 +12,7 @@ if _env.exists():
 
 FILL_LIMIT = 0.90            # a chip counts as full at 90% of its memory
 SERVING_OVERHEAD = 1.2       # extra memory the serving software needs
-LAPTOP_USABLE_MEMORY = 0.70  # assumption: share of a laptop's memory a model can use
+MACHINE_USABLE_MEMORY = 0.70  # assumption: share of a machine's memory a model can use
 # How often one person in a conversation sends a request: the gap before their next message plus the reply itself.
 # Both are medians measured on ChatGPT conversations in the ShareChat study (https://arxiv.org/abs/2512.17843, section 4.3):
 # 93.4 seconds between a reply and the next message, 6.9 seconds for a reply.

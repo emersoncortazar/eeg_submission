@@ -29,7 +29,7 @@ def ready() -> bool:
 
 
 def choices() -> list[dict]:
-    """The models a data center GPU is sized for. The two smallest run on our laptops."""
+    """The models a data center GPU is sized for. The two smallest run on our machines."""
     from .live import MODELS
     return sorted((m for m in MODELS.values() if m["params_billion"] >= 2), key=lambda m: m["params_billion"])
 

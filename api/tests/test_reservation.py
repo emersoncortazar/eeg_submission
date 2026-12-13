@@ -1,4 +1,4 @@
-"""Price, laptop and prompt boundaries once a renter accepts a quote."""
+"""Price, machine and prompt boundaries once a renter accepts a quote."""
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -18,7 +18,7 @@ JOB = {"kind": "answer", "prompt": "private prompt"}
 TRAIN = {"kind": "train", "seconds": 5}
 
 
-def laptop(client, name="Laptop", rate=0.30):
+def a_machine(client, name="Machine", rate=0.30):
     agent = join(client, name, MODEL, 25)
     with closing(db.connect()) as con:
         mid = con.execute("SELECT id FROM machines WHERE reported_name = ?", (name,)).fetchone()["id"]
@@ -39,8 +39,8 @@ def book(client, job=JOB):
     return reply.json()
 
 
-def test_preview_takes_no_laptop_and_start_never_falls_back_to_unquoted(client, monkeypatch):
-    agent = laptop(client)
+def test_preview_takes_no_machine_and_start_never_falls_back_to_unquoted(client, monkeypatch):
+    agent = a_machine(client)
     monkeypatch.setattr(settings, "OPEN_RENT", False)
     assert client.post("/rent/quote", json=ASK).status_code == 401
     terms = quote(client)
@@ -61,7 +61,7 @@ def test_preview_takes_no_laptop_and_start_never_falls_back_to_unquoted(client, 
 
 
 def test_two_buyers_contending_for_one_lease_only_enqueue_one_job(client):
-    laptop(client)
+    a_machine(client)
     body = {**JOB, "quote": quote(client)}
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: client.post("/rent/start", headers=DESK, json=body), range(2)))
@@ -72,7 +72,7 @@ def test_two_buyers_contending_for_one_lease_only_enqueue_one_job(client):
 
 
 def test_quoted_session_pins_rate_and_model_including_follow_ups(client):
-    agent = laptop(client)
+    agent = a_machine(client)
     other = "qwen2.5:0.5b"
     with closing(db.connect()) as con:
         con.execute("UPDATE machines SET models_available = ?", ('["llama3.2:1b","qwen2.5:0.5b"]',))
@@ -94,9 +94,9 @@ def test_quoted_session_pins_rate_and_model_including_follow_ups(client):
 
 
 @pytest.mark.parametrize("event", ["leaving", "failed", "rejoined"])
-def test_disconnected_or_failed_laptop_releases_without_replaying_on_a_spare(client, event):
-    agent = laptop(client)
-    spare = laptop(client, "Spare", 0.40)
+def test_disconnected_or_failed_machine_releases_without_replaying_on_a_spare(client, event):
+    agent = a_machine(client)
+    spare = a_machine(client, "Spare", 0.40)
     r = book(client)
     url = f"/rent/{r['token']}"
     job = take(client, agent)
@@ -106,7 +106,7 @@ def test_disconnected_or_failed_laptop_releases_without_replaying_on_a_spare(cli
         client.post(f"/agents/jobs/{job['id']}/status", headers=agent, json={"status": "failed"})
     else:
         finish(client, agent, job, reply="finished")
-        agent = join(client, "Laptop", MODEL, 25)
+        agent = join(client, "Machine", MODEL, 25)
     assert client.post(url + "/jobs", json=JOB).json()["code"] == "ended"
     with closing(db.connect()) as con:
         assert not con.execute("SELECT 1 FROM placements WHERE kind = 'rental'").fetchone()
@@ -116,7 +116,7 @@ def test_disconnected_or_failed_laptop_releases_without_replaying_on_a_spare(cli
 
 
 def test_training_must_fit_remaining_time_and_can_be_returned(client):
-    agent = laptop(client)
+    agent = a_machine(client)
     r = book(client, TRAIN)
     url = f"/rent/{r['token']}"
     job = take(client, agent)
@@ -137,7 +137,7 @@ def test_training_must_fit_remaining_time_and_can_be_returned(client):
 
 @pytest.mark.parametrize("idle", [True, False])
 def test_receipt_never_counts_late_polling_time(client, monkeypatch, idle):
-    agent = laptop(client)
+    agent = a_machine(client)
     r = book(client)
     assert r["ended_at"] is None
     deadline = r["ends_at"]

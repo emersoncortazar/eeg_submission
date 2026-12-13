@@ -69,7 +69,7 @@ def add_job(con, r, body: dict) -> int:
     if kind not in KINDS:
         raise Fail(400, "Choose a job: a question for a model, or a training run.", "bad_kind")
     if r["quote"] and kind != r["kind"]:
-        raise Fail(409, "Return this laptop and get a new quote to change tasks.", "quote_kind")
+        raise Fail(409, "Return this machine and get a new quote to change tasks.", "quote_kind")
     if con.execute("SELECT 1 FROM jobs WHERE rental_id = ? AND status NOT IN ('stopped', 'failed')", (r["id"],)).fetchone():
         raise Fail(409, "This computer is still running your last job.", "busy")
     prompt = seconds = None
@@ -83,7 +83,7 @@ def add_job(con, r, body: dict) -> int:
         if r["quote"]:
             model = json.loads(r["quote"])["model_id"]
             if model not in jobs.models_of(m) or body.get("model_id", model) != model:
-                raise Fail(409, "Return this laptop and get a new quote to change models.", "quote_model")
+                raise Fail(409, "Return this machine and get a new quote to change models.", "quote_model")
         else:
             sp = dispatch.speeds(con)
             have = sorted((sp[(m["chip_id"], x)], x) for x in jobs.models_of(m) if (m["chip_id"], x) in sp)
@@ -129,9 +129,9 @@ def settle(con) -> None:
         m = con.execute("SELECT * FROM machines WHERE id = ?", (r["machine_id"],)).fetchone()
         j = con.execute("SELECT * FROM jobs WHERE rental_id = ? ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
         gone, broke = not is_up(dict(m)), bool(j and j["status"] == "failed")
-        # A machine ID can be reused when another laptop joins with the same name.
+        # A machine ID can be reused when another machine joins with the same name.
         if r["quote"] and (gone or broke or not offer.same_registration(m, json.loads(r["quote"]))):
-            problem = "The job failed." if broke and not gone else "The laptop disconnected."
+            problem = "The job failed." if broke and not gone else "The machine disconnected."
             finish(con, r, problem + " Get a new quote to try again.")
             continue
         if gone or broke:
@@ -187,13 +187,13 @@ def quote(body: dict):
 def start(body: dict):
     """A client using quotes must never start an unquoted job, even against an older server."""
     if "quote" not in body:
-        raise Fail(400, "Get a quote before renting this laptop.", "bad_quote")
+        raise Fail(400, "Get a quote before renting this machine.", "bad_quote")
     return rent(body)
 
 
 @router.post("/rent", dependencies=[Depends(renter)])
 def rent(body: dict):
-    """Recheck availability, take the laptop and queue the job in the same write transaction."""
+    """Recheck availability, take the machine and queue the job in the same write transaction."""
     if body.get("kind") not in KINDS:
         raise Fail(400, "Choose a job: a question for a model, or a training run.", "bad_kind")
     from ..capacity.routes import expire

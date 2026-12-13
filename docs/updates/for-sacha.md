@@ -5,7 +5,7 @@
 Desk → Machines opens `/rent` for a question and `/rent?task=train` when no model tests are available.
 Both links open a preview. The visitor must still choose to rent. No changes to access, rates or the server.
 
-## December 12. Desk access and laptop setup
+## December 12. Desk access and machine setup
 
 The Machines tab shows saved rates alongside the model list from a read-only question quote.
 The table labels older measurements as tests on file. On a locked Desk the browser checks a candidate
@@ -19,7 +19,7 @@ One file for all three of us: what is left, who does it, in what order, and the 
 ## December 12, about 2:30pm: your pull requests 2 and 4 are merged, and jobs can now be sent to the data center
 
 - **Merged, all 72 tests pass.** Three small conflicts, resolved: the late-task sweep in `jobs.py` (it now covers `answer` jobs too), the new columns in `db.py` (yours and the dispatcher's), and the type list in `web/src/api.ts`.
-- **Restart your agent, please.** Your laptop is running the old file, so every job sent to it is refused and retried on Emerson's. Stop it with Ctrl-C and run the one-line command again.
+- **Restart your agent, please.** Your machine is running the old file, so every job sent to it is refused and retried on Emerson's. Stop it with Ctrl-C and run the one-line command again.
 - **New: `api/agents/dispatch.py`.** `POST /jobs` sends a question or a training run; the dispatcher chooses the machine, queues, and retries elsewhere on a failure. It adds a job status `waiting` (no machine yet) and three columns on `jobs`: `target_ms`, `reason`, `tried`. `GET /agents/jobs/next` and the job status route now call `dispatch.place()`. Please look it over; it sits on your queue.
 - **A fifth job kind, `answer`.** See the top of `docs/api.md`.
 
@@ -44,14 +44,14 @@ the next thing is to help whoever is still blocked. Pull `scaffold/first-hour` f
 Agree the split with Tin before starting. The suggestion: you take `fleet: "ours"`, Tin takes `fleet: "lightning_list"`.
 Matching on our machines (plan section 6.13) is mostly your data:
 - each connected machine is its own type; skip `via = 'browser'` machines, they cannot serve;
-- it fits if the model's memory is within the machine's usable memory (`api/matcher/memory.py`; 70% of system memory on a laptop);
+- it fits if the model's memory is within the machine's usable memory (`api/matcher/memory.py`; 70% of system memory on a machine);
 - its speed comes only from its own rows in `measurements`; a machine with none for that model is "not yet tested" and never recommended;
 - among machines that fit, are fast enough and are free for the window (`offer()` in your routes), pick the **slowest**, so stronger ones stay free;
 - options: Recommended, Faster, and a greyed one for a better machine that is busy, with when it frees up.
 The response shape the Match screen expects is in `docs/updates/for-tin.md`. Each `gpus` entry needs `chip_id` (like `m3`).
 Please also return the model, so the screen can send `model_id` with the deal and approval starts it.
 
-**2. Move the server off Emerson's laptop.** It runs there behind a tunnel. If that laptop sleeps or drops off the Wi-Fi,
+**2. Move the server off Emerson's machine.** It runs there behind a tunnel. If that machine sleeps or drops off the Wi-Fi,
 every machine leaves the board and the site stops working. `render.yaml` is in the repo but untried.
 What it needs: a host that runs Python, `DESK_PASSCODE`, `JOIN_CODE` and `ALLOWED_ORIGINS` (must include
 `https://vitals-eeg.netlify.app`) set there, and the site redeployed with the new address (`docs/hosting.md`).
@@ -60,7 +60,7 @@ Tell Emerson before switching, because every agent has to be restarted with the 
 
 **For the matcher: a browser machine can now serve.** Skip a `via = 'browser'` machine only when it has no model. `can_serve(m)` in `api/capacity/routes.py` is the rule. Its model is `qwen2.5:0.5b` (4-bit, in the tab), and its measurements arrive like any other machine's.
 
-**Restart your agent to get the training task.** Your laptop is running the older agent, which refuses a `train` job. Stop it with Ctrl-C and run the one-line command again (it fetches the current file).
+**Restart your agent to get the training task.** Your machine is running the older agent, which refuses a `train` job. Stop it with Ctrl-C and run the one-line command again (it fetches the current file).
 
 **3. Review what was added to your job queue.** A built-in training task was added in `api/agents/jobs.py`,
 `api/agents/routes.py` and `api/capacity/routes.py`, with tests in `api/tests/test_training.py`:
@@ -84,11 +84,11 @@ the quick deal check form (C30), and showing two conflicting deals side by side.
 **7. If time:** spreadsheet import, `POST /events`, shapes above one machine, the fragmented count,
 and the two pitch pieces on your list (C36, C37).
 
-**Keep your laptop awake and plugged in.** It is one of the two machines that can run jobs.
+**Keep your machine awake and plugged in.** It is one of the two machines that can run jobs.
 
 ## December 12, about 12:10pm: your PR is merged, plus two changes on top
 
-- **Merged.** Checked on a real model on Emerson's laptop: approve loaded it, "Try it" answered at 73.4 tokens a second, release unloaded it.
+- **Merged.** Checked on a real model on Emerson's machine: approve loaded it, "Try it" answered at 73.4 tokens a second, release unloaded it.
 - **Your tests needed the join code.** `test_jobs.py` registered machines without it, so the branch went red after the merge. Fixed: `join()` there now sends `join_code`.
 - **New: a machine can join from a browser** (`via: "browser"` on register). It is on the board but `free()` returns 0 for it, so it is never offered or held, and the plan skips it. `migrate()` got the new `via` column. See the top of `docs/api.md`.
 - **New: the server serves the built web app** when `web/dist` exists, so one public address carries everything.
@@ -101,15 +101,15 @@ and the two pitch pieces on your list (C36, C37).
 
 ## December 12, about 11:20am: reply to your two points
 
-1. **No buffer on laptops: agreed.** The branch has one global setting, `BUFFER_PERCENT`, defaulting to 0. Your rule (zero for laptops, on for an imported fleet) is better. Replace mine with it.
+1. **No buffer on machines: agreed.** The branch has one global setting, `BUFFER_PERCENT`, defaulting to 0. Your rule (zero for machines, on for an imported fleet) is better. Replace mine with it.
 2. **Your additions to the request formats: not checked yet.** Your `api.md` is not on GitHub; only `scaffold/first-hour` is. Please push your branch. The agent is already written and tested against these shapes, so they need to match or one side changes:
    - Stop: `{ "job": { "id": 7, "kind": "stop" } }`, where `id` is the serve job being stopped. The agent answers `status: "stopped"` on that job.
    - Serve: `model_id` on the job, one of the names in the agent's fixed list, for example `llama3.2:1b`.
    - Try: `{ "id": 8, "kind": "try", "prompt": "..." }`. One reply with `status: "stopped"`, `reply` and `tokens_per_s`.
-   - Per-laptop counts: the agent does not use them. The Board reads `machine_id`, `up`, `running` and `periods` on each `/capacity` row.
+   - Per-machine counts: the agent does not use them. The Board reads `machine_id`, `up`, `running` and `periods` on each `/capacity` row.
 3. **Did you start from `scaffold/first-hour`?** It already has first versions of your routes (see below). If you built from the handoff alone, there are now two servers. Push yours or pull this one before either of us writes more.
 
-## December 12: put your laptop on the board
+## December 12: put your machine on the board
 
 Steps are in `docs/machines.md`. About ten minutes. Emerson will send the server's address in the team chat.
 
@@ -153,7 +153,7 @@ To get the first-hour skeleton running, first versions of your routes were writt
 - If `DESK_PASSCODE` is not set, the desk is open.
 - Period and hold length are settings: 10 minutes and 5 minutes.
 
-**To run it:** `pip install -r requirements.txt`, then `python -m uvicorn api.main:app --port 8000`, and `python -m pytest api/tests`. To add your laptop: `python tools/agent.py --server <address> --name "Sacha's laptop"`.
+**To run it:** `pip install -r requirements.txt`, then `python -m uvicorn api.main:app --port 8000`, and `python -m pytest api/tests`. To add your machine: `python tools/agent.py --server <address> --name "Sacha's machine"`.
 
 ## December 12: renting a computer sits on your placements
 
