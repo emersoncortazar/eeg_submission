@@ -1,12 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { ApiError, USE_STUBS, getPasscode, setPasscode, status, verifyDesk } from '../api'
 import { deskAccess } from '../desk'
 import { longDate } from '../format'
 import type { Status } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import { tabValue } from '../tabValue'
+import { AddFooter } from './AddFooter'
+
+const lastView = tabValue('vitals-view')
 
 /** What is connected, shared with every screen. Null until the server has answered. */
 export const useStatus = () => useOutletContext<Status | null>()
@@ -24,13 +28,19 @@ export function Layout() {
   const { data, error } = useLoad(status, [retry], 5000)
   const access = deskAccess(data, useSignedIn())
   const partnerSide = pathname.startsWith('/p/')
-  // The team's screens sit in the top header with the two tabs, everywhere but a partner's link and joining.
+  // The two views and the add-a-machine footer show everywhere but a partner's link and joining.
   const showTeam = !partnerSide && pathname !== '/join'
+  // Two views, so it is clear who sees what: what a client sees, and the sales desk's own screens.
+  const clientPaths = ['/', '/lightning', '/prices', '/rent']
+  const deskPaths = ['/desk', '/jobs', '/plan', '/board']
+  const view: 'client' | 'sales' = deskPaths.includes(pathname) ? 'sales'
+    : clientPaths.includes(pathname) ? 'client' : lastView.read() === 'sales' ? 'sales' : 'client'
+  useEffect(() => { if (showTeam) lastView.write(view) }, [view, showTeam])
   const links = pathname === '/join' ? []      // someone joining a laptop is shown nothing else
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
-    : [['/', W.nav.demo], ['/lightning', W.nav.lightning]]
-  const team = [['/desk', W.nav.desk], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan], ['/about', W.nav.about]]
+    : view === 'client' ? [['/', W.nav.demo], ['/lightning', W.nav.lightning]]
+    : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan]]
   const n = data?.machines_connected ?? 0
   // A partner is never shown the size of the fleet, only whether anything is connected.
   const machinesLine = n === 0 ? W.connected.none
@@ -39,12 +49,14 @@ export function Layout() {
     <>
       <header className="top">
         <span className="brand">{W.product}</span>
-        <nav aria-label="Screens">
+        {showTeam && <nav className="views" aria-label={W.nav.views}>
+          <Link to="/" className={view === 'client' ? 'on' : ''} aria-current={view === 'client' ? 'true' : undefined}>{W.nav.client}</Link>
+          <Link to="/desk" className={view === 'sales' ? 'on' : ''} aria-current={view === 'sales' ? 'true' : undefined}>{W.nav.sales}</Link>
+        </nav>}
+        <nav aria-label="Screens" className="screens">
           {links.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
-          {showTeam && <span className="nav-sep" aria-hidden="true" />}
-          {showTeam && team.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
         </nav>
-        {showTeam && access === 'signedIn' && <button type="button" className="signout" onClick={() => setPasscode('')}>{W.desk.signOut}</button>}
+        {view === 'sales' && showTeam && access === 'signedIn' && <button type="button" className="signout" onClick={() => setPasscode('')}>{W.desk.signOut}</button>}
       </header>
       {USE_STUBS && <p className="banner loud">{W.stubs}</p>}
       <p className="banner quiet" role="status">
@@ -53,6 +65,7 @@ export function Layout() {
         )}
       </p>
       <main><Outlet context={data} /></main>
+      {showTeam && <AddFooter status={data} />}
     </>
   )
 }

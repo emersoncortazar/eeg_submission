@@ -101,3 +101,8 @@ so here is what changed, display only:
 - Later on December 13 Sacha asked for the team links (Desk, Send a job, Plan, About) to move into the top header, next to
   EEG Demo and Lightning, on every page except a partner's link and joining. The grey second row and the footer links
   are gone, and Sign out sits at the right of the header. The changes are in `Layout.tsx` and `styles.css`.
+- Later still (Sacha): the header now has two views, **Client view** (EEG Demo, Lightning AI viewer) and **Sales desk view**
+  (Desk, GPUs = /board, Send a job, Plan). Which one is lit comes from the page you are on; /about keeps the last one.
+  "Add a laptop or a GPU" (the paste line, now "Mac or Linux" for rented GPU servers, the browser join and "What it can
+  see and do") moved from the EEG Demo page into a footer on every page, opened by /#add. The Board's machine cards show
+  the whole name on two lines, so 15 machines called "Rented GPU 1..15" can be told apart.
