@@ -21,6 +21,8 @@ function readKind(t: string): string | undefined {
   return KINDS.find(([, re]) => re.test(t))?.[0]
 }
 
+export const hasModelSize = (text: string) => /\d+(?:\.\d+)?\s*b(?:illion)?\b/i.test(text)
+
 /** The models a message could mean: one when it is clear, several for just "llama", none when it names no model. */
 function pool(t: string, models: Model[]): Model[] {
   const exact = models.find(m => t.includes(m.id.toLowerCase()) || t.includes(m.name.toLowerCase()))
@@ -29,13 +31,15 @@ function pool(t: string, models: Model[]): Model[] {
   const family = (m: Model) => m.name.split(' ')[0].toLowerCase().replace(/[\d.]+$/, '')          // "Qwen2.5" -> "qwen"
   const sized = models.filter(m => new RegExp(`(^|[^\\d.])${size(m)}\\s*b(illion)?\\b`).test(t))
   const named = models.filter(m => t.includes(family(m)))
-  const both = sized.filter(m => named.includes(m))
-  return both.length ? both : sized.length ? sized : named
+  if (!hasModelSize(t)) return named
+  // "Llama 14B" must never turn into a 14B model from another family.
+  return named.length ? sized.filter(m => named.includes(m)) : sized
 }
 
 function readModel(t: string, models: Model[], asking: boolean): string | undefined {
   const found = pool(t, models)
   if (found.length === 1) return found[0].id
+  if (!found.length && hasModelSize(t)) return undefined
   // Several match, or none: "the smallest Llama", or just "the biggest" when this is the question being asked.
   const from = found.length ? found : asking || /\bmodels?\b/.test(t) ? models : []
   const bySize = [...from].sort((a, b) => a.params_billion - b.params_billion)
@@ -69,9 +73,9 @@ export const atOnceFrom = (daily: number, each: number) => Math.max(1, Math.roun
 
 /** Explicit units override the control. A bare number answers the current question. */
 export function headcount(text: string, count: number, byDay: boolean, each: number) {
-  const t = text.trim().replace(/\s+/g, ' ')
+  const t = peopleText(text)
   const peak = AT_ONCE.test(t), daily = PER_DAY.test(t)
-  if (peak && daily) return null
+  if ((peak && daily) || userCounts(t).some(n => n !== count)) return null
   if (peak || (!daily && !byDay)) return { users: count, daily: undefined }
   return { users: atOnceFrom(count, each), daily: count }
 }
@@ -79,24 +83,38 @@ export function headcount(text: string, count: number, byDay: boolean, each: num
 // A reader asked for simultaneous use may leave a daily count blank. Keep the
 // number the person actually typed when the units and headcount are explicit.
 export function statedUsers(text: string) {
-  const t = text.toLowerCase().replace(/\s+/g, ' ')
-  return AT_ONCE.test(t) || PER_DAY.test(t) ? readUsers(t, false) : undefined
+  const t = peopleText(text)
+  return AT_ONCE.test(t) || PER_DAY.test(t) ? userCounts(t)[0] : undefined
 }
 
-function readUsers(text: string, asking: boolean): number | undefined {
-  const t = splitPrecision(text).words.replace(/\s+/g, ' ')
+const COUNT = '(\\d+(?:\\.\\d+)?)\\s*(k|thousand|million|m)?'
+const HEADS = new RegExp(`\\b${COUNT}(?:\\s+(?:[a-z-]+\\s+){0,2}(?:${PEOPLE})\\b|\\s*(?:${PER_DAY.source}))`, 'g')
+const RANGE_START = new RegExp(`\\b${COUNT}\\s*(?:or|to|[-–])\\s*(?=${HEADS.source})`, 'g')
+const GROUPS = new RegExp(`(?:team|company|staff|group|office) of (?:about |around |roughly )?${COUNT}\\b`, 'g')
+const BARE = new RegExp(`^(?:about |around |roughly )?${COUNT}[.!?]?$`)
+
+// Remove both the number and its units so "$500/day" cannot make concurrent users daily.
+const PRICE = /(?:[$€£]|\b(?:usd|eur|gbp|budget(?: of)?))\s*\d+(?:\.\d+)?[km]?\b/
+const AMOUNT = /\b\d+(?:\.\d+)?\s*(?:gpus?|hours?|hrs?|tokens?|dollars?|messages?|requests?|prompts?)\b/
+const NON_USERS = new RegExp(`(?:${PRICE.source}|${AMOUNT.source})(?:\\s*(?:${PER_DAY.source}))?`, 'g')
+
+function peopleText(text: string) {
+  return splitPrecision(text).words.toLowerCase().replace(/\s+/g, ' ')
     .replace(/(\d),(?=\d{3})/g, '$1')                                   // 1,000 -> 1000
+    .replace(NON_USERS, ' ')
     .replace(/\b\d+(\.\d+)?\s*b(illion)?\b/g, ' ')                      // a model's size, "70b"
     .replace(/\b\d+\.\d+\b(?!\s*(k|m|thousand|million)\b)/g, ' ')       // a model's version, "3.3"
     .replace(/\ba (hundred|thousand|million)\b/g, (_, w) => ({ hundred: '100', thousand: '1000', million: '1000000' })[w as string]!)
-    .replace(/\ba dozen\b/g, '12')
-  const count = '(\\d+(?:\\.\\d+)?)\\s*(k|thousand|m|million)?'
-  const found = new RegExp(`${count}\\s+(?:[a-z-]+\\s+){0,2}(?:${PEOPLE})`).exec(t)
-    ?? new RegExp(`(?:team|company|staff|group|office) of (?:about |around |roughly )?${count}\\b`).exec(t)
-    ?? (asking ? new RegExp(`${count}\\b`).exec(t) : null)
-  if (!found) return undefined
-  const n = Math.round(Number(found[1]) * (TIMES[found[2] ?? ''] ?? 1))
-  return n >= 1 && n <= 1_000_000 ? n : undefined
+    .replace(/\ba dozen\b/g, '12').trim()
+}
+
+function userCounts(t: string, asking = false): number[] {
+  const matches = [...t.matchAll(HEADS), ...t.matchAll(GROUPS), ...t.matchAll(RANGE_START)]
+  // Only a standalone number may answer the people question without units.
+  const bare = asking && BARE.exec(t)
+  if (bare) matches.push(bare)
+  return matches.map(m => Math.round(Number(m[1]) * (TIMES[m[2] ?? ''] ?? 1)))
+    .filter(n => n >= 1 && n <= 1_000_000)
 }
 
 function readFeel(t: string, asking: boolean): string | undefined {
@@ -108,12 +126,13 @@ function readFeel(t: string, asking: boolean): string | undefined {
 }
 
 /** Everything one message says, whichever question was being asked. `asking` lets a bare answer ("200") count. */
-export function read(text: string, models: Model[], asking: Slot | null): Need {
+export function read(text: string, models: Model[], asking: Slot | null, fields?: Need): Need {
   const t = text.toLowerCase()
-  const out: Need = {
-    kind: readKind(t), model_id: readModel(t, models, asking === 'model_id'),
-    users: readUsers(t, asking === 'users'), feel: readFeel(t, asking === 'feel'),
-  }
+  const out: Need = fields ? { ...fields } : { kind: readKind(t), feel: readFeel(t, asking === 'feel') }
+  // Check literal sizes and counts even when a language model read the message.
+  if (!fields || hasModelSize(t)) out.model_id = readModel(t, models, asking === 'model_id')
+  const users = userCounts(peopleText(t), asking === 'users')[0]
+  if (users !== undefined || /\d/.test(t)) out.users = users
   for (const s of SLOTS) if (out[s] === undefined) delete out[s]
   return out
 }

@@ -54,43 +54,42 @@ export function Prices({ inside = false }: { inside?: boolean }) {
   const rows = (live.data?.prices ?? []).filter(r => r.provider === HOME), specs = live.data?.specs ?? []
   const lastSpec = specs.reduce((last, s) => s.read_at > last ? s.read_at : last, '')
   const list: Chip[] = (table.data?.chips ?? []).filter(c => c.price_per_hour !== null || rows.some(r => r.gpu === c.id))
-  const providers = [HOME]
-  const price = (gpu: string, provider: string) => rows.find(r => r.gpu === gpu && r.provider === provider)
   const spec = (gpu: string, field: string) => specs.find(s => s.gpu === gpu && s.field === field)
-  const lowest = (gpu: string) => Math.min(...rows.filter(r => r.gpu === gpu).map(r => r.price_per_hour))
 
   const specCell = (c: Chip, field: typeof FIELDS[number]) => {
     const s = spec(c.id, field)
     if (s) return <Sourced row={s} text={`${s.value.toLocaleString('en-US')} ${P.units[field]}`} />
     const typed = c[field]
-    return typed === null ? <span className="muted">{P.blank}</span> : <>{typed.toLocaleString('en-US')} {P.units[field]}<br /><span className="muted small">{P.typed}</span></>
+    return typed === null ? <span className="muted">{P.blank}</span> : <>{typed.toLocaleString('en-US')} {P.units[field]}</>
   }
-  const priceCell = (c: Chip, provider: string) => {
-    const r = price(c.id, provider)
-    if (r) return <span className={rows.filter(x => x.gpu === c.id).length > 1 && r.price_per_hour === lowest(c.id) ? 'lowest' : undefined}><Sourced row={r} text={money(r.price_per_hour, true)} /></span>
-    if (provider === HOME && c.price_per_hour !== null) return <><a href="https://lightning.ai/pricing" target="_blank" rel="noreferrer">{money(c.price_per_hour, true)}</a><br /><span className="muted small">{P.typed}</span></>
-    return <span className="muted">{provider === HOME ? P.onRequest : P.notListed}</span>
+  const priceCell = (c: Chip) => {
+    const r = rows.find(row => row.gpu === c.id)
+    if (r) return <Sourced row={r} text={money(r.price_per_hour, true)} />
+    if (c.price_per_hour === null) return <span className="muted">{P.onRequest}</span>
+    return <a href="https://lightning.ai/pricing" target="_blank" rel="noreferrer">{money(c.price_per_hour, true)}</a>
   }
   const error = problem ?? table.error ?? live.error ?? (!refreshing && live.data?.problems?.join(' '))
   return (
     <>
       {inside ? <h2 className="big">{P.title}</h2> : <h1>{P.title}</h1>}
-      <p className="muted">{P.what}</p>
+      <p className="muted">{P.what}{atDesk && live.data && ` ${P.refreshHint}`}</p>
       <p className="row">
         <span className="muted" role="status">{refreshing ? P.checking : lastSpec ? `${P.lastRead} ${when(lastSpec)}` : P.notYet}</span>
         {atDesk && live.data && <button className="primary right" disabled={refreshing} onClick={() => void check()}>{P.check}</button>}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {!table.data && !table.error && <p className="muted">{W.loading}</p>}
+      {table.data && !list.length && !error && <p className="muted">{P.empty}</p>}
       {list.length > 0 && (
-        <div className="scroll"><table className="prices">
+        <div className="scroll price-list" role="region" aria-label={P.title} tabIndex={0}><table className="prices">
           <thead>
-            <tr><th rowSpan={2}>{P.gpu}</th><th colSpan={providers.length}>{P.perHour}</th><th colSpan={FIELDS.length}>{P.specs}</th></tr>
-            <tr>{providers.map(p => <th key={p}>{p}</th>)}{FIELDS.map(f => <th key={f}>{P.fields[f]}</th>)}</tr>
+            <tr><th scope="col">{P.gpu}</th><th scope="col">{P.perHour}</th>
+              {FIELDS.map(f => <th scope="col" key={f}>{P.fields[f]}</th>)}</tr>
           </thead>
           <tbody>{list.map(c => (
-            <tr key={c.id}><td><b>{c.name}</b></td>
-              {providers.map(p => <td key={p}>{priceCell(c, p)}</td>)}
+            <tr key={c.id}>
+              <th scope="row">{c.name}{c.id === 'B200' && <span className="small muted">{P.eightOnly}</span>}</th>
+              <td>{priceCell(c)}</td>
               {FIELDS.map(f => <td key={f}>{specCell(c, f)}</td>)}</tr>
           ))}</tbody>
         </table></div>
