@@ -61,3 +61,25 @@ export function MachineCard({ m }: { m: Machine }) {
     </section>
   )
 }
+
+/** The same facts, short enough for a tile on the Board: rate, state, how busy, and what the machine is. Display only. */
+export function MachineTile({ m, name, doing }: { m?: Machine; name: string; doing: string }) {
+  const live = m?.live ?? {}, specs = m?.specs ?? {}
+  const graphics = m && chipName(specs.graphics ?? (m.via === 'browser' || m.has_nvidia ? m.chip : null))?.replace(/\((R|TM)\)/g, '').trim()
+  const memory = !m ? undefined : m.memory_gb !== null ? `${m.memory_gb} GB` : specs.memory_about_gb ? `${N.about} ${specs.memory_about_gb} GB` : undefined
+  const meters: [string, number | undefined][] = live.gpu_pct !== undefined
+    ? [[N.gpuShort, live.gpu_pct], [N.memoryShort, live.gpu_memory_pct ?? live.memory_pct]]
+    : [[N.processorShort, live.processor_pct], [N.memoryShort, live.memory_pct]]
+  const shown = meters.filter(([, v]) => v !== undefined) as [string, number][]
+  return (
+    <>
+      <b>{name}</b>
+      <span className="tile-state">{doing}</span>
+      {m && m.via !== 'import' && <span className="tile-rate">{m.operator_price_per_hour == null ? N.noRate : <><strong>{dollars(m.operator_price_per_hour)}</strong> {W.rent.perHour}</>}</span>}
+      {shown.length > 0 && <span className="tile-meters">{shown.map(([k, v]) => (
+        <span key={k} className="tile-meter" title={`${k}: ${Math.round(v)}%`}><span>{k}</span><i><i style={{ width: `${Math.min(100, Math.max(0, v))}%` }} /></i><span>{Math.round(v)}%</span></span>
+      ))}</span>}
+      {m && m.via !== 'import' && <span className="tile-specs">{[graphics, memory, m.os].filter(Boolean).join(' · ') || N.unknown}</span>}
+    </>
+  )
+}

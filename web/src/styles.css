@@ -393,3 +393,26 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .live-gpus { display: grid; gap: 12px; }
 .reserve-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .reserve-bar p { margin: 0; max-width: 60ch; }
+/* Board tiles (up to 30 machines): rate, state, how busy and what it is, without opening the panel. */
+.map.big { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.map.big .unit { gap: 4px; align-content: start; }
+.map.big .unit .tile-state { font-weight: 600; }
+.map.big .unit .tile-rate { font-size: .85rem; }
+.map.big .unit .tile-meters { display: grid; gap: 3px; margin-top: 2px; }
+.map.big .unit .tile-meter { display: grid; grid-template-columns: 3.6em 1fr 2.6em; align-items: center; gap: 6px; font-size: .75rem; }
+.map.big .unit .tile-meter > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.map.big .unit .tile-meter > i { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.map.big .unit .tile-meter > i > i { display: block; height: 100%; background: currentColor; opacity: .75; border-radius: 3px; }
+.map.big .unit .tile-specs { font-size: .75rem; opacity: .8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.map.big .unit .tile-meter span { font-size: inherit; }
+.map.big .unit .tile-rate, .map.big .unit .tile-meter, .map.big .unit .tile-specs { font-weight: 400; }
+.map.big .unit .tile-rate strong { font-weight: 650; }
+.map.big .unit .tile-meter { grid-template-columns: 4.6em 1fr 2.6em; }
+.map.big .unit.free .tile-meter > i > i { background: var(--accent); opacity: 1; }
+.live-gpus > * { min-width: 0; }
+@media (max-width: 640px) {
+  .map.big { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map.big .unit { padding: 10px; }
+  .map.big .unit .tile-meter { grid-template-columns: 1fr 2.4em; }
+  .map.big .unit .tile-meter > i { grid-column: 1 / -1; grid-row: 2; }
+}
