@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, getRental, startRental, rentalJob, returnRental } from '../api'
-import { LaptopQuote, SessionCost, useOffer } from '../components/LaptopQuote'
+import { LaptopQuote, RateComparison, SessionCost, useOffer } from '../components/LaptopQuote'
 import { chipName, timeLeft } from '../format'
-import { dollars, heldSeconds, requirements } from '../laptop'
+import { compareRates, dollars, heldSeconds, requirements } from '../laptop'
 import type { Task } from '../laptop'
 import type { LaptopSpeed, Rental } from '../types'
 import { tabValue } from '../tabValue'
@@ -20,10 +20,10 @@ const rentalToken = tabValue('vitals-rental')
 const n = (x: number) => x.toLocaleString('en-US')
 const message = (e: unknown) => e instanceof Error ? e.message : W.errors.generic
 
-export function Rent({ inside = false }: { inside?: boolean }) {
+export function Rent() {
   const [params] = useSearchParams()
   const [task, setTask] = useState<Task>(params.get('task') === 'train' ? 'train' : 'ask')
-  const [text, setText] = useState('')
+  const [drafts, setDrafts] = useState<Partial<Record<Task, string>>>({})
   const [seconds, setSeconds] = useState(10)
   const [model, setModel] = useState('')
   const [feel, setFeel] = useState<LaptopSpeed>('any')
@@ -40,11 +40,14 @@ export function Rent({ inside = false }: { inside?: boolean }) {
   const open = rental && !ended
   const lock = rental?.quote
   const current = lock?.kind === 'train' ? 'train' : lock && task === 'train' ? 'ask' : task
+  const text = drafts[current] ?? ''
+  const setText = (value: string) => setDrafts(prev => ({ ...prev, [current]: value }))
   const training = current === 'train'
   const running = open && rental.jobs.some(j => !['stopped', 'failed'].includes(j.status))
   const need = useMemo(() => token ? null : requirements(current, seconds, model, feel), [token, current, seconds, model, feel])
   const check = useOffer(need, refresh)
   const terms = check.data?.best?.quote
+  const comparison = check.data ? compareRates(check.data) : null
   const models = check.data?.models ?? []
   const retry = () => setRefresh(i => i + 1)
 
@@ -71,7 +74,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
 
   function forget() {
     rentalToken.write(null); setToken(null); setRental(null); setError(null)
-    setPollError(null); setText(''); setSwap(false); setModel(''); setFeel('any')
+    setPollError(null); setDrafts({}); setSwap(false); setModel(''); setFeel('any')
   }
 
   async function act(what: () => Promise<Rental>) {
@@ -81,7 +84,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
     try {
       const r = await what()
       rentalToken.write(r.token)
-      setRental(r); setToken(r.token); setNow(Date.now()); setText(''); setPollError(null)
+      setRental(r); setToken(r.token); setNow(Date.now()); setDrafts({}); setPollError(null)
     } catch (e) {
       setError(message(e))
       if (e instanceof ApiError && e.code === 'quote_changed') { retry(); setSwap(false) }
@@ -102,7 +105,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
   const change = () => { setError(null); setSwap(false) }
   return (
     <div className="rent hig">
-      {inside ? <h2 className="big">{R.title}</h2> : <h1>{R.title}</h1>}
+      <h1>{R.title}</h1>
       {!token && <p className="muted">{R.what}</p>}
       {token && !rental && <p role="status">{R.reconnect}</p>}
       {pollError && <p className="error" role="alert">{pollError} {R.waiting}</p>}
@@ -131,7 +134,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
             {lock?.kind !== 'train' && <div className="task-picks" role="group" aria-label={R.choose}>
               {TASKS.filter(t => !lock || t !== 'train').map(t =>
                 <button type="button" key={t} disabled={busy} aria-pressed={current === t} onClick={() => {
-                  if (t !== current) { setTask(t); setText(''); change() }
+                  if (t !== current) { setTask(t); change() }
                 }}>{R.tasks[t]}</button>)}
             </div>}
             {current === 'train' ? (
@@ -169,9 +172,11 @@ export function Rent({ inside = false }: { inside?: boolean }) {
                 </div>}
               </>
             )}
+            {!open && terms && comparison && <RateComparison comparison={comparison} terms={terms} />}
           </div>
           <div className="laptop-output">
-            {!open && <LaptopQuote check={check} swap={swap} onSwap={setSwap} retry={retry} />}
+            {!open && <LaptopQuote check={check} comparison={comparison} swap={swap} onSwap={setSwap} retry={retry}
+              onPreview={training || busy ? undefined : () => { setSeconds(10); setTask('train'); change() }} />}
             {error && <p className="error" role="alert">{error}</p>}
             {(open || terms) && <button className="primary laptop-start" disabled={busy || !!running || !!pollError || (!open && !!check.review) || (!training && !text.trim())}>
               {busy ? R.loading : running ? R.running : open ? R.run : `${R.go} · ${dollars(terms!.price_per_hour)} ${R.perHour}`}

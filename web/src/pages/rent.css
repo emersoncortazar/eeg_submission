@@ -1,5 +1,31 @@
 .rent { min-width: 0; }
-.rent.hig h2.big { margin: 0 0 4px; }
+.rent .rate-comparison { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.rent .rate-comparison table { table-layout: fixed; margin-top: 6px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.rent .rate-comparison :is(td, th) { padding: 8px 6px; vertical-align: middle; white-space: normal; }
+.rent .rate-comparison :is(td, th:not(:first-child)) { text-align: right; }
+.rent .rate-comparison thead th:first-child { width: 45%; }
+.rent .rate-comparison tbody th { text-transform: none; font-size: inherit; color: var(--ink); letter-spacing: 0; }
+.rent .rate-comparison tbody small { display: block; color: var(--muted); font-weight: 400; }
+.rent .rate-comparison tbody tr:first-child { color: var(--accent); background: var(--hig-tint); font-weight: 650; }
+.rent .rate-comparison tbody tr:first-child th { color: inherit; border-radius: 8px 0 0 8px; }
+.rent .rate-comparison tbody tr:first-child td:last-child { border-radius: 0 8px 8px 0; }
+.rent .rate-comparison tbody tr:last-child th { border-bottom: 0; }
+.rent .rate-comparison td { font-size: .88rem; }
+.rent .rate-comparison tbody tr:first-child :is(th,td) { border-bottom: 0; }
+.rent .price-review { background: var(--banner); color: var(--banner-ink); margin: 12px 0; padding: 12px; font-size: .92rem; }
+.rent .training-preview { margin: 16px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.rent .training-preview p { margin: 0 0 8px; }
+.rent .cost-line { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.rent .training-cost { font-size: 1rem; font-weight: 600; }
+.rent .rate-savings { font-weight: 600; color: var(--ink); }
+.rent .laptop-pick .check { font-size: .9rem; gap: 8px; }
+.rent .laptop-cost summary { margin-top: 8px; }
+.rent .laptop-pick > .muted { font-size: .84rem; }
+@media (max-width: 520px) {
+  .rent .rate-comparison :is(td, th) { padding: 7px 3px; font-size: .8rem; }
+  .rent .rate-comparison thead th { font-size: .7rem; letter-spacing: 0; }
+  .rent .rate-comparison thead th:first-child { width: 40%; }
+}
 .rent .laptop-form, .rent .rented {
   display: grid;
   grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
