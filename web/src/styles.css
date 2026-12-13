@@ -170,8 +170,19 @@ tr.best .muted, tr.best .tag { color: inherit; }
 .paste pre.command { flex: 1; min-width: 0; margin: 0; overflow-x: auto; }
 
 /* GPU prices */
-.prices td { white-space: nowrap; }
-.prices .lowest a { font-weight: 700; }
+.price-list { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.prices { font-variant-numeric: tabular-nums; }
+.prices th, .prices td { padding: 10px 14px; white-space: nowrap; vertical-align: middle; }
+.prices thead th { background: var(--wash); }
+.prices th:first-child { position: sticky; left: 0; }
+.prices th[scope="row"] { background: var(--card); color: var(--ink); }
+.prices th span, .prices td span.small { display: block; font-weight: 400; white-space: normal; min-width: 8em; max-width: 20em; }
+.prices tbody tr:last-child > * { border-bottom: 0; }
+.prices td:nth-child(2) a { font-weight: 600; }
+@media (max-width: 560px) {
+  .prices th, .prices td { padding: 9px 8px; font-size: .85rem; }
+  .prices th:first-child { border-right: 1px solid var(--line); }
+}
 .small { font-size: .78rem; }
 /* Rent a computer */
 .rent .card { margin-bottom: 12px; }
@@ -231,17 +242,11 @@ h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
 .scales { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 0 0 12px; }
 .scales label { display: block; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px 10px; font-size: .8rem; color: var(--muted); margin: 0; }
 .scales label.has { border-style: solid; border-color: var(--accent); background: var(--wash); }
-.scales .scale { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px 10px; font-size: .8rem; color: var(--muted); }
-.scales .scale.has { border-style: solid; border-color: var(--accent); background: var(--wash); }
-.scales .scale label { border: 0; padding: 0; background: none; }
-.scales .scale .link { font-size: .74rem; margin-top: 4px; }
-.scales .ends span { text-align: center; } .scales .ends span:first-child { text-align: left; } .scales .ends span:last-child { text-align: right; }
 .scales label b { display: block; font-size: 1.02rem; color: var(--ink); margin: 1px 0 4px; }
 .scales label b .tag { margin-left: 6px; font-weight: 400; }
 .scales label:not(.has) b { font-weight: 500; }
 .scales select, .scales input[type="number"] { margin-top: 4px; font-size: 1rem; }
 .scales input[type="range"] { width: 100%; padding: 0; margin: 2px 0 0; border: 0; background: none; accent-color: var(--accent); }
-.scales .ends { display: flex; justify-content: space-between; font-size: .72rem; }
 .scales .why { display: block; font-size: .74rem; margin-top: 2px; }
 .more { margin: 0 0 12px; } .more > summary { font-weight: 600; margin-bottom: 6px; }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
@@ -258,6 +263,86 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .pick { font-size: 2.4rem; font-weight: 700; line-height: 1.15; margin: 2px 0 10px; }
 .cost b { font-size: 1.9rem; }
 @media (max-width: 760px) { .asks, .answer { grid-template-columns: 1fr; } .pick { font-size: 1.9rem; } }
+
+/* Lightning quote. Keep the conversation and the settings in view together. */
+.sell .talk { padding: 0; }
+.sell .talk, .sell .answer, .quote-grid > *, .answer > *, .quote-fields label { min-width: 0; }
+.quote-grid { display: grid; grid-template-columns: 1.08fr 1fr; }
+.quote-grid > * { padding: 22px 24px; }
+.conversation { display: flex; flex-direction: column; gap: 12px; }
+.conversation h2.big, .quote-settings h3, .quote-cost h3, .conversation .question { margin: 0; }
+.conversation .link { font-size: .86rem; }
+.conversation .log { padding: 0 2px; max-height: 186px; }
+.conversation .log p { max-width: 94%; overflow-wrap: anywhere; font-size: .93rem; }
+.conversation .who, .conversation .question { font-weight: 600; }
+.conversation .picks { margin: 5px -3px -3px; gap: 0; }
+.conversation .picks button { margin: 3px; font-size: .87rem; padding: 7px 12px; }
+.conversation .say { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: auto 0 0; }
+.conversation .say button { padding: 10px 18px; }
+.quote-jump { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.quote-settings { border-left: 1px solid var(--line); font-size: .94rem; }
+.quote-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.quote-fields label { grid-template-columns: minmax(0, 1fr); }
+.quote-fields select, .headcount input, .runtime input, .more input[type="text"] { font-size: 1rem; }
+.headcount { margin: 6px 0 12px; }
+.headcount label { margin: 0 auto 0 0; }
+#quote-people { width: 8em; text-align: right; font-variant-numeric: tabular-nums; }
+.headcount input[type="range"] { display: block; padding: 0; height: 22px; margin: 6px 0 0; accent-color: var(--accent); }
+.segments { display: flex; gap: 4px; padding: 4px; background: var(--wash); border-radius: 9px; }
+.segments button { flex: 1; background: transparent; border-color: transparent; padding: 5px 12px; font-size: .9rem; white-space: nowrap; }
+.segments button:hover, .conversation .picks button:hover { color: var(--accent); border-color: var(--accent); }
+.segments button[aria-pressed="true"] { color: var(--accent); background: var(--card); border-color: var(--accent); font-weight: 650; }
+.segments.speed { margin-top: 6px; }
+.speed button { min-width: 0; padding: 7px 3px; white-space: normal; overflow-wrap: anywhere; }
+.speed button span { display: block; font-size: .83rem; font-variant-numeric: tabular-nums; }
+.quote-settings .muted, .runtime .muted { font-size: .85rem; }
+.talk .more { margin: 0; padding: 14px 24px; border-top: 1px solid var(--line); }
+.talk .more > summary { margin: 0; }
+.talk .more .scales { margin: 12px 0 0; }
+.sell [aria-invalid="true"] { border-color: var(--warn); }
+.sell .answer { align-items: start; scroll-margin-top: 16px; overflow-wrap: anywhere; }
+.quote-cost { font-variant-numeric: tabular-nums; background: var(--wash); border-radius: 10px; padding: 18px; }
+.quote-cost h3 { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.quote-cost .tag { font-weight: 500; }
+.quote-cost .cost { margin: 0; }
+.quote-cost .cost b { color: var(--accent); font-size: 2.2rem; letter-spacing: -.04em; }
+.runtime { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.runtime label { margin: 0 0 6px; font-weight: 600; }
+.runtime input { width: 5em; flex: 1 1 5em; }
+.runtime button { font-size: .88rem; padding: 9px 12px; }
+.runtime output { display: block; margin-top: 10px; }
+.runtime .muted { margin-bottom: 0; }
+@media (max-width: 920px) {
+  .quote-grid, .sell .answer { grid-template-columns: minmax(0, 1fr); }
+  .quote-settings { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .quote-grid > *, .sell .answer, .quote-cost { padding: 14px; }
+  .talk .more { padding: 12px 14px; }
+  .quote-fields { grid-template-columns: 1fr; gap: 0; }
+  .quote-fields label { margin: 8px 0 0; }
+  .headcount { margin-top: 14px; }
+  .conversation .say button { padding: 10px 12px; }
+  .conversation .picks button { white-space: normal; text-align: left; }
+  .conversation .log { max-height: 145px; }
+  .segments button { font-size: .84rem; }
+  .speed button span { font-size: .76rem; }
+  .quote-settings .right { margin-left: 0; }
+  .quote-settings .row { gap: 4px; }
+  .headcount .row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .headcount label { grid-column: 1 / -1; }
+  #quote-people { width: 100%; font-size: 1rem; }
+  .quote-cost .cost b { font-size: 1.85rem; }
+  .headcount .segments button { padding: 7px 9px; }
+}
+
+@media (max-width: 365px) {
+  .headcount .row { grid-template-columns: minmax(0, 1fr); }
+  .headcount input[type="text"] { text-align: left; }
+  .speed { flex-wrap: wrap; }
+  .speed button { flex-basis: 100%; }
+  .speed button span { display: inline; margin-left: 8px; }
+}
 
 /* /screen: the big screen for the room */
 .big-screen { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw; padding: 4vw; box-sizing: border-box; }
