@@ -1,5 +1,12 @@
 # For Sacha
 
+## December 12. Desk access and laptop setup
+
+The Machines tab shows saved rates alongside the model list from a read-only question quote.
+The table labels older measurements as tests on file. On a locked Desk the browser checks a candidate
+passcode against the existing protected events feed before remembering it for this tab.
+No API, permissions, rates or database changes. Test with an open Desk and a locked Desk with public viewing.
+
 ## December 12, 5:45pm: your tasks are now in `docs/TASKS.md`
 
 One file for all three of us: what is left, who does it, in what order, and the shapes we agreed so nobody waits. Your section is "Sacha:". **As of 6pm the work is split between you and Emerson only, and you have the capacity math** (using the published numbers in the matcher), which was Tin's. Start with the first pass under "The order". Older lists below are history.

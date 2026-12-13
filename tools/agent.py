@@ -5,7 +5,7 @@
 
 What it does:
   1. Finds this machine's chip and memory and registers with the server.
-  2. Tests itself: serves each small model it has, measures the speed, and reports it.
+  2. Tests each local model on startup and after rejoining a server that lost its registration.
   3. Sends a heartbeat every 5 seconds and asks for jobs. A job loads a model and keeps
      it serving until told to stop, or runs the small training task written in this file.
 Ctrl-C unloads the model and leaves cleanly.
@@ -415,11 +415,13 @@ def speed(reply):
 
 
 class Agent:
-    def __init__(self, server, machine, ollama, say=print):
+    def __init__(self, server, machine, ollama, say=print, skip_test=False):
         self.server, self.machine, self.ollama, self.say = server.rstrip("/"), machine, ollama, say
         self.token = None
         self.refused = False         # True once the server turns the join code down
         self.lock = threading.Lock()
+        self.skip_test = skip_test
+        self.test_pending = False
         self.state = {"status": "idle", "job_id": None, "tokens_per_s": None}
         self.serving = None          # {"job_id": ..., "model": ...} while a model is loaded for a deal
         self.waiting = []            # jobs that arrived while a training task was running
@@ -431,12 +433,15 @@ class Agent:
 
     # -- the server --
 
-    def call(self, method, path, body=None):
-        return http(method, self.server + path, body, {"X-Agent-Token": self.token} if self.token else None)
+    def call(self, method, path, body=None, *, token=None):
+        token = self.token if token is None else token
+        return http(method, self.server + path, body, {"X-Agent-Token": token} if token else None)
 
     def register(self):
         got = http("POST", self.server + "/agents/register", self.machine)
-        self.token = got["agent_token"]
+        with self.lock:
+            self.token = got["agent_token"]
+            self.test_pending = not self.skip_test
         self.say(f"Registered as machine {got['machine_id']}.")
 
     def set(self, **changes):
@@ -456,7 +461,8 @@ class Agent:
             return True
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                self.token = None        # the server forgot this machine; register again next time
+                with self.lock:
+                    self.token = None    # the server forgot this machine; register again next time
             elif e.code == 403:
                 self.refused = True
                 self.say("The server did not accept the join code.")
@@ -485,8 +491,21 @@ class Agent:
             return None
         return mem if self.machine.get("has_nvidia") else round(mem * USABLE_SHARE, 1)
 
-    def self_test(self):
+    def test_when_idle(self):
+        """Only the main loop runs models. A heartbeat can request another test even during this one."""
+        with self.lock:
+            if (not self.test_pending or not self.token or self.stopping.is_set() or self.serving
+                    or self.waiting or self.state["status"] != "idle" or self.state["job_id"] is not None):
+                return
+            token = self.token
+            self.test_pending = False
+        sent = self.self_test(token)
+        if sent and self.token == token:
+            self.say(f"Speed test done. {sent} results sent.")
+
+    def self_test(self, token=None):
         """Serves each model that should fit, measures it at two request sizes, and reports each result."""
+        token = token or self.token
         have, room, sent = self.ollama.downloaded(), self.usable_gb(), 0
         if not have:
             self.say("No models to test. Start Ollama and download one, for example: ollama pull " + MODELS[0])
@@ -494,7 +513,7 @@ class Agent:
         self.set(status="testing")
         try:
             for model, size in have.items():
-                if self.stopping.is_set():
+                if self.stopping.is_set() or self.token != token:
                     break
                 size_gb = size / 1e9 if isinstance(size, (int, float)) else None
                 if room is not None and size_gb is not None and size_gb > room:
@@ -503,8 +522,12 @@ class Agent:
                 try:
                     self.ollama.generate(model, "Say hello.", 8)                 # warm up; result discarded
                     for label, prompt, max_tokens in SIZES:
+                        if self.token != token:
+                            break
                         runs = [speed(self.ollama.generate(model, f"Request {i + 1}.\n{prompt}", max_tokens))
                                 for i in range(RUNS)]                           # the number keeps each prompt uncached
+                        if self.token != token:
+                            break
                         runs = [r for r in runs if r]
                         if not runs:
                             self.say(f"{model}, {label}: no timing came back.")
@@ -516,7 +539,8 @@ class Agent:
                             "ms_per_token": round(mid["ms_per_token"], 2), "first_token_s": round(mid["first_token_s"], 3),
                             "requests_per_s": round(mid["requests_per_s"], 4) if "requests_per_s" in mid else None,
                             "source": "measured",
-                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by {self.ollama.NAME}"})
+                            "source_note": f"agent self-test, {label} request, median of {len(runs)}, served by {self.ollama.NAME}"},
+                            token=token)
                         sent += 1
                         self.say(f"{model}, {label}: {mid['tokens_per_s']:.1f} tokens a second.")
                     self.where = self.ollama.runs_on(model) or self.where
@@ -658,6 +682,8 @@ class Agent:
             return
         if job:
             self.handle(job)
+        elif not self.waiting:
+            self.test_when_idle()
         while self.waiting:
             self.handle(self.waiting.pop(0))
 
@@ -681,7 +707,7 @@ def main():
     ap.add_argument("--ollama", default="http://localhost:11434", help="where Ollama listens on this machine")
     ap.add_argument("--llama", nargs=3, metavar=("PROGRAM", "FILE", "MODEL"),
                     help="serve this one model file with llama.cpp's llama-server instead of Ollama")
-    ap.add_argument("--skip-test", action="store_true", help="do not run the speed test at the start")
+    ap.add_argument("--skip-test", action="store_true", help="skip speed tests at startup and after reconnecting")
     ap.add_argument("--once", action="store_true", help="register, send one heartbeat, and leave (for checking)")
     args = ap.parse_args()
 
@@ -691,7 +717,7 @@ def main():
     print(f"This machine: {machine['chip']}, {mem} memory, {machine['os']}")
     print("Models ready to serve:", ", ".join(machine["models_available"]) or "none found")
 
-    agent = Agent(args.server, machine, ollama)
+    agent = Agent(args.server, machine, ollama, skip_test=args.skip_test)
 
     def closed(*_):              # closing the window leaves as cleanly as Ctrl-C
         raise KeyboardInterrupt
@@ -709,10 +735,7 @@ def main():
             return 0
         threading.Thread(target=agent.beat_forever, daemon=True).start()
         print(f"Sending a heartbeat every {BEAT_SECONDS} seconds. Ctrl-C to leave.")
-        if not args.skip_test:
-            sent = agent.self_test()
-            if sent:
-                print(f"Speed test done. {sent} results sent.")
+        agent.test_when_idle()
         while True:
             agent.poll()
             time.sleep(BEAT_SECONDS)

@@ -21,6 +21,7 @@ class StandIn:
     """One local server playing both Ollama and the Vitals server. Records every request."""
     def __init__(self):
         self.seen, self.loaded, self.downloaded = [], set(), {MODEL: 1_300_000_000, "not-on-the-list:1b": 5}
+        self.token, self.next_job = None, None
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -39,6 +40,9 @@ class StandIn:
                 outer.seen.append(("GET", self.path, None))
                 if self.path == "/api/tags":
                     return self.answer({"models": [{"name": n, "size": s} for n, s in outer.downloaded.items()]})
+                if self.path == "/agents/jobs/next":
+                    job, outer.next_job = outer.next_job, None
+                    return self.answer({"job": job})
                 self.answer({"job": None})
 
             def do_POST(self):
@@ -56,7 +60,10 @@ class StandIn:
                                         "prompt_eval_count": len(body["prompt"].split()), "prompt_eval_duration": 500_000_000,
                                         "eval_count": n, "eval_duration": n * 20_000_000})
                 if self.path == "/agents/register":
-                    return self.answer({"machine_id": 1, "agent_token": "t"})
+                    outer.token = f"t{len(outer.posts(self.path))}"
+                    return self.answer({"machine_id": 1, "agent_token": outer.token})
+                if self.path in ("/agents/heartbeat", "/measurements") and self.headers.get("X-Agent-Token") != outer.token:
+                    return self.answer({"code": "bad_agent"}, 401)
                 self.answer({"ok": True})
 
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -100,6 +107,69 @@ def test_a_model_too_big_for_the_machine_is_skipped(rig):
     s, a = rig
     s.downloaded[MODEL] = 12_000_000_000          # 12 GB against 70% of 16 GB
     assert a.self_test() == 0 and s.posts("/measurements") == []
+
+
+def reconnect(s, a):
+    old = s.token
+    s.token = None  # The server no longer knows this machine.
+    assert not a.beat() and a.token is None
+    assert a.beat() and a.token == s.token and a.token != old
+
+
+def test_reconnect_retests_once_on_the_idle_poll_after_pending_jobs(rig):
+    s, a = rig
+    a.test_when_idle()  # startup
+    assert len(s.posts("/measurements")) == 2
+    reconnect(s, a)
+    assert len(s.posts("/measurements")) == 2  # heartbeat does no model work
+    s.next_job = {"id": 7, "kind": "serve", "model_id": MODEL}
+    a.poll()
+    a.poll()
+    assert a.serving and MODEL in s.loaded and len(s.posts("/measurements")) == 2
+    a.waiting.append({"id": 7, "kind": "stop"})
+    a.poll()
+    assert not a.serving and len(s.posts("/measurements")) == 2
+    a.poll()
+    assert len(s.posts("/measurements")) == 4
+    assert a.beat()
+    a.poll()
+    assert len(s.posts("/measurements")) == 4
+
+
+def test_reconnect_during_test_requires_a_new_pair_of_measurements(rig, monkeypatch):
+    s, a = rig
+    generate = a.ollama.generate
+
+    def reset_during_warmup(*args):
+        monkeypatch.setattr(a.ollama, "generate", generate)
+        reconnect(s, a)
+        return generate(*args)
+
+    monkeypatch.setattr(a.ollama, "generate", reset_during_warmup)
+    a.test_when_idle()
+    assert s.posts("/measurements") == []
+    a.poll()
+    a.poll()
+    assert [r["output_tokens"] for r in s.posts("/measurements")] == [32, 128]
+
+
+@pytest.mark.parametrize("option", ["--once", "--skip-test"])
+def test_skip_modes_never_run_speed_tests(rig, monkeypatch, option):
+    s, a = rig
+    poll = agent_mod.Agent.poll
+
+    def rejoin_and_exit(agent):
+        assert option == "--skip-test"
+        reconnect(s, agent)
+        poll(agent)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("sys.argv", ["agent.py", "--server", s.url, "--ollama", s.url, "--name", "Test", option])
+    monkeypatch.setattr(agent_mod, "detect", lambda: {**a.machine, "chip": "Test", "os": "Test"})
+    monkeypatch.setattr(agent_mod.signal, "signal", lambda *_: None)
+    monkeypatch.setattr(agent_mod.Agent, "poll", rejoin_and_exit)
+    assert agent_mod.main() == 0
+    assert s.posts("/measurements") == [] and s.posts("/api/generate") == []
 
 
 def test_serve_try_and_stop(rig):

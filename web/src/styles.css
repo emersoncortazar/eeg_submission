@@ -229,8 +229,18 @@ a.button { display: inline-block; text-decoration: none; border-radius: 8px; pad
 h2.big { font-size: 1.35rem; margin: 0 0 8px; } h4 { margin: 12px 0 6px; }
 .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: start; }
 .two .card { margin: 0; }
-.teamnav { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: .9rem; }
-.teamnav a { color: var(--muted); text-decoration: none; } .teamnav a.active { color: var(--ink); font-weight: 600; }
+.teamnav { align-items: center; display: flex; flex-wrap: wrap; padding: 6px 20px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.teamnav a { padding: 4px 0; margin-right: 14px; color: var(--muted); text-decoration: none; } .teamnav a.active { color: var(--ink); font-weight: 600; }
+.teamnav button { margin-left: auto; font-size: inherit; padding: 4px 10px; }
+.hig .card.laptop-setup { margin: 16px 0; padding: 16px; overflow-wrap: anywhere; }
+.laptop-setup .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 32px; }
+.laptop-setup strong { display: block; }
+.laptop-setup a { font-weight: 600; }
+.setup-help { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; font-size: .92rem; }
+@media (max-width: 720px) {
+  .laptop-setup .row { grid-template-columns: minmax(0, 1fr); }
+  .laptop-setup .right { margin-left: 0; }
+}
 .foot { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; display: flex; gap: 18px; font-size: .9rem; } .foot a { color: var(--muted); }
 
 /* What to sell */

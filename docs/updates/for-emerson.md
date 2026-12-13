@@ -1,5 +1,13 @@
 # For Emerson
 
+## December 12. Desk access and rejoining
+
+The web build includes the updated agent. A Netlify rebuild is enough for these changes.
+Once a laptop is idle and free of holds, its owner can stop the previous agent and use the join instructions
+with the same name. Wait for “Speed test done.” A fresh registration now schedules another test when idle.
+The open Desk allows public edits. If the team wants restricted editing, coordinate the server configuration
+separately because redeploying Render resets the demo data.
+
 ## December 12, evening. GPU sizing and traffic
 
 The old first-token check made each request wait for every prompt in the batch. The new estimate

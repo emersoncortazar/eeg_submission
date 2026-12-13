@@ -18,7 +18,7 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 - Lightning sizing uses our measured L4 and A100 80 GB tests and published NVIDIA NIM group tests where supported and flags estimates from larger requests or GPU specifications. The tests are offline. They do not establish live capacity.
 
 - A laptop joins in a few seconds from a browser, or fully with one line. Three team laptops have joined.
-- A full machine tests its own speed and reports it.
+- A full machine tests its own speed and reports it. The updated agent also schedules a test after a fresh registration on reconnect, once idle. Laptops running the previous download need to restart with the updated agent.
 - A partner is added on the desk and gets a link. A deal is registered, held, approved, declined or released.
 - Approving a deal that names a model loads that model on the laptop. "Try it" returns a real answer. Release unloads it.
 - The Board shows every machine, period by period. The Plan shows what is expected to be free.
@@ -39,10 +39,11 @@ Core is due at 6:00pm. Real machines are due at 9:00pm.
 
 - A laptop can also join by pasting one short line, which asks for a name and then runs in its own window with the browser closed (no Ollama, no account; run on one Windows laptop, not yet on a real Mac). See `docs/machines.md`.
 
-- **Laptop quotes** on EEG Demo and `/rent` (local until deployed). Join a laptop and finish its test. Set its rate at `/desk?tab=machines`. Choose a short task, review an estimate and start it. The cheapest eligible laptop wins. An approved substitute must fit at the same or lower rate before the task starts. The receipt uses time held. No payments. Tested with isolated clients and browser fixtures. A live laptop rehearsal is still needed.
+- **Laptop quotes** on EEG Demo and `/rent`. Set a rate at `/desk?tab=machines`. Preview training at `/?task=train` without starting a job. Text tasks need a current speed test. The cheapest eligible laptop wins. An approved substitute must fit at the same or lower rate before the task starts. The receipt uses time held. No payments. Tested with isolated clients and browser fixtures. A live laptop rehearsal is still needed.
+- **Desk access and retesting** (pending a web deploy). The footer follows the server's lock setting. Only a locked Desk asks for a passcode. An open Desk allows visitors to edit rates. The Machines tab separates saved rates and current model tests from historical records. This change needs only a rebuilt site with its updated agent download. No Render redeploy or price changes are required to install it.
 - **Deployment order for the demo**. Coordinate the API deploy first because Render's temporary database resets. Rebuild the web app against that API. Rejoin and retest laptops, then set rates again. Keep `DESK_PASSCODE` configured to restrict rate edits and enable `OPEN_RENT=1` for public rentals. The new client requires the quote endpoint.
 
-- **Two tabs.** EEG Demo (`/`): rent a computer, the laptops right now, add yours. Lightning AI viewer (`/lightning`): GPU prices and specs, and the operator's fleet, empty until a spreadsheet is loaded. Tin's recommendation is at its top (`web/src/components/Recommend.tsx`): what the customer needs goes in; the GPUs, monthly cost and reason come out. The Desk, Plan and Send a job are under "Team sign-in".
+- **Two tabs.** EEG Demo (`/`) covers laptop rentals and joining. Lightning AI viewer (`/lightning`) covers GPU sizing, prices and the operator's fleet. The team screens are under “Team desk” or “Team sign-in” when locked.
 - **Fleet** (`/board`): share of GPUs in use, a table by GPU type, and a map with one square for each machine, filled by how much of it is in use. Select one for its detail. Checked with five laptops and with 4,500 test servers. Laptops gone for ten minutes are left out of the counts.
 
 - The Lightning table displays the dated catalog with links to hardware sources and identifies Studio rates. A secondary source failure leaves the catalog usable. Refreshing external sources does not update the manually entered Lightning rates.
