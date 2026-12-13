@@ -40,7 +40,7 @@ export function Layout() {
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
     : view === 'client' ? [['/', W.lightning.tab]]
-    : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan]]
+    : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs]]
   const n = data?.machines_connected ?? 0
   // A partner is never shown the size of the fleet, only whether anything is connected.
   const machinesLine = n === 0 ? W.connected.none
