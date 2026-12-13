@@ -364,3 +364,12 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .big-label { font-size: 2.4vw; margin: 0.5rem 0; }
 .big-down { font-size: 2.4vw; }
 @media (max-width: 800px) { .big-screen { grid-template-columns: 1fr; } .big-site, .big-label, .big-down { font-size: 1.4rem; } .big-number { font-size: 30vw; } .big-count h1 { font-size: 2rem; } }
+/* Team screens (Desk, Send a job, Plan, About) live in the top header with the two tabs. */
+.top .nav-sep { width: 1px; align-self: stretch; margin: 4px 6px; background: var(--line); }
+.top .signout { margin-left: auto; font-size: .9rem; padding: 5px 12px; }
+@media (max-width: 640px) {
+  .top { flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; }
+  .top nav { order: 3; width: 100%; flex-wrap: wrap; gap: 2px; margin: 0 -6px; }
+  .top nav a { white-space: nowrap; padding: 6px 10px; }
+  .top .nav-sep { flex: none; }
+}

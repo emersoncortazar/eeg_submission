@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { ApiError, USE_STUBS, getPasscode, setPasscode, status, verifyDesk } from '../api'
 import { deskAccess } from '../desk'
 import { longDate } from '../format'
@@ -24,7 +24,8 @@ export function Layout() {
   const { data, error } = useLoad(status, [retry], 5000)
   const access = deskAccess(data, useSignedIn())
   const partnerSide = pathname.startsWith('/p/')
-  const teamPage = ['/desk', '/jobs', '/plan', '/about', '/board'].includes(pathname)
+  // The team's screens sit in the top header with the two tabs, everywhere but a partner's link and joining.
+  const showTeam = !partnerSide && pathname !== '/join'
   const links = pathname === '/join' ? []      // someone joining a laptop is shown nothing else
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
@@ -40,7 +41,10 @@ export function Layout() {
         <span className="brand">{W.product}</span>
         <nav aria-label="Screens">
           {links.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
+          {showTeam && <span className="nav-sep" aria-hidden="true" />}
+          {showTeam && team.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
         </nav>
+        {showTeam && access === 'signedIn' && <button type="button" className="signout" onClick={() => setPasscode('')}>{W.desk.signOut}</button>}
       </header>
       {USE_STUBS && <p className="banner loud">{W.stubs}</p>}
       <p className="banner quiet" role="status">
@@ -48,15 +52,7 @@ export function Layout() {
           <>{machinesLine}{data.price_list_read && ` · ${W.connected.priceList} ${longDate(data.price_list_read)}`}</>
         )}
       </p>
-      {teamPage && <nav className="teamnav" aria-label={W.nav.team}>
-        {team.map(([to, label]) => <NavLink key={to} to={to} end>{label}</NavLink>)}
-        {access === 'signedIn' && <button type="button" onClick={() => setPasscode('')}>{W.desk.signOut}</button>}
-      </nav>}
       <main><Outlet context={data} /></main>
-      {!partnerSide && !teamPage && pathname !== '/join' && <footer className="foot">
-        <Link to="/about">{W.home.about}</Link>
-        <Link to="/desk">{access === 'locked' ? W.home.team : W.home.desk}</Link>
-      </footer>}
     </>
   )
 }
