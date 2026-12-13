@@ -84,6 +84,11 @@ export const W = {
     status: { requested: 'Waiting for the desk', approved: 'Approved', declined: 'Declined', expired: 'Hold expired', signed: 'Signed', released: 'Released' } as Record<string, string>,
     holdLeft: 'left on the hold',
     conflict: 'This customer is already registered. The desk will contact you.',
+    tryIt: {
+      title: 'Try it', on: 'is running', question: 'Ask it a question', example: 'What is a GPU?', ask: 'Ask', asking: 'Asking',
+      loading: 'The model is still loading on this machine. This takes a few seconds.',
+      from: 'Answered by', speed: 'tokens a second', measured: 'measured',
+    },
   },
   board: {
     title: 'Fleet', titles: { joined: 'GPUs right now', operator: 'Lightning\'s fleet' },

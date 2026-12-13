@@ -85,6 +85,9 @@ export const registerDeal = (token: string, req: DealRequest) =>
   call<DealCreated>('POST', '/deals', 'deal-created', { token }, req)
 export const myDeals = (token: string) => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { token })
 export const allDeals = () => call<{ deals: Deal[] }>('GET', '/deals', 'deals', { desk: true })
+/** Asks the model an approved deal is running one question. The answer comes from that machine. */
+export const tryDeal = (token: string, id: number, prompt: string) =>
+  call<{ reply: string; tokens_per_s: unknown }>('POST', `/deals/${id}/try`, null, { token }, { prompt })
 export const dealAction = (id: number, action: DeskAction) =>
   call<{ status: string }>('POST', `/deals/${id}/${action}`, null, { desk: true })
 export const partners = () => call<{ partners: Partner[] }>('GET', '/partners', 'partners', { desk: true })
