@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { demo: 'EEG Demo', lightning: 'Lightning AI viewer', team: 'Team screens', rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'Fleet', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
+  nav: { client: 'Client view', sales: 'Sales desk view', views: 'Who is looking', demo: 'EEG Demo', lightning: 'Lightning AI viewer', team: 'Team screens', rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'GPUs', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -213,10 +213,10 @@ export const W = {
     lastRun: 'Last task', errorWent: 'error went from', to: 'to', cannotServe: 'A browser tab cannot serve a model.',
   },
   paste: {
-    title: 'Add your laptop', windows: 'Windows', mac: 'Mac', copy: 'Copy',
-    what: 'Copy one line, paste it on your laptop, and press Enter. It asks for a name, and that is all. You can close the browser afterwards.',
+    title: 'Add a laptop or a GPU server', windows: 'Windows', mac: 'Mac or Linux', copy: 'Copy',
+    what: 'Copy one line, paste it on the computer, and press Enter. It asks for a name, and that is all. You can close the browser afterwards.',
     openWindows: 'Press the Windows key, type PowerShell, and press Enter. Then paste:',
-    openMac: 'Press Cmd and Space, type Terminal, and press Return. Then paste:',
+    openMac: 'On a Mac, press Cmd and Space, type Terminal, and press Return. On a Linux machine or a rented GPU server, open its terminal (over SSH is fine). Then paste:',
     agree: [
       'It downloads a small AI model and the program that runs it, about 550 MB, into one folder. No account and no app to set up.',
       'Your laptop then answers questions and runs short training tasks that our team and visitors to this site send.',
@@ -229,8 +229,13 @@ export const W = {
     connecting: 'Waiting for the GPU estimator to connect. This page retries automatically.', unavailable: 'GPU estimates are unavailable right now. You can still check the price list below.',
     load: 'Load a fleet from a spreadsheet', note: 'A hackathon project by Emerson, Tin and Sacha. Not made or endorsed by Lightning AI.',
   },
+  footer: {
+    title: 'Add a laptop or a GPU',
+    lead: 'Any Mac, Windows or Linux computer joins with one line, including a GPU server you rent. Or join from this browser with nothing to install.',
+    about: 'Where every number comes from',
+  },
   home: {
-    title: 'EEG Demo', lead: 'The laptops in this room form a small data center. See what each one is doing, and add yours.',
+    title: 'EEG Demo', lead: 'Every GPU in our small data center, the laptops in this room and the GPU servers we rent, and what each one is doing right now.',
     joinTitle: 'Or use only your browser',
     joinWhat: 'One click. Nothing to install. It downloads a small AI model into this browser (about 300 MB, once), then your laptop answers questions and runs short training tasks that our team and visitors to this site send. Close the tab to stop.',
     code: 'Join code', go: 'Agree and join',

@@ -364,12 +364,28 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .big-label { font-size: 2.4vw; margin: 0.5rem 0; }
 .big-down { font-size: 2.4vw; }
 @media (max-width: 800px) { .big-screen { grid-template-columns: 1fr; } .big-site, .big-label, .big-down { font-size: 1.4rem; } .big-number { font-size: 30vw; } .big-count h1 { font-size: 2rem; } }
-/* Team screens (Desk, Send a job, Plan, About) live in the top header with the two tabs. */
-.top .nav-sep { width: 1px; align-self: stretch; margin: 4px 6px; background: var(--line); }
+/* Top header: brand, the two views (who is looking), then that view's screens. */
+.top .views { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--wash); flex: none; }
+.top .views a { padding: 5px 12px; border-radius: 7px; text-decoration: none; color: var(--muted); font-weight: 500; font-size: .92rem; white-space: nowrap; }
+.top .views a.on { background: var(--card); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+.top nav.screens { padding-left: 16px; border-left: 1px solid var(--line); }
 .top .signout { margin-left: auto; font-size: .9rem; padding: 5px 12px; }
+/* Footer: add a laptop or GPU server, and where numbers come from */
+.site-foot { display: grid; gap: 12px; max-width: 1180px; margin: -24px auto 0; padding: 0 20px 40px; }
+.site-foot .add-foot > summary { cursor: pointer; display: grid; gap: 2px; list-style-position: outside; }
+.site-foot .add-foot > summary b { color: var(--accent); font-size: 1.02rem; }
+.site-foot .add-foot[open] > summary { margin-bottom: 16px; }
+.site-foot .add-foot .two { margin-bottom: 12px; }
+.site-foot .add-foot .card { box-shadow: 0 0 0 .5px var(--line); }
+.site-foot .foot-links { display: flex; gap: 16px; font-size: .9rem; }
+.site-foot .foot-links a { color: var(--muted); }
 @media (max-width: 640px) {
-  .top { flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; }
-  .top nav { order: 3; width: 100%; flex-wrap: wrap; gap: 2px; margin: 0 -6px; }
-  .top nav a { white-space: nowrap; padding: 6px 10px; }
-  .top .nav-sep { flex: none; }
+  .top { flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; }
+  .top .views { order: 2; }
+  .top .signout { order: 1; }
+  .top nav.screens { order: 3; width: 100%; padding-left: 0; border-left: 0; flex-wrap: wrap; gap: 2px; margin: 0 -6px; }
+  .top nav.screens a { white-space: nowrap; padding: 6px 10px; }
+  .site-foot { padding: 0 14px 32px; }
 }
+/* Many GPUs with similar names (Rented GPU 1, 2, ...): show the whole name on up to two lines. */
+.map.big .unit b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
