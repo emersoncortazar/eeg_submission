@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { capacity, machines } from '../api'
-import { MachineCard } from '../components/MachinesNow'
+import { MachineCard, MachineTile } from '../components/MachinesNow'
 import { ago, chipName } from '../format'
 import type { Machine } from '../types'
 import { useLoad } from '../useLoad'
@@ -117,7 +117,7 @@ export function Board({ whose = 'all' }: { whose?: 'all' | 'joined' | 'operator'
                   style={u.gpus > 1 && u.state !== 'off' ? { '--to-use': `${100 * u.use / u.gpus}%`, '--to-held': `${100 * (u.use + u.held) / u.gpus}%` } as CSSProperties : undefined}
                   data-many={u.gpus > 1 || undefined} onClick={() => setPicked(picked === u.id ? null : u.id)}
                   onMouseEnter={e => { const b = e.currentTarget.getBoundingClientRect(); setTip({ x: b.left + b.width / 2, y: b.top, u }) }}>
-                  {size === 'big' && <><b>{u.name}</b><span>{u.doing}</span></>}
+                  {size === 'big' && <MachineTile m={u.m} name={u.name} doing={u.doing} />}
                   {size === 'mid' && <span>{u.gpus > 1 ? `${u.use}/${u.gpus}` : ''}</span>}
                 </button>
               ))}</div>

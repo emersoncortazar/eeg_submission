@@ -120,3 +120,7 @@ so here is what changed, display only:
   run?"), then the live GPU board with its bars and In use, On hold, Free and Offline labels, a "Reserve a GPU now" button
   that opens the existing `/rent` flow, and the price table. `Home.tsx` is deleted. The calculator, Recommend, Prices and
   the rent code are untouched; only the page around them and some words changed.
+- Sacha: each Board tile (when 30 or fewer machines are shown) now carries the panel's key facts: state, hourly rate,
+  GPU or processor use and memory use as small bars, and graphics chip · memory · system. Clicking a tile still opens the
+  full panel. The tiles come from a new `MachineTile` in `MachinesNow.tsx`, which reads the same machine fields as `MachineCard`. Display only.
+  It also fixes the Get GPUs page running wider than a phone screen (a grid item without `min-width: 0`).
