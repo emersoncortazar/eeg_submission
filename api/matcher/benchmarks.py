@@ -1,13 +1,20 @@
-"""Published NIM 1.8.0 results for a complete GPU group, not for each GPU in it."""
+"""Load-test results for a complete GPU group, not for each GPU in it.
+
+Two files, one row shape: data/benchmarks.json is NVIDIA's published NIM 1.8.0 tables; data/measured.json is tests the
+team ran itself with tools/bench_gpu.py (those rows carry `measured_by`)."""
 import json
 from pathlib import Path
 
 _DATA = Path(__file__).resolve().parents[2] / "data" / "benchmarks.json"
+_MEASURED = _DATA.with_name("measured.json")
 
 
 def _index():
     groups = {}
-    for row in json.loads(_DATA.read_text(encoding="utf-8"))["benchmarks"]:
+    rows = json.loads(_DATA.read_text(encoding="utf-8"))["benchmarks"]
+    if _MEASURED.exists():
+        rows = rows + json.loads(_MEASURED.read_text(encoding="utf-8"))["benchmarks"]
+    for row in rows:
         key = (row["model_id"], row["chip_id"], row["gpu_memory_gb"], row["gpu_count"],
                row["precision"], row["input_tokens"], row["output_tokens"])
         groups.setdefault(key, []).append(row)

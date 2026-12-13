@@ -37,3 +37,14 @@ server with its date. This file records the conditions, so a number can be trace
 | One "Try it" question through an approved deal | 33.8 |
 
 This is a different model, at different precision, in different software from the Ollama rows above. Do not compare the two.
+
+## Our own GPU load test: Llama 3.1 8B on one L4, December 12, 2026
+
+The rows are in `data/measured.json`. This is how they were made, so each can be traced.
+
+- **Machine:** a Lightning AI Studio with one L4 (24 GB), rented by Emerson.
+- **Serving software:** vLLM 0.35.0, `vllm serve unsloth/Meta-Llama-3.1-8B-Instruct --max-model-len 8192`. The model loaded at full size (bfloat16), 14.96 GiB.
+- **Test:** `tools/bench_gpu.py`. A fixed request sent from 1, 2, 4 ... 256 people at once, 45 seconds a step (40 for the second size). Every reply is forced to the full length. First-token time and time for each later token are medians over the requests in the step; tokens a second is everything the GPU wrote divided by the step's length.
+- **Sizes:** 1,000 tokens in and 250 out (the server counted 1,001), then 200 in and 200 out (counted 201).
+- **Result:** no request failed at any step. With 1,000 in and 250 out, 64 at once gave 748 tokens a second at 82 ms a token and 0.92 s to the first; 128 at once gave 1,072 at 106 ms; 256 gave 1,182 at 153 ms and 2.8 s.
+- **Limits:** one run, one machine, one evening. The numbers were read off the test's printout on screen, not copied from its file. The first server that was started hung before loading the model; the test ran against a second copy on the same machine.

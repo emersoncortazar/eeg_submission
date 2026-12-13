@@ -70,12 +70,15 @@ def _quote(row, units, chips, w, spec):
                            f"{r['ttft_ms']} ms to first token, {r['itl_ms']} ms between tokens. "
                            f"{r['tokens_per_s']} output tokens/s / {reply} = {r['tokens_per_s']/reply:.3f} requests/s per group.")
         source = next(iter(measured.values()))
-        note = f"NVIDIA NIM {source['nim_version']} tests of {spec['name']} on " + ", ".join(sources)
+        ours = [r for r in measured.values() if r.get("measured_by")]
+        who = (f"Our own load test ({ours[0]['engine']}, {ours[0]['date_read']})" if len(ours) == len(measured)
+               else f"NVIDIA NIM {source['nim_version']} tests" if not ours else "NVIDIA NIM tests and our own load test")
+        note = f"{who} of {spec['name']} on " + ", ".join(sources)
         if proxy:
             note += " using larger test requests for some sizes"
         if formula:
             note += " plus estimates from GPU specifications"
-        evidence = dict(kind="calculated" if proxy or formula else "published",
+        evidence = dict(kind="calculated" if proxy or formula else "measured" if len(ours) == len(measured) else "published",
                         note=note, source_url=source["source_url"])
     details.append(evidence["note"])
     cost = prices(counts, {k: chips[k]["price_per_hour"] for k in counts}, w.periods)
