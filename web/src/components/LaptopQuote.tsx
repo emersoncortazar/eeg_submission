@@ -153,7 +153,7 @@ export function LaptopQuote({ check, comparison, swap, onSwap, retry, onPreview 
               <div className="row">
                 {desk && (!!c?.unpriced || !!c?.untested) &&
                   <Link to="/desk?tab=machines">{c?.untested ? R.setup : R.rates}</Link>}
-                <Link to="/#add" onClick={() => document.getElementById('add')?.scrollIntoView()}>{R.add}</Link>
+                {desk && <Link to="/desk?tab=machines">{R.add}</Link>}
               </div>
             </>
           )}

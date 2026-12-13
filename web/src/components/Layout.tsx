@@ -65,7 +65,7 @@ export function Layout() {
         )}
       </p>
       <main><Outlet context={data} /></main>
-      {showTeam && <AddFooter status={data} />}
+      {showTeam && <AddFooter />}
     </>
   )
 }
