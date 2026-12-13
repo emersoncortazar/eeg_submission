@@ -129,3 +129,7 @@ so here is what changed, display only:
 Each card on the board now shows the two busiest of GPU, GPU memory, processor and memory (`web/src/tileMeters.ts`,
 `pickMeters`), in a fixed order, and keeps its bars until a hidden one is 5 points higher, so cards do not flicker.
 An idle GPU machine still shows GPU first. Presentation only; tests in `web/tests/tile-meters.test.mjs`.
+
+## Plan tab out of the header (Sacha, Dec 13)
+Sacha asked to remove the "What will be free" (Plan) tab. It is gone from the sales desk header in `Layout.tsx`.
+The `/plan` page and route are kept, so a saved link still works and still counts as the sales desk view.
