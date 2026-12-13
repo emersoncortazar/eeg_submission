@@ -1,5 +1,14 @@
 # For Emerson
 
+## Laptop comparisons in the demo
+
+EEG Demo stays focused on the board and joining. Open `/rent?task=train` with two or more idle, priced laptops. Change the duration and check the estimates.
+The first row is the recommendation. The other rates are comparisons only. If the suggested machine
+becomes busy before booking, review the new offer. Question uses a laptop with a current model test.
+If no text task fits and training is available, the preview button switches tasks without starting a rental.
+
+This change only needs the web build. Leave Render running so it keeps the laptop rates and tests.
+
 ## December 12. Desk access and rejoining
 
 The web build includes the updated agent. A Netlify rebuild is enough for these changes.

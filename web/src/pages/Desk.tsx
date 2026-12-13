@@ -43,7 +43,7 @@ function LaptopSetup({ rows }: { rows: Machine[] }) {
         <div><span className="muted">{R.tests}</span>
           <strong>{error ? R.testError : !data ? R.checking : data.models.join(', ') || R.noTest}</strong>
         </div>
-        <Link to={noTests ? '/?task=train' : '/'} className="right">{noTests ? R.tryTraining : R.tryQuote}</Link>
+        <Link to={noTests ? '/rent?task=train' : '/rent'} className="right">{noTests ? R.tryTraining : R.tryQuote}</Link>
       </div>
       {noTests && <div className="setup-help">
         {setup.testing && <p>{R.working}</p>}
