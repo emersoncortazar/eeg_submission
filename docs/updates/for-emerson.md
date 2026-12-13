@@ -98,3 +98,6 @@ so here is what changed, display only:
 - Desk: "Register a deal for a seller" picks a registered partner from a list (capped at what it may sell, through the new
   optional `partner_id` on `POST /deals`), or "Another seller" with a typed name. Length is in minutes, hours or days
   (weeks on a cloud period), turned into periods by `web/src/duration.ts`. Quick check uses the same length field.
+- Later on December 13 Sacha asked for the team links (Desk, Send a job, Plan, About) to move into the top header, next to
+  EEG Demo and Lightning, on every page except a partner's link and joining. The grey second row and the footer links
+  are gone, and Sign out sits at the right of the header. The changes are in `Layout.tsx` and `styles.css`.
