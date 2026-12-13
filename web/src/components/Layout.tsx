@@ -31,7 +31,7 @@ export function Layout() {
   // The two views and the add-a-machine footer show everywhere but a partner's link and joining.
   const showTeam = !partnerSide && pathname !== '/join'
   // Two views, so it is clear who sees what: what a client sees, and the sales desk's own screens.
-  const clientPaths = ['/', '/lightning', '/prices', '/rent']
+  const clientPaths = ['/', '/lightning', '/prices', '/rent']   // one client tab; /lightning shows the same page
   const deskPaths = ['/desk', '/jobs', '/plan', '/board']
   const view: 'client' | 'sales' = deskPaths.includes(pathname) ? 'sales'
     : clientPaths.includes(pathname) ? 'client' : lastView.read() === 'sales' ? 'sales' : 'client'
@@ -39,7 +39,7 @@ export function Layout() {
   const links = pathname === '/join' ? []      // someone joining a laptop is shown nothing else
     : partnerSide
     ? [[`/p/${token}`, W.nav.match], [`/p/${token}/deals`, W.nav.deals]]
-    : view === 'client' ? [['/', W.nav.demo], ['/lightning', W.nav.lightning]]
+    : view === 'client' ? [['/', W.lightning.tab]]
     : [['/desk', W.nav.desk], ['/board', W.nav.board], ['/jobs', W.nav.jobs], ['/plan', W.nav.plan]]
   const n = data?.machines_connected ?? 0
   // A partner is never shown the size of the fleet, only whether anything is connected.
