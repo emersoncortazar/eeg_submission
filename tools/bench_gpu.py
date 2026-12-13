@@ -9,7 +9,7 @@ It talks to any server with the OpenAI completions route, which is what vLLM giv
     pip install vllm
     vllm serve unsloth/Meta-Llama-3.1-8B-Instruct --max-model-len 8192        # leave running; wait for "startup complete"
 
-    python bench_gpu.py --gpu L4 --model-id llama-3.1-8b --bits 16            # in a second terminal
+    python bench_gpu.py --gpu L4 --model-id llama-3.1-8b --bits 16 --sizes 500/125,1000/250,2000/500 > rows.json
 
 Needs nothing but Python. Nothing is sent anywhere except to the server on this machine.
 Every number it prints was measured in this run. It makes none up: a step where every request failed is left out.
@@ -116,6 +116,9 @@ def main():
     p.add_argument("--bits", type=int, required=True, choices=(16, 8, 4), help="how the model is stored on this server")
     p.add_argument("--input-tokens", type=int, default=1000)
     p.add_argument("--output-tokens", type=int, default=250)
+    p.add_argument("--sizes", help="several request sizes in one go, as in/out pairs: 500/125,1000/250,2000/500")
+    p.add_argument("--memory-gb", type=int, help="the GPU's memory, if it is not the usual one for --gpu")
+    p.add_argument("--where", default="Lightning AI Studio", help="where the machine was rented")
     p.add_argument("--levels", default="1,2,4,8,16,32,64,128,256", help="people at once, in steps")
     p.add_argument("--seconds", type=int, default=60, help="how long each step runs")
     p.add_argument("--timeout", type=int, default=300)
@@ -129,32 +132,47 @@ def main():
         con.request("GET", u.path.rstrip("/") + "/v1/models")
         model = json.loads(con.getresponse().read())["data"][0]["id"]
         con.close()
-    prompt = WORD * a.input_tokens
-    print(f"Testing {model} on {a.gpu_count} x {a.gpu}: {a.input_tokens} tokens in, {a.output_tokens} out, {a.seconds} s a step.", file=sys.stderr)
-
-    warm = one_request(a.url, model, prompt, a.output_tokens, a.timeout)
-    if warm is None:
-        sys.exit("The server did not answer a first request. Is it running, and is the model loaded?")
-    print(f"  the server counts that prompt as {warm[3]} tokens", file=sys.stderr)
-
+    engine = "vLLM"
+    try:
+        u = urlparse(a.url)
+        con = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=10)
+        con.request("GET", u.path.rstrip("/") + "/version")
+        engine = "vLLM " + json.loads(con.getresponse().read())["version"]
+        con.close()
+    except (OSError, ValueError, KeyError, http.client.HTTPException):
+        pass
+    memory = a.memory_gb or {"T4": 16, "L4": 24, "L40S": 48, "A100": 80, "H100": 80, "H200": 141, "B200": 180}.get(a.gpu)
+    sizes = [tuple(int(x) for x in pair.split("/")) for pair in a.sizes.split(",")] if a.sizes else [(a.input_tokens, a.output_tokens)]
     rows = []
-    for n in (int(x) for x in a.levels.split(",")):
-        got, bad = step(a.url, model, prompt, a.output_tokens, n, a.seconds, a.timeout)
-        if got is None:
-            print(f"  {n:>4} at once: every request failed ({bad}). Stopping here.", file=sys.stderr)
-            break
-        print(f"  {n:>4} at once: first token {got['first_token_ms']:>9.1f} ms, each token {got['ms_per_token']:>7.2f} ms,"
-              f" {got['tokens_per_s']:>9.1f} tokens a second, {got['requests']} done, {got['failed']} failed", file=sys.stderr)
-        rows.append({"model_id": a.model_id, "gpu": a.gpu, "gpu_count": a.gpu_count, "bits": a.bits,
-                     "input_tokens": got["input_tokens_seen"] or a.input_tokens, "output_tokens": a.output_tokens,
-                     "at_once": n, "first_token_ms": got["first_token_ms"], "ms_per_token": got["ms_per_token"],
-                     "tokens_per_s": got["tokens_per_s"], "requests": got["requests"], "failed": got["failed"],
-                     "kind": "load_test", "source": f"Measured by {a.who} with tools/bench_gpu.py, serving {model}",
-                     "source_url": None, "date_read": date.today().isoformat()})
-        if got["failed"] > got["requests"]:
-            print("  more requests failed than finished: the GPU is past what it can carry. Stopping here.", file=sys.stderr)
-            break
-    print(json.dumps(rows, indent=2))
+    for tokens_in, tokens_out in sizes:
+        prompt = WORD * tokens_in
+        print(f"Testing {model} on {a.gpu_count} x {a.gpu}: {tokens_in} tokens in, {tokens_out} out, {a.seconds} s a step.", file=sys.stderr)
+        warm = one_request(a.url, model, prompt, tokens_out, a.timeout)
+        if warm is None:
+            sys.exit("The server did not answer a first request. Is it running, and is the model loaded?")
+        print(f"  the server counts that prompt as {warm[3]} tokens", file=sys.stderr)
+        for n in (int(x) for x in a.levels.split(",")):
+            got, bad = step(a.url, model, prompt, tokens_out, n, a.seconds, a.timeout)
+            if got is None:
+                print(f"  {n:>4} at once: every request failed ({bad}). Stopping this size here.", file=sys.stderr)
+                break
+            print(f"  {n:>4} at once: first token {got['first_token_ms']:>9.2f} ms, each token {got['ms_per_token']:>7.2f} ms,"
+                  f" {got['tokens_per_s']:>9.2f} tokens a second, {got['requests']} done, {got['failed']} failed", file=sys.stderr)
+            # The same row shape as data/benchmarks.json, plus who, where and how.
+            rows.append({"model_id": a.model_id, "chip_id": a.gpu, "gpu_count": a.gpu_count, "gpu_memory_gb": memory,
+                         "precision": {16: "bf16", 8: "fp8", 4: "int4"}[a.bits],
+                         "input_tokens": tokens_in, "output_tokens": tokens_out, "concurrency": n,
+                         "ttft_ms": got["first_token_ms"], "itl_ms": got["ms_per_token"], "tokens_per_s": got["tokens_per_s"],
+                         "requests": got["requests"], "failed": got["failed"], "seconds_per_step": a.seconds,
+                         "date_read": date.today().isoformat(), "measured_by": a.who, "engine": engine,
+                         "served_as": model, "where": f"{a.where}, {a.gpu_count} x {a.gpu} ({memory} GB)", "tool": "tools/bench_gpu.py",
+                         "source_url": "https://github.com/emersoncortazar/eeg_submission/blob/scaffold/first-hour/docs/measurements.md"})
+            if got["failed"] > got["requests"]:
+                print("  more requests failed than finished: the GPU is past what it can carry. Stopping this size here.", file=sys.stderr)
+                break
+    # One row to a line, so the file can be read and checked a row at a time.
+    print("[\n" + ",\n".join(json.dumps(r) for r in rows) + "\n]")
+
 
 
 if __name__ == "__main__":
