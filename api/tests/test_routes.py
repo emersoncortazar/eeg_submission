@@ -156,3 +156,19 @@ def test_a_browser_tab_joins_the_board_but_is_never_offered(client):
 def test_only_the_desk_sees_the_join_code(client):
     assert client.get("/join-info").status_code == 401
     assert client.get("/join-info", headers=DESK).json() == {"join_code": "test-join"}
+
+
+def test_desk_registers_a_deal_for_a_partner_within_its_allocation(client):
+    one, _ = join(client, "One")
+    two, _ = join(client, "Two")
+    p = client.post("/partners", json={"name": "A", "allocations": [{"chip": f"m{one}", "max_gpus": 1}]}, headers=DESK).json()
+    deal = {"end_customer": "Test customer", "partner_id": p["id"], "chip": f"m{one}", "count": 2, "periods": 2}
+    assert client.post("/deals", json=deal, headers=DESK).json()["code"] == "allocation"            # over what A may sell
+    assert client.post("/deals", json={**deal, "chip": f"m{two}", "count": 1}, headers=DESK).json()["code"] == "allocation"
+    assert client.post("/deals", json={**deal, "partner_id": 999, "count": 1}, headers=DESK).json()["code"] == "no_partner"
+    r = client.post("/deals", json={**deal, "count": 1}, headers=DESK)
+    assert r.status_code == 200, r.json()
+    row = next(d for d in client.get("/deals", headers=DESK).json()["deals"] if d["id"] == r.json()["deal_id"])
+    assert (row["partner"], row["seller_name"]) == ("A", None)
+    used = client.get("/partners", headers=DESK).json()["partners"][0]["allocations"][0]
+    assert (used["max_gpus"], used["used"]) == (1, 1)

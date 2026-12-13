@@ -1,6 +1,12 @@
+import { useCellLabels } from '../hig'
 import { W } from '../words'
+import './pages.css'
+
+const A = W.about
+const KINDS = ['measured', 'published', 'calculated', 'entered'] as const
 
 export function About() {
+  useCellLabels()
   const rows: [string, string, string][] = [
     ['measured', 'Each machine, its chip and its memory', 'Found on the machine by the agent running on it.'],
     ['measured', 'Whether a machine is connected', 'A heartbeat every 5 seconds. Twenty seconds of silence and it is off the board.'],
@@ -14,14 +20,25 @@ export function About() {
     ['entered', 'Partners, what they may sell, and deals', 'Typed in by the people using the tool.'],
   ]
   return (
-    <>
-      <h1>Where every number comes from</h1>
-      <p className="muted">Nothing here is made up. Every value is one of these four kinds.</p>
-      <div className="scroll"><table>
-        <thead><tr><th>Kind</th><th>What you see</th><th>Where it comes from</th></tr></thead>
-        <tbody>{rows.map(([t, a, b]) => <tr key={a}><td><span className="tag">{t}</span></td><td>{a}</td><td>{b}</td></tr>)}</tbody>
-      </table></div>
-      <p className="muted">{W.sources.speed}</p>
-    </>
+    <div className="hig page">
+      <header className="page-head"><h1>{A.title}</h1><p className="lead">{A.lead}</p></header>
+      <div className="kind-cards">
+        {KINDS.map(k => (
+          <div key={k} className="card">
+            <span className="tag">{k}</span>
+            <p>{A.kinds[k]}</p>
+            <span className="muted small">{rows.filter(r => r[0] === k).length} {A.rows}</span>
+          </div>
+        ))}
+      </div>
+      <section>
+        <h2>{A.tableTitle}</h2>
+        <div className="scroll"><table>
+          <thead><tr><th>{A.kind}</th><th>{A.what}</th><th>{A.from}</th></tr></thead>
+          <tbody>{rows.map(([t, a, b]) => <tr key={a}><td><span className="tag">{t}</span></td><td><b>{a}</b></td><td>{b}</td></tr>)}</tbody>
+        </table></div>
+        <p className="muted">{W.sources.speed}</p>
+      </section>
+    </div>
   )
 }

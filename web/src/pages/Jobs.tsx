@@ -9,6 +9,8 @@ import { clock } from '../format'
 import type { SentJob } from '../types'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import { useCellLabels } from '../hig'
+import './pages.css'
 
 const S = W.send
 const LIMITS: Record<string, string> = { any: S.any, relaxed: S.relaxed, normal: S.normal, fast: S.fast }
@@ -23,6 +25,7 @@ function state(j: SentJob): [string, string] {
 
 export function Jobs() {
   const atDesk = useAtDesk()
+  useCellLabels()
   const [tick, setTick] = useState(0)
   const { data, error } = useLoad(listJobs, [tick], 1500)
   const [kind, setKind] = useState<'answer' | 'train'>('answer')
@@ -45,22 +48,20 @@ export function Jobs() {
   const jobs = data?.jobs ?? []
   const count = (k: string) => jobs.filter(j => state(j)[0] === k).length
   return (
-    <>
-      <h1>{S.title}</h1>
-      <p className="muted">{S.what}</p>
+    <div className="hig page">
+      <header className="page-head"><h1>{S.title}</h1><p className="lead">{S.what}</p></header>
       {!atDesk && <p className="card">{S.lookOnly} <Link to="/desk">{W.home.team}</Link></p>}
       {atDesk && <form className="card" onSubmit={submit}>
-        <fieldset className="switch plain">
-          <legend>{S.kind}</legend>
+        <h2>{S.sendTitle}</h2>
+        <div className="choice-picks" role="group" aria-label={S.kind}>
           {(['answer', 'train'] as const).map(k => (
-            <label key={k} className="check">
-              <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} />
-              <span><b>{k === 'answer' ? S.answer : S.train}</b> <span className="muted">{k === 'answer' ? S.answerHint : S.trainHint}</span></span>
-            </label>
+            <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              <b>{k === 'answer' ? S.answer : S.train}</b><span>{k === 'answer' ? S.answerHint : S.trainHint}</span>
+            </button>
           ))}
-        </fieldset>
+        </div>
         {kind === 'answer' ? (
-          <div className="grid">
+          <div className="form-grid">
             <label className="wide">{S.question}
               <input required value={prompt} onChange={e => setPrompt(e.target.value)} maxLength={2000} /></label>
             <label>{S.howFast}
@@ -69,20 +70,20 @@ export function Jobs() {
               </select></label>
           </div>
         ) : (
-          <div className="grid">
+          <div className="form-grid">
             <label>{S.howLong}
               <select value={seconds} onChange={e => setSeconds(Number(e.target.value))}>
                 {[15, 30, 60, 120].map(s => <option key={s} value={s}>{s} {W.desk.seconds}</option>)}
               </select></label>
           </div>
         )}
-        <p className="row">
+        <div className="form-actions">
           <label className="inline">{S.copies}
             <select value={copies} onChange={e => setCopies(Number(e.target.value))}>
               {[1, 2, 3, 5, 10].map(n => <option key={n} value={n}>{n}</option>)}
             </select></label>
           <button className="primary right" disabled={busy}>{copies === 1 ? S.go : `${S.goMany} ${copies}`}</button>
-        </p>
+        </div>
         {problem && <p className="error" role="alert">{problem}</p>}
       </form>}
       {kind === 'answer' && <WhichMachine feel={feel} />}
@@ -91,12 +92,11 @@ export function Jobs() {
       {data && jobs.length === 0 && <p className="card empty">{S.empty}</p>}
       {jobs.length > 0 && (
         <>
-          <p className="legend" role="status">
-            <span><b>{count('waiting')}</b> {S.waiting.toLowerCase()}</span>
-            <span><b>{count('sent') + count('running')}</b> {S.running.toLowerCase()}</span>
-            <span><b>{count('done')}</b> {S.done.toLowerCase()}</span>
-            {count('failed') > 0 && <span><b>{count('failed')}</b> {S.failed.toLowerCase()}</span>}
-          </p>
+          <h2 className="section-title">{S.listTitle}</h2>
+          <div className="desk-stats" role="status">
+            {([[S.waiting, count('waiting')], [S.running, count('sent') + count('running')], [S.done, count('done')], [S.failed, count('failed')]] as const)
+              .map(([label, n]) => <div key={label} className="card"><span className="muted">{label}</span><b>{n}</b><span className="muted small">{S.jobsWord}</span></div>)}
+          </div>
           <div className="scroll"><table className="jobs">
             <thead><tr><th>#</th><th>{S.colJob}</th><th>{S.colState}</th><th>{S.colMachine}</th><th>{S.colResult}</th></tr></thead>
             <tbody>{jobs.map(j => {
@@ -121,6 +121,6 @@ export function Jobs() {
           </table></div>
         </>
       )}
-    </>
+    </div>
   )
 }
