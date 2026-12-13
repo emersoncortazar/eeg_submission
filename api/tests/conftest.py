@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from api import db  # noqa: E402
 from api.main import app  # noqa: E402
+from api.market import routes as market  # noqa: E402
 
 DESK = {"X-Desk-Passcode": "test-passcode"}
 
@@ -22,4 +23,8 @@ def client():
               "profiles", "measurements", "events", "audit"):
         con.execute(f"DELETE FROM {t}")
     con.close()
-    return TestClient(app)
+    yield TestClient(app)
+    # A 202 can leave a writer running. Finish before the next test clears the same database.
+    if market._job is not None:
+        market._job.join()
+        market._job = None

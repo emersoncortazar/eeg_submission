@@ -1,4 +1,7 @@
 """Reading GPU prices and specs. The page and prices below are test inputs; nothing here appears in the product."""
+import time
+from threading import Event
+
 import pytest
 
 from api import settings
@@ -72,3 +75,43 @@ def test_anyone_may_look_but_only_the_desk_may_refresh_and_not_too_often(client,
     monkeypatch.setattr(settings, "PRICES_EVERY_S", 60)
     assert client.post("/prices/refresh", headers=DESK).status_code == 200
     assert client.post("/prices/refresh", headers=DESK).json()["code"] == "too_soon"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_slow_refresh_serves_saved_rows_and_only_starts_once(client, web, monkeypatch, fails):
+    before = client.post("/prices/refresh", headers=DESK).json()
+    release, calls = Event(), []
+
+    def slow_prices(source):
+        calls.append(source["provider"])
+        release.wait(5)
+        if fails:
+            raise reader.Unreadable("it could not be reached")
+        return [{**p, "price_per_hour": p["price_per_hour"] + 1} for p in before["prices"]]
+
+    monkeypatch.setattr(reader, "prices", slow_prices)
+    try:
+        for _ in range(2):
+            start = time.perf_counter()
+            response = client.post("/prices/refresh", headers=DESK)
+            assert time.perf_counter() - start < 1
+            assert response.status_code == 202 and response.json()["refreshing"]
+            assert response.json()["prices"] == before["prices"]
+        assert client.get("/prices").json()["refreshing"]
+        assert client.post("/prices/refresh").status_code == 401
+        assert calls == ["Microsoft Azure"]
+    finally:
+        release.set()
+
+    deadline = time.monotonic() + 3
+    while (done := client.get("/prices").json()).get("refreshing"):
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    if fails:
+        assert done["prices"] == before["prices"]
+        assert "Microsoft Azure was not read" in done["problems"][0]
+    else:
+        assert done["prices"][0]["price_per_hour"] == before["prices"][0]["price_per_hour"] + 1
+        assert not done.get("problems")
+    assert done["specs"]
+    assert calls == ["Microsoft Azure"]

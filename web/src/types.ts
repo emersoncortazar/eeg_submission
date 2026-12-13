@@ -92,7 +92,7 @@ export type Chip = {
 /** Read from public pages with String. gpu is a chip id. The price is US dollars for one GPU for one hour. */
 export type PriceRow = { gpu: string; provider: string; price_per_hour: number; source_url: string; read_at: string; note?: string | null }
 export type SpecRow = { gpu: string; field: 'memory_gb' | 'mem_bandwidth_gbps' | 'compute_tflops'; value: number; source_url: string; read_at: string; note?: string | null }
-export type Prices = { prices: PriceRow[]; specs: SpecRow[]; last_read: string | null; problems?: string[] }
+export type Prices = { prices: PriceRow[]; specs: SpecRow[]; last_read: string | null; refreshing?: boolean; problems?: string[] }
 export type Rental = {
   token: string; reason: string; note: string | null; started_at: string; ends_at: string; ended: boolean
   machine: Pick<Machine, 'name' | 'chip' | 'os' | 'memory_gb' | 'via' | 'up' | 'running'> & { specs: NonNullable<Machine['specs']>; live: Live }
