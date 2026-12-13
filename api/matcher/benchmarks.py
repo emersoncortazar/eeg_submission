@@ -61,7 +61,8 @@ def catalog_units(work, chips, sizes):
             for width, tables in sweeps.items():
                 candidates = (p for p in tables if p[0] >= size[0] and p[1] >= size[1])
                 nearest = min(candidates, key=lambda p: (sum(p), p), default=None)
-                if nearest is not None and sum(nearest) - sum(size) <= work.context_tokens:
+                # A conversation is now as long as its own request, so the allowance for a larger test keeps its old floor.
+                if nearest is not None and sum(nearest) - sum(size) <= max(work.context_tokens, 4000):
                     by_width.setdefault(width, {})[size] = tables[nearest]
                     covered = True
             if not covered:

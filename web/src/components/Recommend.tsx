@@ -44,7 +44,7 @@ const READING_WORDS_A_SECOND = 4      // about 240 words a minute
 // The stops of the detail scales, in tokens. On screen they are words: a token is about three quarters of a word.
 const READS = [100, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000]
 const WRITES = [50, 100, 150, 250, 300, 500, 1000, 2000]
-const REMEMBERS = [4000, 8000, 16000, 32000, 64000, 128000]
+const REMEMBERS = [1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000]
 const STORED = ['auto', '16', '8', '4']
 const nearest = (stops: number[], v: number) => stops.reduce((best, x, i) => Math.abs(x - v) < Math.abs(stops[best] - v) ? i : best, 0)
 const inWords = (tokens: number) => { const w = tokens * 0.75, unit = 10 ** Math.max(0, Math.floor(Math.log10(w)) - 1); return (Math.round(w / unit) * unit).toLocaleString() }
@@ -126,7 +126,7 @@ export function Recommend() {
   const setFeel = (stop: string) => adjust({ feel: FEELS[Number(stop)] })
   const typical = need.kind ? PRESETS[need.kind] : null
   const reads = details.input ?? typical?.input ?? 1000, writes = details.output ?? typical?.output ?? 250
-  const remembers = Math.max(details.context ?? 4000, reads + writes)
+  const remembers = Math.max(details.context ?? 0, reads + writes)
   const touched = Object.values(details).some(v => v !== undefined)
 
   /** A typed message, or a pressed choice (which says exactly which field it fills). */

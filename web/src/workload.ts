@@ -22,7 +22,8 @@ export function toWorkload(q: typeof blank, bits = 16, d: Details = {}): Workloa
   const input = d.input ?? p.input, output = d.output ?? p.output
   return {
     kind: q.kind, model_id: q.model_id.trim(), bits, users_at_peak: q.users,
-    input_tokens: input, output_tokens: output, context_tokens: Math.max(d.context ?? 4000, input + output),
+    input_tokens: input, output_tokens: output, // What one request holds in memory is what it reads plus what it writes, unless the seller says the conversation is longer.
+    context_tokens: Math.max(d.context ?? 0, input + output),
     ms_per_token: p.ms * f, first_token_s: p.first * f,
     budget_per_month: d.budget ?? (q.budget === '' ? null : Number(q.budget)), start: new Date().toISOString(), periods: q.periods,
   }

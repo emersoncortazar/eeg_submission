@@ -83,6 +83,10 @@ def _estimate(chip, model, bucket, target, context):
 def _observation(chip, model, rows, target, context):
     """A test with too many simultaneous full contexts is not a capacity guarantee."""
     def fits_context(row):
+        # A load test at least as long as this conversation already held that many of them at once: when memory ran
+        # short the server queued, and the first-token time in the row shows it. The formula does not overrule it.
+        if row["input_tokens"] + row["output_tokens"] >= context:
+            return True
         memory = total_memory_gb(model["params_billion"] * 1e9, target.bits, row["concurrency"],
                                  context, model["layers"], model["kv_heads"], model["head_dim"])
         return fits(chip["memory_gb"] * chip["shape"], memory)
