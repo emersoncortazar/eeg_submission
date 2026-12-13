@@ -1,5 +1,10 @@
 # For Sacha
 
+## December 13. Desk preview links
+
+Desk → Machines opens `/rent` for a question and `/rent?task=train` when no model tests are available.
+Both links open a preview. The visitor must still choose to rent. No changes to access, rates or the server.
+
 ## December 12. Desk access and laptop setup
 
 The Machines tab shows saved rates alongside the model list from a read-only question quote.

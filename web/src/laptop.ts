@@ -1,4 +1,4 @@
-import type { LaptopRequest, LaptopSpeed, LaptopTerms } from './types.ts'
+import type { LaptopPreview, LaptopRequest, LaptopSpeed, LaptopTerms } from './types.ts'
 import type { W } from './words.ts'
 
 export type Task = keyof typeof W.rent.tasks
@@ -19,6 +19,36 @@ export function dollars(value: number) {
 }
 
 export const durationCost = (rate: number, seconds: number) => dollars(rate * seconds / 3600)
+
+// Only the first match has a reservable quote. The server puts the other matches in rate order.
+export function compareRates({ best, alternatives, counts }: LaptopPreview) {
+  if (!best) return null
+  const { price_per_hour: rate, seconds, minutes } = best.quote
+  const rows = [
+    { name: best.name, model_id: best.model_id, price_per_hour: rate },
+    ...alternatives,
+  ]
+  // "Any tested model" may mix models. Compare to the next match for this model
+  // or training run, including ties. Don't skip a tie to advertise larger savings.
+  const next = alternatives.find(a => a.model_id === best.model_id)
+  const tied = alternatives[0]?.price_per_hour === rate
+  const savings = !tied && next && next.price_per_hour > rate
+    ? { name: next.name, reference: next.price_per_hour, amount: next.price_per_hour - rate,
+        percent: savingsPercent(rate, next.price_per_hour) }
+    : null
+  return {
+    rows, available: counts.available ?? rows.length, seconds: seconds ?? minutes * 60,
+    savings, tied,
+  }
+}
+
+function savingsPercent(rate: number, reference: number) {
+  if (rate === 0) return '100%'
+  const pct = Math.round((reference - rate) / reference * 1000) / 10
+  if (pct === 0) return '<0.1%'
+  if (pct === 100) return '>99.9%'
+  return pct + '%'
+}
 
 export function heldSeconds(terms: LaptopTerms, start: string, end: string) {
   return Math.max(0, Math.min(terms.minutes * 60, Math.floor((Date.parse(end) - Date.parse(start)) / 1000)))
