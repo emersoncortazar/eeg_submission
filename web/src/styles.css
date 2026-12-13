@@ -407,7 +407,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .map.big .unit .tile-meter span { font-size: inherit; }
 .map.big .unit .tile-rate, .map.big .unit .tile-meter, .map.big .unit .tile-specs { font-weight: 400; }
 .map.big .unit .tile-rate strong { font-weight: 650; }
-.map.big .unit .tile-meter { grid-template-columns: 4.6em 1fr 2.6em; }
+.map.big .unit .tile-meter { grid-template-columns: 6.4em 1fr 2.6em; }
 .map.big .unit.free .tile-meter > i > i { background: var(--accent); opacity: 1; }
 .live-gpus > * { min-width: 0; }
 @media (max-width: 640px) {

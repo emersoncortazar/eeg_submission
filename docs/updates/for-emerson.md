@@ -124,3 +124,8 @@ so here is what changed, display only:
   GPU or processor use and memory use as small bars, and graphics chip · memory · system. Clicking a tile still opens the
   full panel. The tiles come from a new `MachineTile` in `MachinesNow.tsx`, which reads the same machine fields as `MachineCard`. Display only.
   It also fixes the Get GPUs page running wider than a phone screen (a grid item without `min-width: 0`).
+
+## GPU cards show the two busiest bars (Sacha, Dec 13)
+Each card on the board now shows the two busiest of GPU, GPU memory, processor and memory (`web/src/tileMeters.ts`,
+`pickMeters`), in a fixed order, and keeps its bars until a hidden one is 5 points higher, so cards do not flicker.
+An idle GPU machine still shows GPU first. Presentation only; tests in `web/tests/tile-meters.test.mjs`.

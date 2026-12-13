@@ -3,6 +3,7 @@ import { dollars } from '../laptop'
 import { chipName } from '../format'
 import type { Machine } from '../types'
 import { W } from '../words'
+import { pickMeters, type MeterKey, type Readings } from '../tileMeters'
 
 const N = W.now
 const whole = (n: number) => Math.round(n).toLocaleString('en-US')
@@ -63,14 +64,19 @@ export function MachineCard({ m }: { m: Machine }) {
 }
 
 /** The same facts, short enough for a tile on the Board: rate, state, how busy, and what the machine is. Display only. */
+const METER_LABEL: Record<MeterKey, string> = { gpu: N.gpuShort, gpuMemory: N.gpuMemoryShort, processor: N.processorShort, memory: N.memoryShort }
+// The bars each card showed last time, so a card keeps its bars until another one is clearly busier.
+const lastPicked = new Map<number | string, MeterKey[]>()
+
 export function MachineTile({ m, name, doing }: { m?: Machine; name: string; doing: string }) {
   const live = m?.live ?? {}, specs = m?.specs ?? {}
   const graphics = m && chipName(specs.graphics ?? (m.via === 'browser' || m.has_nvidia ? m.chip : null))?.replace(/\((R|TM)\)/g, '').trim()
   const memory = !m ? undefined : m.memory_gb !== null ? `${m.memory_gb} GB` : specs.memory_about_gb ? `${N.about} ${specs.memory_about_gb} GB` : undefined
-  const meters: [string, number | undefined][] = live.gpu_pct !== undefined
-    ? [[N.gpuShort, live.gpu_pct], [N.memoryShort, live.gpu_memory_pct ?? live.memory_pct]]
-    : [[N.processorShort, live.processor_pct], [N.memoryShort, live.memory_pct]]
-  const shown = meters.filter(([, v]) => v !== undefined) as [string, number][]
+  const readings: Readings = { gpu: live.gpu_pct, gpuMemory: live.gpu_memory_pct, processor: live.processor_pct, memory: live.memory_pct }
+  const key = m ? m.id : name
+  const picked = pickMeters(readings, lastPicked.get(key))
+  lastPicked.set(key, picked)
+  const shown = picked.map(k => [METER_LABEL[k], readings[k] as number] as [string, number])
   return (
     <>
       <b>{name}</b>

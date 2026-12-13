@@ -105,7 +105,7 @@ export const W = {
     states: { idle: 'Waiting for work', testing: 'Testing its own speed', loading: 'Loading a model', running: 'Running a model', training: 'Training' } as Record<string, string>,
     onGpu: 'On the graphics chip', onCpu: 'On the processor', speedNow: 'Speed now', lastAnswer: 'Speed of its last answer', lastRun: 'Last training run', error: 'Error, lower is better', tiny: 'under 0.0001', time: 'Time',
     steps: 'steps a second', tokens: 'tokens a second', tested: 'of its tested', same: 'of its last run',
-    processorShort: 'CPU', memoryShort: 'Memory', gpuShort: 'GPU', noRate: 'No rate set',
+    processorShort: 'CPU', memoryShort: 'Memory', gpuShort: 'GPU', gpuMemoryShort: 'GPU memory', noRate: 'No rate set',
     processorUse: 'Processor in use', memoryUse: 'Memory in use', gpuUse: 'GPU in use', gpuMemoryUse: 'GPU memory in use', heat: 'GPU temperature',
     noLoad: 'This machine does not report how busy it is.', oldAgent: 'Restart the agent on this machine to see how busy it is.',
   },
