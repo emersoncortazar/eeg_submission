@@ -80,6 +80,7 @@ def _quote(row, units, chips, w, spec):
             note += " plus estimates from GPU specifications"
         evidence = dict(kind="calculated" if proxy or formula else "measured" if len(ours) == len(measured) else "published",
                         note=note, source_url=source["source_url"])
+    details.extend(chips[gpu]["price_note"] for gpu in counts if chips[gpu].get("price_note"))
     details.append(evidence["note"])
     cost = prices(counts, {k: chips[k]["price_per_hour"] for k in counts}, w.periods)
     return gpus, cost, evidence, details

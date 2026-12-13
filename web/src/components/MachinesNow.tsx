@@ -1,4 +1,5 @@
 // What one connected machine is, what it is doing, and how well, from its own heartbeats. Opened from the Board.
+import { dollars } from '../laptop'
 import { chipName } from '../format'
 import type { Machine } from '../types'
 import { W } from '../words'
@@ -28,6 +29,8 @@ export function MachineCard({ m }: { m: Machine }) {
   return (
     <section className="card machine">
       <h3>{m.name}</h3>
+      {m.via !== 'import' && <p>{m.operator_price_per_hour == null ? W.match.noPrice :
+        <><strong>{dollars(m.operator_price_per_hour)}</strong> {W.rent.perHour} <span className="tag">{W.rent.rate}</span></>}</p>}
       <p><b>{N.states[m.running ?? 'idle'] ?? m.running}</b>{model && m.running !== 'idle' && `: ${model}`}</p>
       {live.runs_on && <p className="muted">{live.runs_on === 'gpu' ? N.onGpu : N.onCpu}</p>}
       {training && live.steps_per_s !== undefined && (

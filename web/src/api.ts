@@ -2,7 +2,7 @@
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
-  PriceToWin, SentJob, Status, Recommended, Chip, Prices, Rental } from './types'
+  PriceToWin, SentJob, Status, Recommended, Chip, Prices, Rental, LaptopRequest, LaptopPreview, LaptopTerms } from './types'
 
 // Unset in a build means the server that served this page; unset in development means the local server.
 const BASE = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/, '')
@@ -105,9 +105,9 @@ export async function importSheet(file: File) {
 }
 export const machines = () => call<{ machines: Machine[] }>('GET', '/machines', 'machines', { desk: true })
 export const joinInfo = () => call<{ join_code: string }>('GET', '/join-info', null, { desk: true })
-/** A browser tab joining the board as a machine. It can be seen but cannot run jobs. */
-export const joinMachine = (body: Record<string, unknown>) =>
-  call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, {}, body)
+/** Present the current token when a tab finishes its speed test and adds a model. */
+export const joinMachine = (body: Record<string, unknown>, agent?: string) =>
+  call<{ machine_id: number; agent_token: string }>('POST', '/agents/register', null, { agent }, body)
 export const joinBeat = (agent: string, status: 'idle' | 'training' | 'testing' | 'loading' | 'running' = 'idle', jobId: number | null = null,
   tokensPerS: number | null = null, live: Record<string, unknown> = {}) =>
   call<{ ok: boolean }>('POST', '/agents/heartbeat', null, { agent }, { status, job_id: jobId, tokens_per_s: tokensPerS, live })
@@ -136,8 +136,11 @@ export const chips = () => call<{ chips: Chip[] }>('GET', '/chips', null)
 /** Prices and specs read from public pages. Fails with code not_found on a server that cannot read pages yet. */
 export const prices = () => call<Prices>('GET', '/prices', null)
 export const refreshPrices = () => call<Prices>('POST', '/prices/refresh', null, { desk: true })
-/** Rents the best free computer for this job and starts the job on it. */
-export const rentBest = (body: Record<string, unknown>) => call<Rental>('POST', '/rent', null, { desk: true }, body)
+// The preview never includes the text. A server without quotes must not run a legacy rental by mistake.
+export const laptopPreview = (request: LaptopRequest) =>
+  call<LaptopPreview>('POST', '/rent/quote', null, { desk: true }, request)
+export const startRental = (job: Record<string, unknown>, quote: LaptopTerms, allow_switch: boolean) =>
+  call<Rental>('POST', '/rent/start', null, { desk: true }, { ...job, quote, allow_switch })
 export const getRental = (token: string) => call<Rental>('GET', `/rent/${token}`, null)
 export const rentalJob = (token: string, body: Record<string, unknown>) => call<Rental>('POST', `/rent/${token}/jobs`, null, {}, body)
 export const returnRental = (token: string) => call<Rental>('POST', `/rent/${token}/return`, null)

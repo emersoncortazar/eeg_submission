@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS machines (
   has_nvidia INTEGER DEFAULT 0, models_available TEXT, agent_status TEXT, tokens_per_s REAL,
   via TEXT DEFAULT 'agent',       -- 'agent', or 'browser' for a tab that joined and cannot run jobs
   source TEXT,                    -- 'import' for a machine from the operator's spreadsheet
-  specs TEXT, live TEXT           -- JSON: what the machine is, and how hard it is working as of its last heartbeat
+  specs TEXT, live TEXT,          -- JSON: what the machine is, and how hard it is working as of its last heartbeat
+  test_after_id INTEGER DEFAULT 0 -- only use measurements after this registration for new rental quotes
 );
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, deal_id INTEGER, machine_id INTEGER, model_id TEXT,
@@ -38,7 +39,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE TABLE IF NOT EXISTS rentals (
   id INTEGER PRIMARY KEY, token TEXT UNIQUE, machine_id INTEGER, kind TEXT, reason TEXT, note TEXT,
-  tried TEXT, started_at TEXT, ends_at TEXT, ended_at TEXT
+  tried TEXT, started_at TEXT, ends_at TEXT, ended_at TEXT,
+  quote TEXT  -- accepted terms (JSON), null for rentals started without a quote
 );
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, customer TEXT, site_id INTEGER, chip_id TEXT,
@@ -93,10 +95,11 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, who TEXT, action TEXT,
 ADDED = {
     "machines": [("has_nvidia", "INTEGER DEFAULT 0"), ("models_available", "TEXT"), ("agent_status", "TEXT"),
                  ("tokens_per_s", "REAL"), ("via", "TEXT DEFAULT 'agent'"), ("source", "TEXT"),
-                 ("specs", "TEXT"), ("live", "TEXT")],
+                 ("specs", "TEXT"), ("live", "TEXT"), ("test_after_id", "INTEGER DEFAULT 0")],
     "jobs": [("kind", "TEXT DEFAULT 'serve'"), ("prompt", "TEXT"), ("reply", "TEXT"),
              ("stop_state", "INTEGER DEFAULT 0"), ("created_at", "TEXT"),
              ("seconds", "INTEGER"), ("steps_per_s", "REAL"), ("target_ms", "REAL"), ("reason", "TEXT"), ("tried", "TEXT"), ("any_model", "INTEGER DEFAULT 0"), ("rental_id", "INTEGER")],
+    "rentals": [("quote", "TEXT")],
     "deals": [("model_id", "TEXT"), ("source", "TEXT")],
 }
 

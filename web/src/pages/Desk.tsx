@@ -1,6 +1,7 @@
 // A first working desk so the path of a deal can be tried end to end. Sacha owns this screen (C19, C20).
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { DeskAction } from '../types'
 import { addPartner, allDeals, dealAction, machines, partners, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
@@ -22,7 +23,9 @@ type Tab = 'requests' | 'partners' | 'machines'
 export function Desk() {
   const pm = useStatus()?.period_minutes ?? 10
   useCellLabels()
-  const [tab, setTab] = useState<Tab>('requests')
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('tab')
+  const tab: Tab = selected === 'machines' || selected === 'partners' ? selected : 'requests'
   const [tick, setTick] = useState(0)
   const again = () => setTick(t => t + 1)
   const deals = useLoad(allDeals, [tick], 3000)
@@ -58,7 +61,7 @@ export function Desk() {
       <h1>{D.title}</h1>
       <div className="tabs" role="tablist">
         {(['requests', 'partners', 'machines'] as Tab[]).map(t => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{D[t]}</button>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t })}>{D[t]}</button>
         ))}
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
@@ -145,7 +148,7 @@ export function Desk() {
         </>
       )}
 
-      {tab === 'machines' && <AddMachine />}
+      {tab === 'machines' && <><h2>{D.rates.title}</h2><p className="muted">{D.rates.hint}</p></>}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
           <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.price}</th><th>{D.task}</th></tr></thead>
@@ -156,7 +159,11 @@ export function Desk() {
               <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
                 {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
               <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
-              <td><PriceBox id={m.id} price={m.operator_price_per_hour} onError={setError} /></td>
+              <td><PriceBox machine={m} onSaved={price => {
+                fleet.setData(data => data && { ...data, machines: data.machines.map(row =>
+                  row.id === m.id ? { ...row, operator_price_per_hour: price } : row) })
+                again()
+              }} /></td>
               <td>{(() => {
                 const job = m.jobs?.[0]
                 if (job?.kind === 'train') return (
@@ -185,6 +192,7 @@ export function Desk() {
           ))}</tbody>
         </table></div>
       ))}
+      {tab === 'machines' && <AddMachine />}
     </div>
   )
 }

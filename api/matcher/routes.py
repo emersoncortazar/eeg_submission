@@ -52,9 +52,18 @@ def match(body: dict, x_partner_token: str | None = Header(None)):
 
 @router.get("/chips")
 def chips():
+    from .lightning import CATALOG
+
     con = db.connect()
     out = [dict(r) for r in con.execute("SELECT * FROM chips ORDER BY price_per_hour IS NULL, price_per_hour")]
     con.close()
+    # Specs and prices have different sources. Studio-only rates have a note in place of a public link.
+    published = {c["id"]: c for c in CATALOG["chips"]}
+    for row in out:
+        c = published.get(row["id"])
+        if not row["added_by_user"] and c and row["price_per_hour"] == c["price_per_hour"]:
+            row["price_note"] = c.get("price_note")
+            row["price_source_url"] = None if row["price_note"] else CATALOG["price_source_url"]
     return {"chips": out}
 
 

@@ -7,6 +7,7 @@ import pytest
 from api import settings
 from api.market import reader
 from api.tests.conftest import DESK
+from api.tests.test_lightning import ask
 
 HEAD = "<tr><th rowspan=2>Model</th><th colspan=2>Memory</th><th>Power</th></tr><tr><th>Size (GB)</th><th>Bandwidth (GB/s)</th><th>Half precision Tensor Core FP16</th></tr>"
 
@@ -67,6 +68,21 @@ def test_a_source_that_fails_keeps_its_last_numbers(client, web, monkeypatch):
     assert after["specs"] == before["specs"] and "Wikipedia was not read" in after["problems"][0]
     monkeypatch.setattr(reader, "page", lambda url: "<table><tr><td>moved</td></tr></table>")
     assert "its table has changed" in client.post("/prices/refresh", headers=DESK).json()["problems"][0]
+
+
+def test_first_failed_spec_check_still_has_dated_catalog_and_studio_rates(client, web, monkeypatch):
+    monkeypatch.setattr(reader, "page", lambda _: "")
+    result = client.post("/prices/refresh", headers=DESK).json()
+    assert not result["specs"] and "Wikipedia was not read" in result["problems"][0]
+    chips = {c["id"]: c for c in client.get("/chips").json()["chips"]}
+    l4, studio = chips["L4"], chips["A100-80"]
+    assert l4["date_read"] and "nvidia.com" in l4["source_url"]
+    assert l4["price_source_url"] == "https://lightning.ai/pricing" and l4["price_per_hour"] == 0.79
+    assert studio["price_source_url"] is None and "Studio" in studio["price_note"]
+    assert studio["memory_gb"] == 80 and chips["A100"]["memory_gb"] == 40
+    best = ask(client, "qwen2.5-14b", 20).json()["options"][0]
+    assert best["per_hour"] == studio["price_per_hour"] == 2.71
+    assert studio["price_note"] in best["working"]
 
 
 def test_anyone_may_look_but_only_the_desk_may_refresh_and_not_too_often(client, web, monkeypatch):
