@@ -98,7 +98,8 @@ def test_formula_only_has_no_nim_attribution(client, chat):
 
 def test_our_own_l4_test_is_used_and_named(client, chat):
     """We measured Llama 3.1 8B on one L4 (data/measured.json): 64 at once inside the normal limits."""
-    best = match(client, chat, model_id="llama-3.1-8b", users_at_peak=20, bits=16).json()["options"][0]
+    # The conversation is as long as its own request, which is what the site sends unless the seller says more.
+    best = match(client, chat, model_id="llama-3.1-8b", users_at_peak=20, bits=16, context_tokens=1250).json()["options"][0]
     assert [(g["chip_id"], g["count"]) for g in best["gpus"]] == [("L4", 1)]
     assert "Our own load test" in best["evidence"]["note"] and "NVIDIA" not in best["evidence"]["note"]
     assert best["evidence"]["source_url"].endswith("docs/measurements.md")
