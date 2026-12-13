@@ -57,7 +57,8 @@ export function SellerDeal({ machines, partners, periodMinutes, done }: {
     e.preventDefault(); setSaid(null); setBusy(true)
     try {
       const r = await deskDeal({
-        seller_name: isOther ? otherName.trim() : null, partner_id: partner?.id ?? null,
+        // seller_name too, so a server without partner_id (before PR 37) still takes the deal
+        seller_name: isOther ? otherName.trim() : partner?.name ?? null, partner_id: partner?.id ?? null,
         end_customer: customer, chip, count, shape: 1,
         start: start ? new Date(start).toISOString() : null, periods, model_id: model || null,
       })
