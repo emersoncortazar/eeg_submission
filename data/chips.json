@@ -1,5 +1,5 @@
 {
-  "note": "Single GPU, USD/hour. Dense FP16 or BF16. T4 bandwidth floor 320 GB/s. L4 dense peak 242/2. RTX variant unconfirmed. B200 is listed only in machines of 8, at 9.86 for each GPU (lightning.ai/pricing, GPU tab, 8).",
+  "note": "Single GPU, USD/hour. Dense FP16 or BF16. T4 bandwidth floor 320 GB/s. L4 dense peak 242/2. RTX variant unconfirmed. B200 is listed only in machines of 8, at 9.86 for each GPU (lightning.ai/pricing, GPU tab, 8). A100 80 GB is the SXM version: 2,039 GB/s, 312 TFLOPS FP16 without sparsity (NVIDIA's A100 page).",
   "chips": [
     {
       "id": "T4",
@@ -55,6 +55,18 @@
       "source_url": "https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf",
       "date_read": "2026-12-12",
       "needs_source": false
+    },
+    {
+      "id": "A100-80",
+      "name": "A100 80 GB",
+      "memory_gb": 80,
+      "mem_bandwidth_gbps": 2039,
+      "compute_tflops": 312,
+      "price_per_hour": 2.71,
+      "source_url": "https://www.nvidia.com/en-us/data-center/a100/",
+      "date_read": "2026-12-12",
+      "needs_source": false,
+      "price_note": "Price read in Lightning's Studio machine picker on December 12, 2026 (1 x A100, 80 GB, $2.71 an hour). It is not on the public pricing page, which lists the 40 GB A100."
     },
     {
       "id": "H100",

@@ -89,7 +89,7 @@ def test_bf16_short_prompt_and_no_coverage_for_long_prompt(client, chat):
 
 
 def test_formula_only_has_no_nim_attribution(client, chat):
-    for model in ["mistral-7b", "qwen2.5-14b"]:
+    for model in ["mistral-7b"]:        # the only small model with no load test behind it
         best = match(client, chat, model_id=model, users_at_peak=20, bits=16).json()["options"][0]
         assert best["evidence"]["kind"] == "calculated"
         assert "source_url" not in best["evidence"]

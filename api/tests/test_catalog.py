@@ -10,7 +10,7 @@ def test_catalog(client):
     rows = client.get("/chips").json()["chips"]
     chips = [c for c in rows if not c["needs_source"] and c["price_per_hour"] is not None]
     rates = {c["id"]: c["price_per_hour"] for c in chips}
-    assert set(rates) == {"T4", "L4", "L40S", "A100", "H100", "H200", "B200"}
+    assert set(rates) == {"T4", "L4", "L40S", "A100", "A100-80", "H100", "H200", "B200"}
     assert all(c["source_url"] and c["compute_tflops"] > 0 and c["mem_bandwidth_gbps"] > 0 for c in chips)
     w = Workload(kind="chat", model_id="llama3.2:1b", bits=16, users_at_peak=1,
                  input_tokens=1000, output_tokens=250, context_tokens=4000,

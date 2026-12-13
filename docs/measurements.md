@@ -48,3 +48,14 @@ The rows are in `data/measured.json`. This is how they were made, so each can be
 - **Sizes:** 1,000 tokens in and 250 out (the server counted 1,001), then 200 in and 200 out (counted 201). Later the same evening, on the same machine and server: 500 in and 125 out, and 2,000 in and 500 out, 30 seconds a step. With 2,000 in and 500 out, 64 at once gave 669 tokens a second at 94 ms a token; 128 at once went past 100 ms.
 - **Result:** no request failed at any step. With 1,000 in and 250 out, 64 at once gave 748 tokens a second at 82 ms a token and 0.92 s to the first; 128 at once gave 1,072 at 106 ms; 256 gave 1,182 at 153 ms and 2.8 s.
 - **Limits:** one run, one machine, one evening. The numbers were read off the test's printout on screen, not copied from its file. The first server that was started hung before loading the model; the test ran against a second copy on the same machine.
+
+## Our own GPU load test: three model sizes on one A100 80 GB, December 12, 2026
+
+Same tool, same serving software (vLLM 0.35.0) and same evening as the L4 test above. The rows are in `data/measured.json` under chip `A100-80`.
+
+- **Machine:** a Lightning AI Studio with one A100. It reported itself as `A100-SXM4-80GB`, 81,920 MiB. $2.71 an hour in the Studio's machine picker.
+- **Models, each at full size (bfloat16):** Llama 3.1 8B (`unsloth/Meta-Llama-3.1-8B-Instruct`), Qwen 2.5 14B (`Qwen/Qwen2.5-14B-Instruct`), Qwen 2.5 32B (`Qwen/Qwen2.5-32B-Instruct`), `--max-model-len 8192`.
+- **Test:** 1,000 tokens in and 250 out, then 2,000 in and 500 out; 1, 16, 64, 128 and 256 people at once; 30 seconds a step. No request failed.
+- **One person, time for each token:** 8B 10.85 ms, 14B 19.32 ms, 32B 41.42 ms. The 14B model is 1.84 times the size of the 8B and 1.78 times slower; the 32B is 4.08 times the size and 3.82 times slower. Both sit inside the range our scale-by-size rule gives (`docs/recommender-plan.md`), at its upper end.
+- **Where it tops out:** the 8B and 14B models stayed inside 2 seconds and 100 ms a token even at 256 at once. The 32B model went past 100 ms at 256 at once (110.57 ms with 1,000 in and 250 out; 141.53 ms with 2,000 in and 500 out) and was inside at 128.
+- **Limits:** one run on one machine. The numbers were read off the test's printout on screen. Steps with long answers finished only one or two rounds of requests.
