@@ -4,7 +4,7 @@ Written December 12, 2026. Update it when any of this changes.
 
 | Part | Where | Notes |
 |---|---|---|
-| Web app | Netlify, project `vitals-eeg`, https://vitals-eeg.netlify.app | Deployed by hand from a laptop, not from GitHub. |
+| Web app | Netlify, project `vitals-eeg`, https://vitals-eeg.netlify.app | Reconnected to GitHub on December 13 (Sacha): a push to `scaffold/first-hour` should build it. The Netlify build needs `VITE_API_URL=https://vitals-api-o9uq.onrender.com` in its environment variables. |
 | Language-model function | Netlify, with the web app | Deployed, but it answers "not set up" until a provider and key are chosen. |
 | Server | Render, service `vitals-api`, https://vitals-api-o9uq.onrender.com | Since the evening of December 12. Free plan: it sleeps after about 15 minutes with no requests, and the next request then waits up to a minute. A connected laptop's heartbeat keeps it awake. |
 | Database | One file on the Render server | Not committed. **Wiped on every deploy**, so partners, deals and prices start empty; laptops come back by themselves. Press "Check prices now" after a deploy. |
@@ -32,6 +32,5 @@ The server must list the site in `ALLOWED_ORIGINS` (set in Render's dashboard), 
 
 ## Not done
 
-- **Deploy on push.** `netlify init` in a terminal connects the GitHub repo. Until then, pushing does not update the site.
 - **The chat's language model.** `LLM_API_KEY` on Render is an Anthropic key whose account has no credit, so `POST /read` fails and the chat reads by fixed rules. Add credit and it works with no deploy.
 - **The Netlify skills and MCP server** that `netlify init` offers to install were left out. They change the agent's own configuration.
