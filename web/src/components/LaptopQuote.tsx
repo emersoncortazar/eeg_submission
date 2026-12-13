@@ -86,7 +86,8 @@ export function LaptopQuote({ check, swap, onSwap, retry }: {
   const desk = useAtDesk()
   const { data, error } = check
   const best = data?.best, c = data?.counts
-  const help = c?.unpriced ? R.unpriced : c?.slow ? R.slow : c?.busy || c?.loaded ? R.busy : c?.untested ? R.noTest : R.noMachines
+  const needsTest = !!c?.untested && !data?.models.length
+  const help = needsTest ? R.needTests : c?.unpriced ? R.unpriced : c?.slow ? R.slow : c?.untested ? R.noTest : c?.busy || c?.loaded ? R.busy : R.noMachines
   return (
     <div className="laptop-pick">
       <div className="laptop-row"><h3>{R.pick}</h3>{best && <span className="laptop-ready">{R.ready}</span>}</div>
@@ -104,7 +105,8 @@ export function LaptopQuote({ check, swap, onSwap, retry }: {
             <><p className="laptop-name">{R.noFit}</p><p>{help}</p>
               {help !== R.busy && <p className="muted">{R.waiting}</p>}
               <div className="row">
-                {desk && !!c?.unpriced && <Link to="/desk?tab=machines">{R.rates}</Link>}
+                {desk && (!!c?.unpriced || !!c?.untested) &&
+                  <Link to="/desk?tab=machines">{c?.untested ? R.setup : R.rates}</Link>}
                 <Link to="/#add" onClick={() => document.getElementById('add')?.scrollIntoView()}>{R.add}</Link>
               </div>
             </>

@@ -1,5 +1,6 @@
 // One function per request. Reads VITE_API_URL.
 // Stubs are development only: they need VITE_USE_STUBS=true and `npm run dev`. A build never includes them.
+import { tabValue } from './tabValue'
 import type {
   Capacity, CheckResult, Deal, DealCreated, DealRequest, DeskAction, Machine, MatchRequest, MatchResult, Partner, Plan,
   PriceToWin, SentJob, Status, Recommended, Chip, Prices, Rental, LaptopRequest, LaptopPreview, LaptopTerms } from './types'
@@ -14,9 +15,12 @@ export const USE_LLM = import.meta.env.VITE_USE_LLM === 'true'
 const stubs: Record<string, () => Promise<unknown>> =
   import.meta.env.DEV ? import.meta.glob('./stubs/*.json', { import: 'default' }) : {}
 
-const PASSCODE_KEY = 'vitals-desk-passcode'
-export const getPasscode = () => sessionStorage.getItem(PASSCODE_KEY) ?? ''
-export const setPasscode = (p: string) => sessionStorage.setItem(PASSCODE_KEY, p)
+const passcode = tabValue('vitals-desk-passcode')
+export const getPasscode = () => passcode.read() ?? ''
+export function setPasscode(p: string) {
+  passcode.write(p || null)
+  window.dispatchEvent(new Event('vitals-access'))
+}
 
 type MatchPrefill = {
   kind?: string; model_id?: string; users_at_peak?: number
@@ -33,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-type Who = { token?: string; desk?: boolean; agent?: string }
+type Who = { token?: string; desk?: boolean; agent?: string; candidate?: string }
 
 async function call<T>(method: string, path: string, stub: string | null, who: Who = {}, body?: unknown): Promise<T> {
   if (USE_STUBS) {
@@ -45,7 +49,7 @@ async function call<T>(method: string, path: string, stub: string | null, who: W
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (who.token) headers['X-Partner-Token'] = who.token
-  if (who.desk) headers['X-Desk-Passcode'] = getPasscode()
+  if (who.desk) headers['X-Desk-Passcode'] = who.candidate ?? getPasscode()
   if (who.agent) headers['X-Agent-Token'] = who.agent
   let res: Response
   try {
@@ -55,7 +59,12 @@ async function call<T>(method: string, path: string, stub: string | null, who: W
   }
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    if (data?.code === 'bad_passcode') { sessionStorage.removeItem(PASSCODE_KEY); window.dispatchEvent(new Event('vitals-locked')) }
+    // An old failed poll must not sign out a newer session.
+    if (data?.code === 'bad_passcode' && who.desk && who.candidate === undefined &&
+        headers['X-Desk-Passcode'] && headers['X-Desk-Passcode'] === getPasscode()) {
+      setPasscode('')
+      window.dispatchEvent(new Event('vitals-locked'))
+    }
     throw new ApiError(data?.error ?? 'Something went wrong on the server.', data?.code ?? (res.status === 404 ? 'not_found' : undefined), data?.earliest, data?.prefill)
   }
   return data as T
@@ -66,6 +75,11 @@ export const num = (x: unknown): number =>
   typeof x === 'number' ? x : (x as { value: number } | null)?.value ?? NaN
 
 export const status = () => call<Status>('GET', '/status', 'status')
+// /machines can be public. Check a read-only, desk-only route before saving anything.
+export async function verifyDesk(candidate: string) {
+  const feed = await call<{ latest: number }>('GET', '/events', null, { desk: true, candidate })
+  return typeof feed?.latest === 'number'
+}
 export const match = (token: string, req: MatchRequest) => call<MatchResult>('POST', '/match', 'match', { token }, req)
 export const registerDeal = (token: string, req: DealRequest) =>
   call<DealCreated>('POST', '/deals', 'deal-created', { token }, req)

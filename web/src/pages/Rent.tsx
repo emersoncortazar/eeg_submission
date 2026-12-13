@@ -1,13 +1,14 @@
 // The visitor approves an hourly rate before a laptop receives any text.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, getRental, startRental, rentalJob, returnRental } from '../api'
 import { LaptopQuote, SessionCost, useOffer } from '../components/LaptopQuote'
 import { chipName, timeLeft } from '../format'
 import { dollars, heldSeconds, requirements } from '../laptop'
 import type { Task } from '../laptop'
 import type { LaptopSpeed, Rental } from '../types'
+import { tabValue } from '../tabValue'
 import { W } from '../words'
 import '../hig.css'
 import './rent.css'
@@ -15,12 +16,13 @@ import './rent.css'
 const R = W.rent
 const TASKS = Object.keys(R.tasks) as Task[]
 const SPEEDS: LaptopSpeed[] = ['any', 'relaxed', 'normal', 'fast']
-const KEY = 'vitals-rental'
+const rentalToken = tabValue('vitals-rental')
 const n = (x: number) => x.toLocaleString('en-US')
 const message = (e: unknown) => e instanceof Error ? e.message : W.errors.generic
 
 export function Rent({ inside = false }: { inside?: boolean }) {
-  const [task, setTask] = useState<Task>('ask')
+  const [params] = useSearchParams()
+  const [task, setTask] = useState<Task>(params.get('task') === 'train' ? 'train' : 'ask')
   const [text, setText] = useState('')
   const [seconds, setSeconds] = useState(10)
   const [model, setModel] = useState('')
@@ -28,7 +30,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
   const [swap, setSwap] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [rental, setRental] = useState<Rental | null>(null)
-  const [token, setToken] = useState(() => sessionStorage.getItem(KEY))
+  const [token, setToken] = useState(rentalToken.read)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pollError, setPollError] = useState<string | null>(null)
@@ -56,7 +58,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
       } catch (e) {
         if (!on || pending.current) return
         if (e instanceof ApiError && e.code === 'no_rental') {
-          sessionStorage.removeItem(KEY); setToken(null); setRental(null); setError(R.expired); setPollError(null)
+          rentalToken.write(null); setToken(null); setRental(null); setError(R.expired); setPollError(null)
           return
         }
         setPollError(message(e))
@@ -68,7 +70,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
   }, [token, ended, busy])
 
   function forget() {
-    sessionStorage.removeItem(KEY); setToken(null); setRental(null); setError(null)
+    rentalToken.write(null); setToken(null); setRental(null); setError(null)
     setPollError(null); setText(''); setSwap(false); setModel(''); setFeel('any')
   }
 
@@ -78,7 +80,7 @@ export function Rent({ inside = false }: { inside?: boolean }) {
     setBusy(true); setError(null)
     try {
       const r = await what()
-      sessionStorage.setItem(KEY, r.token)
+      rentalToken.write(r.token)
       setRental(r); setToken(r.token); setNow(Date.now()); setText(''); setPollError(null)
     } catch (e) {
       setError(message(e))

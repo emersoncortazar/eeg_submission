@@ -1,8 +1,8 @@
 // A first working desk so the path of a deal can be tried end to end. Sacha owns this screen (C19, C20).
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import type { DeskAction } from '../types'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { DeskAction, Machine } from '../types'
 import { addPartner, allDeals, dealAction, machines, partners, startTraining, stopTraining } from '../api'
 import { AddMachine } from '../components/AddMachine'
 import { ConflictPair } from '../components/desk/ConflictPair'
@@ -11,6 +11,9 @@ import { LoadSheet } from '../components/desk/LoadSheet'
 import { PriceBox } from '../components/desk/PriceBox'
 import { QuickCheck } from '../components/desk/QuickCheck'
 import { SellerDeal } from '../components/desk/SellerDeal'
+import { useOffer } from '../components/LaptopQuote'
+import { laptopSetup } from '../desk'
+import { requirements } from '../laptop'
 import { useStatus } from '../components/Layout'
 import { ago, length, whenLong } from '../format'
 import { useCellLabels } from '../hig'
@@ -20,8 +23,39 @@ import { W } from '../words'
 const D = W.desk
 type Tab = 'requests' | 'partners' | 'machines'
 
+const question = requirements('ask', 0, '', 'any')
+
+function LaptopSetup({ rows }: { rows: Machine[] }) {
+  const R = D.rates
+  const setup = laptopSetup(rows)
+  // The quote API knows which tests still count after a laptop rejoined.
+  // No prompt, reservation or job is sent.
+  const { data, error } = useOffer(setup.total ? question : null, 0)
+  if (!setup.total) return null
+  const noTests = data && !data.models.length
+  return (
+    <section className="card laptop-setup" aria-label={R.title}>
+      <div className="row">
+        <div><span className="muted">{R.saved}</span>
+          <strong>{setup.priced} {W.board.of} {setup.total} {setup.total === 1 ? R.one : R.online}</strong>
+        </div>
+        <div><span className="muted">{R.tests}</span>
+          <strong>{error ? R.testError : !data ? R.checking : data.models.join(', ') || R.noTest}</strong>
+        </div>
+        <Link to={noTests ? '/?task=train' : '/'} className="right">{noTests ? R.tryTraining : R.tryQuote}</Link>
+      </div>
+      {noTests && <div className="setup-help">
+        {setup.testing && <p>{R.working}</p>}
+        {setup.agent && <p>{R.agent}</p>}
+        {setup.browser && <p>{R.browser}</p>}
+      </div>}
+    </section>
+  )
+}
+
 export function Desk() {
-  const pm = useStatus()?.period_minutes ?? 10
+  const st = useStatus()
+  const pm = st?.period_minutes ?? 10
   useCellLabels()
   const [params, setParams] = useSearchParams()
   const selected = params.get('tab')
@@ -148,22 +182,29 @@ export function Desk() {
         </>
       )}
 
-      {tab === 'machines' && <><h2>{D.rates.title}</h2><p className="muted">{D.rates.hint}</p></>}
+      {tab === 'machines' && <>
+        <h2>{D.rates.title}</h2>
+        <p className="muted">{D.rates.hint}</p>
+        {st?.desk_locked === false && <p className="flag">{D.rates.access}</p>}
+        {!fleet.data && !fleet.error && <p role="status">{W.loading}</p>}
+        {fleet.data && <LaptopSetup rows={fleet.data.machines} />}
+      </>}
       {tab === 'machines' && (fleet.data?.machines.length === 0 ? <p className="card empty">{W.empty.machines}</p> : (
         <div className="scroll"><table>
-          <thead><tr><th>Machine</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>State</th><th>Speed tests</th><th>{D.price}</th><th>{D.task}</th></tr></thead>
+          <thead><tr><th>Machine</th><th>{D.price}</th><th>State</th><th>{D.rates.history}</th><th>Chip</th><th className="n">Memory</th><th>System</th><th>{D.task}</th></tr></thead>
           <tbody>{fleet.data?.machines.map(m => (
             <tr key={m.id}>
-              <td>{m.name}</td><td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{m.models_available.length ? W.join.viaBrowserModel : W.join.viaBrowser}</span></>}</td>
-              <td className="n">{m.memory_gb === null ? (m.specs?.memory_about_gb ? `${W.now.about} ${m.specs.memory_about_gb} GB` : D.unknown) : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
-              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
-                {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
-              <td>{m.measurements ? `${m.measurements} measured` : D.notTested}</td>
+              <td>{m.name}</td>
               <td><PriceBox machine={m} onSaved={price => {
                 fleet.setData(data => data && { ...data, machines: data.machines.map(row =>
                   row.id === m.id ? { ...row, operator_price_per_hour: price } : row) })
                 again()
               }} /></td>
+              <td><span className={'status ' + (m.up ? '' : 'declined')}>{m.via === 'import' ? D.sheet.fromSheet : m.up ? `${D.up}, ${m.running ?? 'idle'}` : D.down}</span>
+                {m.last_seen && <span className="muted"> · seen {ago(Date.now() - new Date(m.last_seen).getTime())}</span>}</td>
+              <td>{m.measurements ? `${m.measurements} ${D.rates.recorded}` : D.notTested}</td>
+              <td>{m.chip ?? D.unknown}{m.via === 'browser' && <><br /><span className="muted">{m.models_available.length ? W.join.viaBrowserModel : W.join.viaBrowser}</span></>}</td>
+              <td className="n">{m.memory_gb === null ? (m.specs?.memory_about_gb ? `${W.now.about} ${m.specs.memory_about_gb} GB` : D.unknown) : `${m.memory_gb} GB`}</td><td>{m.os ?? D.unknown}</td>
               <td>{(() => {
                 const job = m.jobs?.[0]
                 if (job?.kind === 'train') return (
