@@ -1,4 +1,4 @@
-// The EEG Demo tab: the laptops in the room as a small data center. Rent one, watch them work, add yours.
+// The EEG Demo tab: the laptops in the room as a small data center. Watch them work, add yours.
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -8,7 +8,6 @@ import { joinLink } from '../join'
 import { W } from '../words'
 import '../hig.css'
 import { Board } from './Board'
-import { Rent } from './Rent'
 
 const H = W.home
 
@@ -41,7 +40,6 @@ export function Home() {
   return (
     <div className="tabpage hig">
       <header><h1>{H.title}</h1><p className="lead">{H.lead}</p></header>
-      {(st?.open_rent || atDesk) && <Rent inside />}
       {st && (st.open_view || atDesk ? <Board whose="joined" /> : <DeskGate><Board whose="joined" /></DeskGate>)}
       <div className="two" id="add"><PasteLine code={code.trim()} /><BrowserJoin code={code} setCode={setCode} needsCode={st?.join_code_needed !== false} /></div>
       <details className="card"><summary>{H.safeTitle}</summary><ul>{H.safe.map(s => <li key={s}>{s}</li>)}</ul></details>

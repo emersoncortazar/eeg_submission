@@ -230,7 +230,7 @@ export const W = {
     load: 'Load a fleet from a spreadsheet', note: 'A hackathon project by Emerson, Tin and Sacha. Not made or endorsed by Lightning AI.',
   },
   home: {
-    title: 'EEG Demo', lead: 'The laptops in this room form a small data center. Try a real task on one of them.',
+    title: 'EEG Demo', lead: 'The laptops in this room form a small data center. See what each one is doing, and add yours.',
     joinTitle: 'Or use only your browser',
     joinWhat: 'One click. Nothing to install. It downloads a small AI model into this browser (about 300 MB, once), then your laptop answers questions and runs short training tasks that our team and visitors to this site send. Close the tab to stop.',
     code: 'Join code', go: 'Agree and join',
