@@ -89,11 +89,19 @@ def test_bf16_short_prompt_and_no_coverage_for_long_prompt(client, chat):
 
 
 def test_formula_only_has_no_nim_attribution(client, chat):
-    for model in ["llama-3.1-8b", "mistral-7b", "qwen2.5-14b"]:
+    for model in ["mistral-7b", "qwen2.5-14b"]:
         best = match(client, chat, model_id=model, users_at_peak=20, bits=16).json()["options"][0]
         assert best["evidence"]["kind"] == "calculated"
         assert "source_url" not in best["evidence"]
         assert "NVIDIA" not in best["evidence"]["note"]
+
+
+def test_our_own_l4_test_is_used_and_named(client, chat):
+    """We measured Llama 3.1 8B on one L4 (data/measured.json): 64 at once inside the normal limits."""
+    best = match(client, chat, model_id="llama-3.1-8b", users_at_peak=20, bits=16).json()["options"][0]
+    assert [(g["chip_id"], g["count"]) for g in best["gpus"]] == [("L4", 1)]
+    assert "Our own load test" in best["evidence"]["note"] and "NVIDIA" not in best["evidence"]["note"]
+    assert best["evidence"]["source_url"].endswith("docs/measurements.md")
 
 
 def test_mixed_plan_sums_physical_gpus(client, chat):

@@ -48,7 +48,8 @@ def ask(client, model, users, bits=16, kind="chat"):
 
 
 def test_it_says_why_the_cheaper_ones_were_not_picked(client):
-    best = ask(client, "llama-3.1-8b", 20).json()["options"][0]
+    # Mistral 7B has no load test of its own, so this answer still comes from the formula.
+    best = ask(client, "mistral-7b", 200).json()["options"][0]
     assert [g["chip"] for g in best["gpus"]] == ["A100"]
     assert "T4 costs less but does not have enough memory" in best["reason"] and "x L4, which costs more" in best["reason"]
     assert "L40S" not in best["reason"]                 # it costs more, so it needs no explaining
