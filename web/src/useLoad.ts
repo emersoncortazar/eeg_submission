@@ -16,5 +16,5 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], everyMs?: numb
     const timer = everyMs ? setInterval(run, everyMs) : undefined
     return () => { live = false; if (timer) clearInterval(timer) }
   }, [load, everyMs])
-  return { data, error, at }
+  return { data, error, at, setData }
 }

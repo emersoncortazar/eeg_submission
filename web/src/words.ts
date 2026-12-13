@@ -208,11 +208,11 @@ export const W = {
     about: 'Where every number comes from', team: 'Team sign-in',
   },
   prices: {
-    title: 'GPU prices and specs', what: 'What one GPU costs for one hour on Lightning, and what it can do. Select a number to see the page it came from.',
+    title: 'GPU prices and specs', what: 'Lightning rates are entered by hand. Select a rate to check the current list price. Refreshing updates GPU specs and checks Azure prices separately.',
     gpu: 'GPU', specs: 'Specs', perHour: 'Price for one GPU, one hour',
     fields: { memory_gb: 'Memory', mem_bandwidth_gbps: 'Memory speed', compute_tflops: 'Calculating speed (FP16)' },
     units: { memory_gb: 'GB', mem_bandwidth_gbps: 'GB/s', compute_tflops: 'TFLOPS' },
-    check: 'Check prices now', checking: 'Reading the pages', lastRead: 'Last read', notYet: 'Not read from the websites yet. These are the numbers we typed in, on December 11.',
+    check: 'Refresh sources', checking: 'Checking sources. Showing saved values.', lastRead: 'Specs last updated', notYet: 'Showing manually entered specs.',
     typed: 'typed in by us', blank: 'not looked up', notListed: 'not found', onRequest: 'price on request',
     note: "Lightning's list prices, from lightning.ai/pricing. They do not say what is free. B200 is sold only in machines of 8; its price is for each GPU. A GPU with no listed price is left out.",
     credit: 'Specs are from Wikipedia (CC BY-SA), read with String.',

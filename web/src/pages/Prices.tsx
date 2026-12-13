@@ -1,6 +1,6 @@
 // What each GPU costs on Lightning, and its official specs. Other clouds are left out: this screen is for selling Lightning's own.
 // A GPU with no Lightning price is left out too.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ApiError, chips as listChips, prices as listPrices, refreshPrices } from '../api'
 import { useAtDesk } from '../components/Layout'
 import { ago, money } from '../format'
@@ -30,15 +30,29 @@ export function Prices({ inside = false }: { inside?: boolean }) {
   const live = useLoad<PricesData | null>(() => listPrices().catch(e => { if (e instanceof ApiError && e.code === 'not_found') return null; throw e }), [tick], 15000)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const refreshing = busy || live.data?.refreshing === true
+
+  // Keep the saved table visible. Poll more often only while a refresh is running.
+  useEffect(() => {
+    if (!live.data?.refreshing) return
+    const timer = window.setTimeout(() => setTick(t => t + 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [live.data])
 
   async function check() {
     setBusy(true); setProblem(null)
-    try { const got = await refreshPrices(); setProblem(got.problems?.join(' ') || null); setTick(t => t + 1) }
+    try {
+      const got = await refreshPrices()
+      // A 202 must keep the button disabled even if the first status request is slow.
+      live.setData(got)
+      setTick(t => t + 1)
+    }
     catch (e) { setProblem(e instanceof Error ? e.message : W.errors.generic) }
     finally { setBusy(false) }
   }
 
   const rows = (live.data?.prices ?? []).filter(r => r.provider === HOME), specs = live.data?.specs ?? []
+  const lastSpec = specs.reduce((last, s) => s.read_at > last ? s.read_at : last, '')
   const list: Chip[] = (table.data?.chips ?? []).filter(c => c.price_per_hour !== null || rows.some(r => r.gpu === c.id))
   const providers = [HOME]
   const price = (gpu: string, provider: string) => rows.find(r => r.gpu === gpu && r.provider === provider)
@@ -54,17 +68,17 @@ export function Prices({ inside = false }: { inside?: boolean }) {
   const priceCell = (c: Chip, provider: string) => {
     const r = price(c.id, provider)
     if (r) return <span className={rows.filter(x => x.gpu === c.id).length > 1 && r.price_per_hour === lowest(c.id) ? 'lowest' : undefined}><Sourced row={r} text={money(r.price_per_hour, true)} /></span>
-    if (provider === HOME && c.price_per_hour !== null) return <>{money(c.price_per_hour, true)}<br /><span className="muted small">{P.typed}</span></>
+    if (provider === HOME && c.price_per_hour !== null) return <><a href="https://lightning.ai/pricing" target="_blank" rel="noreferrer">{money(c.price_per_hour, true)}</a><br /><span className="muted small">{P.typed}</span></>
     return <span className="muted">{provider === HOME ? P.onRequest : P.notListed}</span>
   }
-  const error = problem ?? table.error ?? live.error
+  const error = problem ?? table.error ?? live.error ?? (!refreshing && live.data?.problems?.join(' '))
   return (
     <>
       {inside ? <h2 className="big">{P.title}</h2> : <h1>{P.title}</h1>}
       <p className="muted">{P.what}</p>
       <p className="row">
-        <span className="muted" role="status">{live.data?.last_read ? `${P.lastRead} ${when(live.data.last_read)}` : P.notYet}</span>
-        {atDesk && live.data && <button className="primary right" disabled={busy} onClick={() => void check()}>{busy ? P.checking : P.check}</button>}
+        <span className="muted" role="status">{refreshing ? P.checking : lastSpec ? `${P.lastRead} ${when(lastSpec)}` : P.notYet}</span>
+        {atDesk && live.data && <button className="primary right" disabled={refreshing} onClick={() => void check()}>{P.check}</button>}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {!table.data && !table.error && <p className="muted">{W.loading}</p>}
