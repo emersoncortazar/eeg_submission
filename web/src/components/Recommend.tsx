@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, match, models as listModels, num, readText } from '../api'
-import { SLOTS, missing, read, unsure } from '../ask'
+import { SLOTS, atOnceFrom, headcount, missing, read, splitPrecision, statedUsers, unsure } from '../ask'
 import type { Need, Slot } from '../ask'
 import { gpus, money } from '../format'
 import type { MatchResult, Option } from '../types'
@@ -33,11 +33,6 @@ const FEELS = ['relaxed', 'normal', 'fast']
 // The people scale runs from 1 to 100,000 in even steps of size, not of count: stop 0 is 1, stop 40 is 100, stop 100 is 100,000.
 const fromStop = (stop: number) => { const n = 10 ** (stop / 20), unit = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(1, Math.round(n / unit) * unit) }
 const toStop = (people: number, top = 100) => Math.min(top, Math.max(0, Math.round(20 * Math.log10(people))))
-// From people in a day to people in a conversation at the same moment, in the busiest hour.
-// Messages a day spread over an 8-hour working day (our assumption), times 1.7 for the busiest hour (chat, in Azure's 2024 trace),
-// times the 100 seconds one person takes between messages (the server's SECONDS_BETWEEN_REQUESTS; keep the two in step).
-const DAY_SECONDS = 8 * 3600, BUSY_HOUR = 1.7, GAP_SECONDS = 100
-const atOnceFrom = (daily: number, each: number) => Math.max(1, Math.round(daily * each / DAY_SECONDS * BUSY_HOUR * GAP_SECONDS))
 const EACH = [1, 2, 3, 5, 10, 20, 50]
 const PEOPLE_DAY = [100, 1000, 10000, 100000]
 const READING_WORDS_A_SECOND = 4      // about 240 words a minute
@@ -60,6 +55,7 @@ export function Recommend() {
   const [each, setEach] = useState(5)                    // messages each person sends a day: an assumption the seller can move
   const [costs, setCosts] = useState<Record<string, number | null>>({})   // a month, at each speed, for the same customer
   const [busy, setBusy] = useState(false)
+  const [offerEight, setOfferEight] = useState(false)
   const [result, setResult] = useState<MatchResult | null>(null)
   const known = useLoad(listModels, [])
   // The two smallest run on our laptops; nobody sizes a data center GPU for them.
@@ -80,17 +76,29 @@ export function Recommend() {
   // A slider is dragged through many values; only the last answer may land on the screen.
   const turn = useRef(0), timer = useRef<number | undefined>(undefined)
 
-  function solve(n: Need, d: Details): Promise<MatchResult> {
-    const ask = (bits: number) => {
-      const form = toWorkload({ kind: n.kind!, model_id: n.model_id!, users: n.users!, feel: n.feel!, budget: '', periods: 4 }, bits, d)
-      return match('', { fleet: 'lightning_list', form, start: form.start, periods: form.periods })
-    }
-    // The seller may fix how the model is stored. Otherwise full size, then half size when it does not fit: the answer then says so.
-    return d.bits ? ask(d.bits) : ask(16).catch(err => { if (err instanceof ApiError && err.code === 'no_match') return ask(8); throw err })
+  useEffect(() => () => { window.clearTimeout(timer.current); turn.current++ }, [])
+
+  function invalidate() {
+    window.clearTimeout(timer.current)
+    turn.current++
+    setBusy(false)
+    setOfferEight(false)
+    setResult(null)
+    setCosts({})
+  }
+
+  async function solve(n: Need, d: Details): Promise<MatchResult> {
+    // Compare all speeds at the same precision. Only a seller action can lower it.
+    const bits = d.bits ?? 16
+    const form = toWorkload({ kind: n.kind!, model_id: n.model_id!, users: n.users!, feel: n.feel!, budget: '', periods: 4 }, bits, d)
+    const quote = await match('', { fleet: 'lightning_list', form, start: form.start, periods: form.periods })
+    if (quote.form.bits !== bits) throw new Error(T.precisionMismatch)
+    return quote
   }
 
   async function work(n: Need, d: Details = details, quiet = false) {
-    const mine = ++turn.current
+    invalidate()
+    const mine = turn.current
     setBusy(true)
     try {
       const got = await solve(n, d)
@@ -102,23 +110,34 @@ export function Recommend() {
       const others = await Promise.all(FEELS.filter(f => f !== n.feel).map(f => solve({ ...n, feel: f }, d).then(r => [f, month(r)] as const, () => [f, null] as const)))
       if (mine === turn.current) setCosts(Object.fromEntries([[n.feel!, month(got)], ...others]))
     }
-    catch (err) { if (mine === turn.current) { setResult(null); setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }]) } }
+    catch (err) {
+      if (mine !== turn.current) return
+      if ((d.bits ?? 16) === 16 && err instanceof ApiError && err.code === 'no_match') {
+        if (d.bits === undefined) setOfferEight(true)
+        else setLines(l => [...l, { from: 'us', text: T.sixteenOnly }])
+      } else {
+        setLines(l => [...l, { from: 'us', text: `${T.failed} ${err instanceof Error ? err.message : W.errors.generic}` }])
+      }
+    }
     finally { if (mine === turn.current) setBusy(false) }
   }
 
   /** A scale or a list was moved by hand. Once the four main ones are set, the answer follows the hand. */
   function adjust(patch: Need, dPatch: Details = {}) {
     const next = { ...need, ...patch }, d = { ...details, ...dPatch }
+    invalidate()
     setNeed(next); setDetails(d); setAmong([])
-    window.clearTimeout(timer.current)
-    if (!missing(next)) timer.current = window.setTimeout(() => void work(next, d, true), 350)
+    if (!missing(next)) {
+      setBusy(true)
+      timer.current = window.setTimeout(() => void work(next, d, true), 350)
+    }
   }
   const setPeople = (stop: string) => {
     const n = fromStop(Number(stop))
     if (byDay) { setDaily(n); adjust({ users: atOnceFrom(n, each) }) } else adjust({ users: n })
   }
   const changeEach = (v: number) => { setEach(v); if (byDay && daily !== undefined) adjust({ users: atOnceFrom(daily, v) }) }
-  const switchPeople = () => { setByDay(!byDay); setDaily(undefined); setCosts({}); setNeed(n => ({ ...n, users: undefined })); setResult(null) }
+  const switchPeople = () => { invalidate(); setByDay(!byDay); setDaily(undefined); setNeed(n => ({ ...n, users: undefined })) }
   // What the chosen speed means for this kind of use, in words a second. A token is about three quarters of a word.
   const pace = (feel: string) => { const p = PRESETS[need.kind ?? 'chat'], f = FEEL[feel]; return { first: p.first * f, words: 750 / (p.ms * f) } }
   const shown = pace(need.feel ?? 'normal')
@@ -132,32 +151,57 @@ export function Recommend() {
   /** A typed message, or a pressed choice (which says exactly which field it fills). */
   async function say(text: string, pressed?: Need) {
     if (busy || !text.trim()) return
+    window.clearTimeout(timer.current)
+    const { fullSize, words } = pressed ? { fullSize: false, words: text } : splitPrecision(text)
+    const d = fullSize ? { ...details, bits: 16 } : details
+    if (fullSize) { invalidate(); setDetails(d) }
+    const mine = ++turn.current
     setDraft('')
     setLines(l => [...l, { from: 'them', text: text.trim() }])
     // Claude reads a typed message when the server has a key. Any failure falls back to the fixed rules in ask.ts.
     let got = pressed, note: string | null = null
-    if (!got && st?.reads_with_model) {
+    if (!got && words && st?.reads_with_model) {
       setBusy(true)
-      const r = await readText(text.trim(), need, asking).catch(() => null)
+      const r = await readText(words, need, asking).catch(() => null)
+      if (mine !== turn.current) return
       setBusy(false)
       // The app asks the next question itself, so a question at the end of Claude's sentence would be asked twice.
-      if (r) { got = r.fields; note = r.say?.replace(/(^|[.!]\s+)[^.!?]*\?\s*$/, '$1').trim() || null }
+      if (r) {
+        const stated = statedUsers(words)
+        got = stated === undefined ? r.fields : { ...r.fields, users: stated }
+        note = r.say?.replace(/(^|[.!]\s+)[^.!?]*\?\s*$/, '$1').trim() || null
+      }
     }
-    got ??= read(text, choices, asking)
-    // A typed number of people is a head count for the day, unless the words say they are all on at once.
-    let said: number | undefined
-    if (!pressed && got.users !== undefined) {
-      const atOnce = /at (the same|once)|same time|concurrent|simultaneous/i.test(text)
-      if (atOnce) { setByDay(false); setDaily(undefined) }
-      else if (byDay) { said = got.users; setDaily(said); got = { ...got, users: atOnceFrom(said, each) } }
+    got ??= read(words, choices, asking)
+    // Typed answers and buttons both carry the original count. Convert daily totals only once.
+    let said: number | undefined, changedUnits = false
+    if (got.users !== undefined) {
+      const count = headcount(words, got.users, byDay, each)
+      if (!count) {
+        invalidate()
+        setNeed(n => ({ ...n, users: undefined }))
+        setDaily(undefined)
+        setLines(l => [...l, { from: 'us', text: T.oneCount }])
+        return
+      }
+      said = count.daily
+      changedUnits = said !== daily || (said !== undefined) !== byDay
+      setByDay(said !== undefined)
+      setDaily(said)
+      got = { ...got, users: count.users }
     }
     // Just "llama" names two models: ask which, with only those as choices.
-    const maybe = pressed || got.model_id ? [] : unsure(text, choices)
+    const maybe = pressed || got.model_id ? [] : unsure(words, choices)
     const few = got.model_id ? [] : maybe.length ? maybe.map(m => m.id) : among
     setAmong(few)
     const names = choices.filter(m => few.includes(m.id)).map(m => m.name)
     const q = (s: Slot) => s === 'model_id' && names.length ? `${T.which} ${names.join(` ${T.or} `)}?` : s === 'users' && byDay ? T.askDaily : T.ask[s]
-    const fresh = SLOTS.filter(s => got[s] !== undefined && got[s] !== need[s])
+    const fresh = SLOTS.filter(s => got[s] !== undefined && (got[s] !== need[s] || (s === 'users' && changedUnits)))
+    if (fresh.length === 0 && fullSize) {
+      if (asking) setLines(l => [...l, { from: 'us', text: T.sixteenSet + ' ' + q(asking) }])
+      else void work(need, d)
+      return
+    }
     if (fresh.length === 0) {
       const reply = maybe.length ? `${note ? `${note} ` : ''}${q('model_id')}` : asking ? `${note ?? T.missed} ${q(asking)}` : note ?? T.missedChange
       setLines(l => [...l, { from: 'us', text: reply }])
@@ -167,10 +211,10 @@ export function Recommend() {
     const understood = `${T.got} ${fresh.map(s => s === 'users' && said !== undefined ? `${said.toLocaleString()} ${T.peopleDay}` : show(s, next, true)).join(', ')}.`
     setNeed(next)
     setLines(l => [...l, { from: 'us', text: `${note ? `${note} ` : ''}${understood} ${still ? q(still) : T.working}` }])
-    if (!still) void work(next, details)
+    if (!still) void work(next, d)
   }
   const send = (e: FormEvent) => { e.preventDefault(); void say(draft) }
-  const again = () => { setNeed({}); setDetails({}); setAmong([]); setDaily(undefined); setCosts({}); setLines(FIRST); setResult(null); setDraft('') }
+  const again = () => { invalidate(); setNeed({}); setDetails({}); setAmong([]); setByDay(true); setEach(5); setDaily(undefined); setLines(FIRST); setDraft('') }
 
   const best = result?.options.find(o => o.available !== false), rest = result?.options.filter(o => o !== best && gpus(o.gpus) !== (best && gpus(best.gpus))) ?? []
   const saving = result?.by_habit && best?.per_month != null ? result.by_habit.per_month - best.per_month : 0
@@ -215,7 +259,7 @@ export function Recommend() {
           <summary>{T.detailsTitle}</summary>
           {!typical ? <p className="muted">{T.detailsWait}</p> : (
             <>
-              <p className="muted">{T.detailsHint} {touched && <button type="button" className="link" onClick={() => { setDetails({}); if (!missing(need)) void work(need, {}, true) }}>{T.resetDetails}</button>}</p>
+              <p className="muted">{T.detailsHint} {touched && <button type="button" className="link" onClick={() => { setDetails({}); if (!missing(need)) void work(need, {}, true); else invalidate() }}>{T.resetDetails}</button>}</p>
               <div className="scales">
                 {byDay && (
                   <label className="has">{T.each}
@@ -256,8 +300,18 @@ export function Recommend() {
           <div className="picks" role="group" aria-label={T.ask[asking]}>
             {asking === 'kind' && Object.entries(W.kinds).map(([k, v]) => <button type="button" key={k} onClick={() => void say(v, { kind: k })}>{v}</button>)}
             {asking === 'model_id' && choices.filter(m => among.length === 0 || among.includes(m.id)).map(m => <button type="button" key={m.id} onClick={() => void say(m.name, { model_id: m.id })}>{m.name}</button>)}
-            {asking === 'users' && (byDay ? PEOPLE_DAY : PEOPLE).map(n => <button type="button" key={n} onClick={() => { if (byDay) setDaily(n); void say(n.toLocaleString(), { users: byDay ? atOnceFrom(n, each) : n }) }}>{n.toLocaleString()}</button>)}
+            {asking === 'users' && (byDay ? PEOPLE_DAY : PEOPLE).map(n => <button type="button" key={n} onClick={() => void say(n.toLocaleString(), { users: n })}>{n.toLocaleString()}</button>)}
             {asking === 'feel' && Object.entries(W.feel).map(([k, v]) => <button type="button" key={k} onClick={() => void say(v, { feel: k })}>{v}</button>)}
+          </div>
+        )}
+        {offerEight && details.bits === undefined && !busy && !asking && (
+          <div role="status">
+            <p>{T.noSixteen}</p>
+            <button type="button" disabled={!!draft.trim()} onClick={() => {
+              // The confirmation applies to this estimate. Leave the slider in its default mode.
+              setLines(l => [...l, { from: 'them', text: T.tryEight }])
+              void work(need, { ...details, bits: 8 })
+            }}>{T.tryEight}</button>
           </div>
         )}
         <form className="say" onSubmit={send}>
@@ -282,7 +336,7 @@ export function Recommend() {
                 ? <>{best.evidence.source_url ? <a href={best.evidence.source_url} target="_blank" rel="noreferrer">{best.evidence.note}</a> : best.evidence.note} <span className="tag">{best.evidence.kind}</span></>
                 : <>{R.fromSpecs} <span className="tag">calculated</span></>}</p>
               <Fit o={best} />
-              {result.form.bits < 16 && <p className="note">{R.halved}</p>}
+              <p className="note">{T.storedAs[String(result.form.bits)]} {result.form.bits < 16 && R.lowerPrecision}</p>
             </div>
             <div>
               {best.per_month !== null ? (

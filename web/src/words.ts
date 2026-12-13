@@ -229,11 +229,17 @@ export const W = {
   sell: {
     title: 'What does your customer need?', users: 'People using it at the same moment', go: 'Find the right GPU', sellThem: 'Sell them',
     memoryUsed: 'Memory used', onLightning: "Lightning's list price", less: 'a month less than', habit: 'a common default.',
-    other: 'Other ways to do it', halved: 'The model is stored at 8-bit, half its full size, so it fits. Check that its answers are still good enough.',
+    other: 'Other ways to do it', lowerPrecision: 'Check answer quality before choosing this setup.',
     sizedFor: 'Sized for about', requestsAnHour: 'requests an hour:', peopleEach: 'people at the same moment, each sending one about every', secondsKept: 'seconds. GPUs are kept to', ofCapacity: 'of what they can carry.',
     speedFrom: 'Speed from', fromSpecs: 'published specs by a formula, not a test of this model on this GPU', between: 'Between', and: 'and', gpusRange: 'GPUs, depending on how the speed scales.',
-    estimate: 'An estimate from published specs and list prices. It does not say what is free. Test before you promise a speed.', none: 'No GPU on the list fits this. Try fewer people or a smaller model.', seeItRun: 'See a job run on a real machine',
+    estimate: 'Estimated from list prices and available benchmarks or specifications. Check availability and test performance before making a commitment.', none: 'No GPU on the list fits this. Try fewer people or a smaller model.', seeItRun: 'See a job run on a real machine',
     talk: {
+      oneCount: 'Please give one count, either the number of people per day or how many use it at once.',
+      sixteenSet: 'I’ll keep this at 16-bit.',
+      sixteenOnly: 'No listed 16-bit setup meets these targets. Try a smaller model or a slower response. The precision stays at 16-bit.',
+      noSixteen: 'No 16-bit setup meets these targets. You can try 8-bit weights if the customer accepts a possible change in answer quality.',
+      tryEight: 'Try 8-bit for this estimate',
+      precisionMismatch: 'The returned precision differs from the request. No estimate is shown.',
       hello: 'Tell me what your customer wants to run, in your own words. I will ask for anything I still need.',
       ask: {
         kind: 'What will it be used for?', model_id: 'Which model will it run?',
@@ -256,7 +262,7 @@ export const W = {
       writes: 'How long its answers are', writesWhy: 'Long answers keep a GPU busy longer for each person.',
       remembers: 'How much of the conversation it keeps in mind', remembersWhy: 'Each person at once takes this much GPU memory.',
       stored: 'How the model is stored', storedWhy: 'Smaller fits on cheaper GPUs. Check the answers are still good enough.',
-      storedAs: { auto: 'Full size if it fits', 16: 'Full size (16-bit)', 8: 'Half size (8-bit)', 4: 'Quarter size (4-bit)' } as Record<string, string>,
+      storedAs: { auto: '16-bit, ask before trying 8-bit', 16: 'Full size (16-bit)', 8: 'Half size (8-bit)', 4: 'Quarter size (4-bit)' } as Record<string, string>,
       budget: 'Most they can spend a month', budgetWhy: 'Leave empty for no limit.', budgetUnit: 'US dollars',
       resetDetails: 'Back to typical', people: 'people at the same moment', answers: 'answers',
       missed: 'I could not read that.', missedChange: 'I could not read a change in that. Say, for example, "make it 500 people" or "use the smallest model".',

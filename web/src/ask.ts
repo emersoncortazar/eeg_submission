@@ -50,11 +50,41 @@ export function unsure(text: string, models: Model[]): Model[] {
   return found.length > 1 ? found : []
 }
 
+// Precision is a separate control. Its digits must never answer the people question.
+export function splitPrecision(text: string) {
+  const fullSize = /\b(?:(?:bf|fp|int)[- ]?16|16[- ]?bits?|full[- ]precision|(?:no|without) quanti[sz]ation)\b/i.test(text)
+  const words = text.replace(/\b(?:(?:bf|fp|int)[- ]?(?:16|8|4)|(?:16|8|4)[- ]?bits?|full[- ]precision|(?:no|without) quanti[sz]ation)\b/gi, ' ').trim()
+  return { fullSize, words }
+}
+
 const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6 }
-const PEOPLE = 'people|persons?|users?|customers?|employees|seats?|staff|agents?|students?|developers?|engineers?|reps?|clients?|visitors?|members?|humans?|at once|at a time|at the same|concurrent|simultaneous'
+// Use the same clues when extracting a number and when deciding what that number means.
+const AT_ONCE = /\b(?:at (?:once|a time|(?:any |a )?given time|the same (?:time|moment))|same (?:time|moment)|concurrent(?:ly)?|simultaneous(?:ly)?)\b/i
+const PER_DAY = /\b(?:daily|(?:a|each|every|per) day)\b|\/day\b/i
+const PEOPLE = 'people|persons?|users?|customers?|employees|seats?|staff|agents?|students?|developers?|engineers?|reps?|clients?|visitors?|members?|humans?|' + AT_ONCE.source
+
+// A daily total is spread across an eight-hour workday. The busiest hour has
+// 1.7 times average demand and each active user sends one message per 100 seconds.
+export const atOnceFrom = (daily: number, each: number) => Math.max(1, Math.round(daily * each / (8 * 3600) * 1.7 * 100))
+
+/** Explicit units override the control. A bare number answers the current question. */
+export function headcount(text: string, count: number, byDay: boolean, each: number) {
+  const t = text.trim().replace(/\s+/g, ' ')
+  const peak = AT_ONCE.test(t), daily = PER_DAY.test(t)
+  if (peak && daily) return null
+  if (peak || (!daily && !byDay)) return { users: count, daily: undefined }
+  return { users: atOnceFrom(count, each), daily: count }
+}
+
+// A reader asked for simultaneous use may leave a daily count blank. Keep the
+// number the person actually typed when the units and headcount are explicit.
+export function statedUsers(text: string) {
+  const t = text.toLowerCase().replace(/\s+/g, ' ')
+  return AT_ONCE.test(t) || PER_DAY.test(t) ? readUsers(t, false) : undefined
+}
 
 function readUsers(text: string, asking: boolean): number | undefined {
-  const t = text
+  const t = splitPrecision(text).words.replace(/\s+/g, ' ')
     .replace(/(\d),(?=\d{3})/g, '$1')                                   // 1,000 -> 1000
     .replace(/\b\d+(\.\d+)?\s*b(illion)?\b/g, ' ')                      // a model's size, "70b"
     .replace(/\b\d+\.\d+\b(?!\s*(k|m|thousand|million)\b)/g, ' ')       // a model's version, "3.3"
