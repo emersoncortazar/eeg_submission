@@ -1,0 +1,55 @@
+/* Desk, Send a job and About: the same page frame as the EEG Demo and Lightning tabs
+   (title and lead, white cards with a soft shadow, grouped tables, a segmented picker). Scoped to .hig.page. */
+.hig.page { display: grid; gap: 20px; }
+.hig.page > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+.hig.page .page-head h1 { margin: 0 0 6px; }
+.hig.page .page-head .lead { margin: 0; max-width: 70ch; color: var(--ink); }
+.hig.page .tabs { margin: 0; justify-self: start; }
+.hig.page h2 { font-size: 1.35rem; font-weight: 650; letter-spacing: -.01em; margin: 0 0 6px; }
+.hig.page .card > h2:first-child { font-size: 1.15rem; }
+.hig.page .card > h2 + .muted { margin: 0 0 16px; }
+.hig.page .section-head p { margin: 0; }
+.hig.page .section-title { margin: 8px 0 -8px; }
+.hig.page .scroll { margin: 0; }
+.hig.page section > .scroll + .muted { margin-top: 10px; }
+.hig.page .card .scroll { box-shadow: none; padding: 0; background: none; border-radius: 0; }
+.hig .small { font-size: .8125rem; font-weight: 400; }
+
+/* Forms: two even columns of fields, actions at the bottom */
+.hig .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 16px; margin: 0 0 16px; }
+.hig .form-grid label, .hig .form-grid .length { display: grid; gap: 6px; margin: 0; }
+.hig .form-grid .wide { grid-column: 1 / -1; }
+.hig .form-grid select:disabled, .hig .form-grid input:disabled { opacity: .55; }
+.hig .form-actions { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding-top: 16px; border-top: .5px solid var(--line); }
+.hig .form-actions button.primary { min-height: 40px; padding: 8px 20px; }
+.hig .field-name { font-size: .875rem; color: var(--muted); font-weight: 500; }
+.hig .length-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.hig .length-row input, .hig .length-row select { width: 100%; color: var(--ink); font-size: 1rem; }
+
+/* A short row of counts, like "The machines right now" */
+.hig .desk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.hig .desk-stats .card { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; margin: 0; }
+.hig .desk-stats b { font-size: 1.9rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+
+/* The desk's tools: tinted buttons that open a form below */
+.hig .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Two big choices, as on the EEG Demo task picker */
+.hig .choice-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 4px; padding: 4px; background: var(--hig-fill); border-radius: 12px; margin: 0 0 18px; }
+.hig .choice-picks button:not(.unit) { display: grid; gap: 2px; text-align: left; background: transparent; color: var(--ink); padding: 10px 14px; font-weight: 500; }
+.hig .choice-picks button span { color: var(--muted); font-size: .85rem; font-weight: 400; }
+.hig .choice-picks button[aria-pressed="true"] { background: var(--card); box-shadow: var(--hig-shadow); }
+.hig .choice-picks button[aria-pressed="true"] b { color: var(--accent); }
+
+/* About: the four kinds of number */
+.hig .kind-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.hig .kind-cards .card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; }
+.hig .kind-cards .card p { margin: 0; flex: 1; }
+.hig .kind-cards .tag { font-size: .8125rem; padding: 2px 10px; color: var(--accent); background: var(--hig-tint); }
+
+@media (max-width: 640px) {
+  .hig.page { gap: 16px; }
+  .hig .desk-stats { grid-template-columns: 1fr 1fr; }
+  .hig .form-actions button.primary { flex: 1; }
+}
+.hig.page .card.laptop-setup { margin: 0; }

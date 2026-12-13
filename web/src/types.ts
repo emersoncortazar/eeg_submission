@@ -49,6 +49,7 @@ export type Deal = {
 export type DealRequest = {
   end_customer: string; chip: string; count: number; shape: number
   start: string | null; periods: number; seller_name: string | null; model_id?: string | null
+  partner_id?: number | null
 }
 export type DeskAction = 'approve' | 'decline' | 'release' | 'extend' | 'sign'
 export type CheckResult = {

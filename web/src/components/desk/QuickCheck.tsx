@@ -5,15 +5,21 @@ import { check } from '../../api'
 import { clock } from '../../format'
 import type { CheckResult, Machine } from '../../types'
 import { W } from '../../words'
+import { defaultLength, toPeriods } from '../../duration'
+import type { Unit } from '../../duration'
+import { Length } from './Length'
 
 const C = W.desk.check
 
-export function QuickCheck({ machines }: { machines: Machine[] }) {
+export function QuickCheck({ machines, periodMinutes }: { machines: Machine[]; periodMinutes: number }) {
   const usable = machines.filter(m => m.via !== 'browser')
   const [chip, setChip] = useState('')
   const [count, setCount] = useState(1)
   const [start, setStart] = useState('')
-  const [periods, setPeriods] = useState(3)
+  const first = defaultLength(periodMinutes)
+  const [amount, setAmount] = useState(first.amount)
+  const [unit, setUnit] = useState<Unit>(first.unit)
+  const periods = toPeriods(amount, unit, periodMinutes)
   const [got, setGot] = useState<CheckResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,7 +34,7 @@ export function QuickCheck({ machines }: { machines: Machine[] }) {
     <form className="card" onSubmit={ask}>
       <h2>{C.title}</h2>
       <p className="muted">{C.what}</p>
-      <div className="grid">
+      <div className="form-grid">
         <label>{W.desk.seller.machine}
           <select required value={chip} onChange={e => setChip(e.target.value)}>
             <option value="" disabled>{W.desk.seller.choose}</option>
@@ -36,9 +42,9 @@ export function QuickCheck({ machines }: { machines: Machine[] }) {
           </select></label>
         <label>{W.desk.seller.count}<input type="number" min={1} value={count} onChange={e => setCount(+e.target.value)} /></label>
         <label>{W.desk.seller.start}<input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></label>
-        <label>{W.desk.seller.periods}<input type="number" min={1} max={520} value={periods} onChange={e => setPeriods(+e.target.value)} /></label>
+        <Length amount={amount} unit={unit} periodMinutes={periodMinutes} onChange={(a, u) => { setAmount(a); setUnit(u) }} />
       </div>
-      <div className="row">
+      <div className="form-actions">
         <button className="primary" disabled={!chip}>{C.go}</button>
         {error && <span className="error" role="alert">{error}</span>}
         {got && (got.ok

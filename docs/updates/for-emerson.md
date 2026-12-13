@@ -85,3 +85,16 @@ Nothing of yours was replaced. Your routes, shapes and tests stay; the additions
 **Buffer:** your global `BUFFER_PERCENT` is now only used for machines that did not join through the agent (none yet). Agent machines always have 0.
 
 **Still not built:** spreadsheet import, `POST /events`, shapes above one machine, the fragmented count.
+
+## December 13: Send a job and About restyled (from Sacha's thread)
+
+Sacha asked for `/desk`, `/jobs` and `/about` to match the EEG Demo and Lightning tabs. `Jobs.tsx` and `About.tsx` are yours,
+so here is what changed, display only:
+- Both pages now use the same frame as the other tabs: `hig page`, a title with a lead line, white cards, grouped tables
+  (rows become cards on a phone through `useCellLabels`). Shared styles are in the new `web/src/pages/pages.css`.
+- Send a job: "What to run" is a two-option picker instead of radio buttons; the counts above the list are small cards.
+  Same requests, same fields.
+- About: four cards that explain measured, published, calculated and entered, then the same table. New words under `W.about`.
+- Desk: "Register a deal for a seller" picks a registered partner from a list (capped at what it may sell, through the new
+  optional `partner_id` on `POST /deals`), or "Another seller" with a typed name. Length is in minutes, hours or days
+  (weeks on a cloud period), turned into periods by `web/src/duration.ts`. Quick check uses the same length field.

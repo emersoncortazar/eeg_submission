@@ -398,6 +398,15 @@ def register(body: dict, who: dict | None = Depends(caller)):
         raise Fail(400, "The number of GPUs must be a whole number, at least 1.", "bad_count")
     if count > 100000:
         raise Fail(400, "That is more GPUs than any fleet here has. Check the number.", "bad_count")
+    if not who and body.get("partner_id") is not None:     # the desk registering for one of its partners
+        pid = body["partner_id"]
+        con = db.connect()
+        row = con.execute("SELECT * FROM partners WHERE id = ?", (pid,)).fetchone() \
+            if isinstance(pid, int) and not isinstance(pid, bool) else None
+        con.close()
+        if not row:
+            raise Fail(404, "That partner is not registered. Add them on the Partners tab first.", "no_partner")
+        who = dict(row)
     if not who and not str(body.get("seller_name") or "").strip():
         raise Fail(400, "Add the name of the seller registering this.", "no_seller")
     s, e = window(body.get("start"), body.get("periods"))

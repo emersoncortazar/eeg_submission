@@ -19,6 +19,7 @@ import { ago, length, whenLong } from '../format'
 import { useCellLabels } from '../hig'
 import { useLoad } from '../useLoad'
 import { W } from '../words'
+import './pages.css'
 
 const D = W.desk
 type Tab = 'requests' | 'partners' | 'machines'
@@ -91,8 +92,8 @@ export function Desk() {
   }
 
   return (
-    <div className="hig">
-      <h1>{D.title}</h1>
+    <div className="hig page desk-page">
+      <header className="page-head"><h1>{D.title}</h1><p className="lead">{D.lead}</p></header>
       <div className="tabs" role="tablist">
         {(['requests', 'partners', 'machines'] as Tab[]).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t })}>{D[t]}</button>
@@ -100,15 +101,25 @@ export function Desk() {
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
 
+      {tab === 'requests' && deals.data && deals.data.deals.length > 0 && (
+        <div className="desk-stats" role="status">
+          {(['requested', 'approved', 'signed'] as const).map(k => (
+            <div key={k} className="card"><span className="muted">{W.deals.status[k]}</span>
+              <b>{deals.data!.deals.filter(d => d.status === k).length}</b><span className="muted small">{D.dealsWord}</span></div>
+          ))}
+          <div className="card"><span className="muted">{D.conflictsTitle}</span>
+            <b>{deals.data.deals.filter(d => d.conflict).length}</b><span className="muted small">{D.dealsWord}</span></div>
+        </div>
+      )}
       {tab === 'requests' && (
-        <div className="row" style={{ marginBottom: 12 }}>
+        <div className="toolbar">
           <button aria-expanded={open === 'seller'} onClick={() => setOpen(o => o === 'seller' ? null : 'seller')}>{D.seller.open}</button>
           <button aria-expanded={open === 'check'} onClick={() => setOpen(o => o === 'check' ? null : 'check')}>{D.check.open}</button>
           <button aria-expanded={open === 'sheet'} onClick={() => setOpen(o => o === 'sheet' ? null : 'sheet')}>{D.sheet.open}</button>
         </div>
       )}
-      {tab === 'requests' && open === 'seller' && <SellerDeal machines={fleet.data?.machines ?? []} done={again} />}
-      {tab === 'requests' && open === 'check' && <QuickCheck machines={fleet.data?.machines ?? []} />}
+      {tab === 'requests' && open === 'seller' && <SellerDeal machines={fleet.data?.machines ?? []} partners={people.data?.partners ?? []} periodMinutes={pm} done={again} />}
+      {tab === 'requests' && open === 'check' && <QuickCheck machines={fleet.data?.machines ?? []} periodMinutes={pm} />}
       {tab === 'requests' && open === 'sheet' && <LoadSheet done={again} />}
       {tab === 'requests' && pair && (
         <ConflictPair deals={(deals.data?.deals ?? []).filter(d => pair.includes(d.id))} periodMinutes={pm}
@@ -142,7 +153,7 @@ export function Desk() {
         <>
           <form className="card" onSubmit={add}>
             <h2>{D.addPartner}</h2>
-            <div className="grid">
+            <div className="form-grid">
               <label>{D.name}<input required value={name} onChange={e => setName(e.target.value)} /></label>
               <label>{D.kind}
                 <select value={kind} onChange={e => setKind(e.target.value)}>
@@ -159,7 +170,7 @@ export function Desk() {
                 </label>
               )) : <p className="muted">{D.noMachinesToSell}</p>}
             </fieldset>
-            <button className="primary">{D.add}</button>
+            <div className="form-actions"><button className="primary">{D.add}</button></div>
           </form>
           {people.data?.partners.length === 0 ? <p className="card empty">{W.empty.partners}</p> : (
             <div className="scroll"><table>
@@ -183,8 +194,8 @@ export function Desk() {
       )}
 
       {tab === 'machines' && <>
-        <h2>{D.rates.title}</h2>
-        <p className="muted">{D.rates.hint}</p>
+        <div className="section-head"><h2>{D.rates.title}</h2>
+        <p className="muted">{D.rates.hint}</p></div>
         {st?.desk_locked === false && <p className="flag">{D.rates.access}</p>}
         {!fleet.data && !fleet.error && <p role="status">{W.loading}</p>}
         {fleet.data && <LaptopSetup rows={fleet.data.machines} />}
