@@ -115,3 +115,8 @@ so here is what changed, display only:
   "Add a laptop or a GPU" (the paste line, now "Mac or Linux" for rented GPU servers, the browser join and "What it can
   see and do") moved from the EEG Demo page into a footer on every page, opened by /#add. The Board's machine cards show
   the whole name on two lines, so 15 machines called "Rented GPU 1..15" can be told apart.
+- Sacha, still later on December 13: the **EEG Demo tab is gone**. The client view is now a single tab, **Get GPUs** (`/`, and
+  `/lightning` shows the same page), written for Lightning AI's own clients: the recommendation chat ("What do you want to
+  run?"), then the live GPU board with its bars and In use, On hold, Free and Offline labels, a "Reserve a GPU now" button
+  that opens the existing `/rent` flow, and the price table. `Home.tsx` is deleted. The calculator, Recommend, Prices and
+  the rent code are untouched; only the page around them and some words changed.

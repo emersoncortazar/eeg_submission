@@ -5,7 +5,6 @@ import { DeskGate, Layout, useStatus, RentGate, ViewGate } from './components/La
 import { About } from './pages/About'
 import { Board } from './pages/Board'
 import { Desk } from './pages/Desk'
-import { Home } from './pages/Home'
 import { Jobs } from './pages/Jobs'
 import { Join } from './pages/Join'
 import { Lightning } from './pages/Lightning'
@@ -34,7 +33,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/screen" element={<Screen />} />
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route index element={<Lightning />} />
           <Route path="/p/:token" element={<Match />} />
           <Route path="/p/:token/deals" element={<MyDeals />} />
           <Route element={<Gated />}>

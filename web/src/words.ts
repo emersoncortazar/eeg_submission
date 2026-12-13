@@ -2,7 +2,7 @@
 export const W = {
   product: 'Vitals',
   stubs: 'DEVELOPMENT STUBS. Nothing on this screen is real. Do not demo, record or screenshot it.',
-  nav: { client: 'Client view', sales: 'Sales desk view', views: 'Who is looking', demo: 'EEG Demo', lightning: 'Lightning AI viewer', team: 'Team screens', rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'GPUs', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
+  nav: { client: 'Client view', sales: 'Sales desk view', views: 'Who is looking', demo: 'Get GPUs', lightning: 'Get GPUs', team: 'Team screens', rent: 'Rent a computer', match: 'Match', deals: 'My deals', desk: 'Desk', board: 'GPUs', jobs: 'Send a job', plan: 'Plan', prices: 'GPU prices', about: 'About' },
   loading: 'Working it out',
   connected: {
     none: 'No machines connected',
@@ -86,7 +86,7 @@ export const W = {
     conflict: 'This customer is already registered. The desk will contact you.',
   },
   board: {
-    title: 'Fleet', titles: { joined: 'The machines right now', operator: 'Lightning\'s fleet' },
+    title: 'Fleet', titles: { joined: 'GPUs right now', operator: 'Lightning\'s fleet' },
     allLeft: 'No laptop is connected right now. Add yours below.', updated: 'Updated', inUse: 'In use', of: 'of', gpus: 'GPUs', total: 'Total', later: 'Free in an hour', inAnHour: 'expected free in an hour',
     states: { use: 'In use', held: 'On hold', free: 'Free', off: 'Offline' } as Record<string, string>,
     byType: 'By GPU type', type: 'GPU type', map: 'Every machine', show: 'State', allTypes: 'All GPU types', anyState: 'Any state',
@@ -225,7 +225,10 @@ export const W = {
     ],
   },
   lightning: {
-    title: 'Lightning AI viewer', lead: 'Find a GPU setup for your customer and estimate what it costs to run.',
+    title: 'Find and reserve GPUs', tab: 'Get GPUs',
+    lead: 'Tell us what you want to run. We recommend a GPU setup from Lightning AI’s price list and show what it costs. The GPUs below are live: reserve one and run on it now.',
+    reserve: 'Reserve a GPU now', reserveWhat: 'Reserving holds a free GPU at its hourly rate while you use it. This demo takes no payment.',
+    reserveLocked: 'Reserving needs the team passcode during the demo.',
     connecting: 'Waiting for the GPU estimator to connect. This page retries automatically.', unavailable: 'GPU estimates are unavailable right now. You can still check the price list below.',
     load: 'Load a fleet from a spreadsheet', note: 'A hackathon project by Emerson, Tin and Sacha. Not made or endorsed by Lightning AI.',
   },
@@ -309,7 +312,7 @@ export const W = {
     how: 'Laptop speeds come from their own tests. The Lightning viewer uses our separate L4 and A100 load tests for supported models.',
   },
   sell: {
-    title: 'What does your customer need?', users: 'People using it at the same moment', go: 'Find the right GPU', sellThem: 'Recommended setup',
+    title: 'What do you want to run?', users: 'People using it at the same moment', go: 'Find the right GPU', sellThem: 'Recommended setup',
     memoryUsed: 'Memory used', onLightning: 'Lightning rate', less: 'a month less than', habit: 'a common default.',
     cost: {
       setup: 'Full setup', continuous: 'per month running 24/7 for 30 days (720 hours).',
@@ -326,7 +329,7 @@ export const W = {
       oneCount: 'Give one headcount. Use either people per day or people at the same time.',
       sixteenSet: 'I’ll keep this at 16-bit.',
       sixteenOnly: 'No listed 16-bit setup meets these targets. Try a smaller model or a slower response. The precision stays at 16-bit.',
-      noSixteen: 'No 16-bit setup meets these targets. You can try 8-bit weights if the customer accepts a possible change in answer quality.',
+      noSixteen: 'No 16-bit setup meets these targets. You can try 8-bit weights if you accept a possible change in answer quality.',
       tryEight: 'Try 8-bit for this estimate',
       precisionMismatch: 'The returned precision differs from the request. No estimate is shown.',
       hello: 'Tell me the task, model, number of people and speed. You can also choose answers below.',
